@@ -38,6 +38,9 @@ test('writeMessages: usa la IA (simulada) y si falla o no hay, la plantilla con 
   assert.equal(out[0].text, 'Hola Javier, ¿cómo va lo de la cuenta?');
   assert.equal(out[0].fromAi, true);
   assert.match(out[1].text, /^Hola Gym, te escribe Johan/);
+  assert.doesNotMatch(out[1].text, /Service Store/, 'el bot se vende como Johan, no como la tienda de tecnología');
+  assert.match(out[1].text, /video/, 'el seguimiento de respaldo ofrece algo de valor');
+  assert.match(prompts[0], /REENGANCHE/);
   assert.equal(out[1].fromAi, false);
   assert.match(prompts[0], /Recuperar la cuenta y cobrar/);
   assert.match(prompts[0], /Sin precios/);
@@ -50,11 +53,11 @@ test('writeMessages: usa la IA (simulada) y si falla o no hay, la plantilla con 
 test('formatPlan: numerado, icono, vencido, próximo paso, mensaje y enlace', () => {
   const text = plan.formatPlan([{ p: P[1], text: 'Hola Gym' }, { p: { ...P[6] }, text: 'Hola' }], TODAY);
   assert.match(text, /2 contacto\(s\)/);
-  assert.match(text, /1\. 🟡 Gym Campestre \(vencía 2026-09-07\)/);
+  assert.match(text, /S1\. 🟡 Gym Campestre \(vencía 2026-09-07\)/);
   assert.match(text, /👉 Llamar/);
   assert.match(text, /💬 Hola Gym/);
   assert.match(text, /📲 https:\/\/wa\.me\/573001112233\?text=Hola%20Gym/);
-  assert.match(text, /2\. ⚪ Sin temperatura/);
+  assert.match(text, /S2\. ⚪ Sin temperatura/);
   assert.match(plan.formatPlan([], TODAY), /no hay contactos/);
 });
 
@@ -156,7 +159,7 @@ test('el plan trae los negocios nuevos con enlace, recuerda las 3 preguntas y gu
   assert.equal(res.newCount, 2);
   assert.match(res.data, /Plan de seguimiento 2026-11-30/);
   assert.match(res.data, /🆕 2 negocios nuevos para hoy/);
-  assert.match(res.data, /1\. Storia D'Amore Zona T — Restaurante italiano · ⭐ 4\.8/);
+  assert.match(res.data, /N1\. Storia D'Amore Zona T — Restaurante italiano · ⭐ 4\.8/);
   assert.match(res.data, /📲 https:\/\/wa\.me\/573001110004\?text=/);
   assert.match(res.data, /no des el precio todavía/);
   assert.match(res.data, /🤝 Regla: cada conversación termina en un ACUERDO concreto/);
@@ -175,4 +178,21 @@ test('fileStore guarda y lee el registro; si no existe, empieza vacío', () => {
   assert.deepEqual(st.load(), {});
   st.save({ 1: '2026-11-30' });
   assert.deepEqual(st.load(), { 1: '2026-11-30' });
+});
+
+test('cada mensaje del plan queda como nota en el CRM con su código, para que Cowork lo envíe tras el "sí"', async () => {
+  const notes = [];
+  const client = {
+    listProspects: async () => ({ success: true, data: [...P, ...NUEVOS] }),
+    addNote: async (id, text) => { notes.push([id, text]); return { success: id !== 101 }; }
+  };
+  const res = await plan.generateFollowUpPlan(client, { today: '2026-11-30', store: memStore(), newLimit: 2 });
+  assert.equal(res.success, true);
+  assert.equal(notes.length, res.count + res.newCount);
+  assert.match(notes[0][1], /^PLAN 2026-11-30 S1: /);
+  assert.ok(notes.some(([, t]) => /^PLAN 2026-11-30 N2: /.test(t)));
+  assert.equal(res.logged, notes.length - 1, 'una nota que falla no tumba el plan');
+  const boom = await plan.generateFollowUpPlan({ ...client, addNote: async () => { throw new Error('caído'); } }, { today: '2026-11-30', store: memStore(), newLimit: 1 });
+  assert.equal(boom.success, true);
+  assert.equal(plan.planNote('2026-12-01', 'N3', 'Hola'), 'PLAN 2026-12-01 N3: Hola');
 });

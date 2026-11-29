@@ -30,6 +30,9 @@ const TECHNIQUE_SINCE = '2026-11-27';
 const RESUGGEST_DAYS = 21;
 // Regla de Johan (27 nov 2026, "la idea sería siempre llegar a acuerdos, déjalo en reglas"): cada mensaje busca cerrar
 // un ACUERDO concreto del siguiente paso (qué hacemos y cuándo), no dejar la conversación abierta.
+// Reenganchar (29 nov 2026): cada seguimiento lleva algo de VALOR, no solo "¿cómo vas?". Ideas de lo que se puede ofrecer.
+const REENGAGE_RULE = 'REENGANCHE: no escribas solo "¿cómo vas con lo que hablamos?". Da algo de valor y varía: ofrecer un video corto de cómo respondería el asistente con SU menú o sus productos; ofrecer 7 días de prueba sin costo con su propio WhatsApp; una pregunta sobre su negocio (temporada, hora pico, quién contesta). Si ya van 2 recordatorios sin respuesta, escribe un mensaje de cierre amable ("¿lo dejamos para más adelante? te escribo en enero") sin insistir.';
+
 const AGREEMENT_RULE = 'REGLA: busca siempre llegar a un ACUERDO concreto del siguiente paso (qué hacemos y cuándo): por ejemplo, ofrece dos opciones de día y hora, o "¿te parece si el jueves te mando el demo con tus productos?". Nunca dejes la conversación en "cualquier cosa me avisas".';
 const FOOD = /helad|restaur|comida|pana|caf[eé]|pastel|pizz|hambur|asad|postre|fruter|jugo|almuerz|piquete|reposter|sushi|pollo|pescad|mariscos|arepa|empanad|crepe|perro|burger|wok|parrill/i;
 
@@ -154,7 +157,8 @@ async function writeFirstMessages(items, writer) {
 function templateMessage(p) {
   const name = firstName(p.businessName);
   const hola = name ? `Hola ${name}` : 'Hola';
-  return `${hola}, te escribe Johan de Service Store VIP 🦁 ¿Cómo vas con lo que hablamos? Si quieres lo retomamos hoy, ¿te queda bien?`;
+  // 29 nov 2026: sin "Service Store VIP" (es la tienda de tecnología; confundía) y con algo de valor, no solo "¿cómo vas?".
+  return `${hola}, te escribe Johan 🦁 Te puedo armar en 2 minutos un video de cómo respondería el asistente con TU menú, para que lo veas antes de decidir. ¿Te lo mando hoy o mañana en la mañana?`;
 }
 
 function waLink(p, text) {
@@ -177,7 +181,8 @@ async function writeMessages(items, writer) {
           : 'Seguimiento normal: retoma con amabilidad; puedes mencionar los 5 cupos de fundador con la instalación gratis y ofrecer mostrarle el demo.';
         const prompt = [
           'Escribe UN mensaje corto de WhatsApp (máximo 3 líneas, español de Colombia, cercano y profesional) para retomar el contacto con este prospecto.',
-          'Lo firma Johan de Service Store VIP (bots de WhatsApp con IA y tecnología). Termina con una pregunta concreta. Sin precios, sin inventar datos, sin comillas.',
+          'Lo firma Johan (asistentes de WhatsApp con IA para negocios). No uses el nombre "Service Store VIP". Termina con una pregunta concreta. Sin precios, sin inventar datos, sin comillas.',
+          REENGAGE_RULE,
           AGREEMENT_RULE,
           technique,
           `Nombre: ${p.businessName}`,
@@ -197,12 +202,12 @@ async function writeMessages(items, writer) {
 
 function formatPlan(planned, today) {
   if (!planned.length) return `🗓️ Plan de seguimiento ${today}\n✅ Hoy no hay contactos con seguimiento pendiente.`;
-  const lines = [`🗓️ Plan de seguimiento ${today} — ${planned.length} contacto(s). Toca el enlace, revisa el mensaje y envíalo:`];
+  const lines = [`🗓️ Plan de seguimiento ${today} — ${planned.length} contacto(s). Los envía Cowork desde tu WhatsApp cuando le digas "sí" (o "sí menos S2 y N5"); el enlace es por si quieres mandar alguno tú:`];
   planned.forEach(({ p, text }, i) => {
     const icon = TEMP_ICON[p.temperature] || '⚪';
     const late = p.nextActionDate < today ? ` (vencía ${p.nextActionDate})` : '';
     lines.push('');
-    lines.push(`${i + 1}. ${icon} ${p.businessName}${late}`);
+    lines.push(`S${i + 1}. ${icon} ${p.businessName}${late}`);
     if (p.nextStep) lines.push(`   👉 ${p.nextStep}`);
     lines.push(`   💬 ${text}`);
     lines.push(`   📲 ${waLink(p, text)}`);
@@ -212,11 +217,11 @@ function formatPlan(planned, today) {
 
 function formatNew(planned, today) {
   if (!planned.length) return `🆕 Negocios nuevos ${today}\n⚠️ Ya no quedan negocios por contactar con celular: toca buscar más prospectos.`;
-  const lines = [`🆕 ${planned.length} negocios nuevos para hoy (envíalos de 9:30 a 11:30, uno cada 4 a 9 minutos). Toca el enlace, revisa y envía desde tu WhatsApp:`];
+  const lines = [`🆕 ${planned.length} negocios nuevos para hoy (Cowork los envía de 9:30 a 11:30, uno cada 4 a 9 minutos, cuando le digas "sí"):`];
   planned.forEach(({ p, text }, i) => {
     const extra = [p.businessType, p.zone || p.city, p.googleRating ? `⭐ ${p.googleRating}` : ''].filter(Boolean).join(' · ');
     lines.push('');
-    lines.push(`${i + 1}. ${p.businessName}${extra ? ` — ${extra}` : ''}`);
+    lines.push(`N${i + 1}. ${p.businessName}${extra ? ` — ${extra}` : ''}`);
     lines.push(`   💬 ${text}`);
     lines.push(`   📲 ${waLink(p, text)}`);
   });
@@ -260,7 +265,24 @@ async function generateFollowUpPlan(client, opts) {
     if (fresh.length) store.save(suggested);
     parts.push(formatNew(fresh, opts.today));
   }
-  return { success: true, data: parts.join('\n\n'), count: planned.length, newCount: fresh.length };
+  // Cada mensaje queda como nota en el CRM con su código ("PLAN 2026-11-30 S1: …"): la tarea de Cowork los lee de ahí y
+  // los envía desde el WhatsApp de Johan cuando él dice "sí" (29 nov 2026). Si una nota falla, el plan igual sale.
+  let logged = 0;
+  if (typeof client.addNote === 'function') {
+    const all = [...planned.map((x, i) => ({ ...x, code: `S${i + 1}` })), ...fresh.map((x, i) => ({ ...x, code: `N${i + 1}` }))];
+    for (const { p, text, code } of all) {
+      try {
+        const r = await client.addNote(p.id, planNote(opts.today, code, text));
+        if (r && r.success) logged++;
+      } catch (_) { /* la nota es un extra: el plan sigue */ }
+    }
+  }
+  return { success: true, data: parts.join('\n\n'), count: planned.length, newCount: fresh.length, logged };
+}
+
+/** Nota del plan en el CRM. La tarea de envío busca exactamente este formato: "PLAN <fecha> <código>: <mensaje>". */
+function planNote(today, code, text) {
+  return `PLAN ${today} ${code}: ${text}`;
 }
 
 /** Escritor con Gemini (el mismo modelo del informe de ventas). Sin clave: sin IA. */
@@ -278,5 +300,5 @@ function todayBogota(now = new Date()) {
 
 module.exports = {
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE
+  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE
 };
