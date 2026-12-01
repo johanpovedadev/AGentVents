@@ -81,7 +81,7 @@ async function writePromoMessages(items, writer) {
         const prompt = [
           'Escribe UN mensaje de WhatsApp (máximo 4 líneas, español de Colombia, cercano y con emoción, que suene a persona) para retomar a un negocio que YA mostró interés en el asistente de Johan y ofrecerle la promo.',
           PROMO.oferta,
-          'Usa el branding emocional: el dolor (mensajes que llegan cuando están llenos o cerrando y se pierden clientes) o el deseo (que alguien tome los pedidos mientras ellos preparan). Puedes decir "por menos de un tinto al día". Di que es solo este mes y solo 5 cupos. No prometas que nunca se equivoca. Sin enlaces, sin comillas.',
+          `Usa el branding emocional con SU momento: el dolor (${NICHE_PAIN[nicheRank(p)]}) o el deseo (${NICHE_DESIRE[nicheRank(p)]}). Puedes decir "por menos de un tinto al día". Di que es solo este mes y solo 5 cupos. No prometas que nunca se equivoca. Sin enlaces, sin comillas.`,
           'Termina con una pregunta que lleve a un ACUERDO concreto: separar el cupo y conectar el asistente un día de esta semana (dale dos opciones).',
           `Negocio: ${p.businessName}`,
           `Lo que habíamos hablado: ${p.priorityReason || p.nextStep || 'mostró interés en el asistente'}`
@@ -116,6 +116,63 @@ const HELADERIA = /helad|gelat|ice ?cream|paleter|yogur|malteada|crepe|postre|fr
 // Diciembre y enero (Johan, 1 dic 2026): después de las heladerías, lo que más se pide a domicilio en temporada.
 const COMIDA_RAPIDA = /comida r[aá]pida|hambur|burger|salchipap|pizz|perro|asad|pollo|broaster|lech[oó]n|chicharr|parrill|alitas|wings/i;
 const PANADERIA = /panad|pastel|reposter|tortas?\b|bu[nñ]uel|natilla|bizcoch|cake/i;
+
+// Branding emocional por nicho (1 dic 2026): el momento exacto en que a ESE negocio le duele el WhatsApp, y lo que gana.
+const NICHE_PAIN = [
+  'el sábado o el domingo a media tarde, con calor, la heladería llena y el WhatsApp sonando sin que nadie alcance a contestar',
+  'el viernes en la noche (y el 24 y el 31), con la plancha llena y los pedidos acumulándose en el WhatsApp',
+  'los encargos de diciembre (buñuelos, natilla, tortas) que llegan por WhatsApp mientras atienden el mostrador',
+  'la hora del almuerzo, cuando no dan abasto y los mensajes se quedan sin responder',
+  'cuando están atendiendo a alguien en persona y el WhatsApp sigue sonando'
+];
+const NICHE_DESIRE = [
+  'que mientras sirven los helados, alguien ya esté tomando los próximos pedidos con sabores, toppings y dirección',
+  'que mientras sale la comida de la plancha, alguien ya tenga anotados los siguientes pedidos completos',
+  'que los encargos queden anotados solos, con fecha, hora y lo que el cliente quiere',
+  'que los pedidos del almuerzo lleguen ya completos, sin perder a nadie',
+  'que ningún cliente se quede esperando respuesta, ni de noche'
+];
+const AB_VARIANTS = ['dolor', 'deseo'];
+
+/** Prueba A/B del primer mensaje: la mitad recibe el ángulo del dolor y la otra mitad el del deseo (fijo por negocio). */
+function abVariant(p) {
+  const n = Number(p && p.id);
+  const k = Number.isFinite(n) ? n : String((p && p.id) || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return AB_VARIANTS[Math.abs(k) % 2];
+}
+
+/** Datos REALES del negocio que se pueden mencionar (nunca inventados). */
+function businessFacts(p) {
+  const facts = [];
+  if (p && Number(p.googleRating)) facts.push(`tiene ${p.googleRating} estrellas en Google`);
+  if (p && /domicilio: s[ií]/i.test(String(p.priorityReason || ''))) facts.push('hace domicilios (según Google Maps)');
+  return facts;
+}
+
+const AB_TAG = (v) => `ab-${v}`;
+const AB_ANSWERED_STAGES = new Set(['DEMO_AGENDADA', 'DEMO_REALIZADA', 'PROPUESTA_ENVIADA', 'EN_NEGOCIACION', 'CLIENTE_ACTIVO', 'CERRADO_GANADO']);
+
+/** Cuántos respondieron a cada versión (por la etiqueta que quedó en el CRM). */
+function abReport(prospects) {
+  const out = {};
+  for (const v of AB_VARIANTS) {
+    const group = (Array.isArray(prospects) ? prospects : []).filter((p) => p && Array.isArray(p.tags) && p.tags.includes(AB_TAG(v)));
+    const answered = group.filter((p) => AB_ANSWERED_STAGES.has(p.stage) || p.temperature === 'HOT' || p.temperature === 'WARM').length;
+    out[v] = { sent: group.length, answered };
+  }
+  return out;
+}
+
+function formatAb(rep) {
+  const { dolor, deseo } = rep;
+  if (!dolor.sent && !deseo.sent) return '';
+  const pct = (x) => (x.sent ? Math.round((x.answered / x.sent) * 100) : 0);
+  let verdict = 'aún pocos datos (se decide con 10 enviados de cada una)';
+  if (dolor.sent >= 10 && deseo.sent >= 10) {
+    verdict = pct(dolor) === pct(deseo) ? 'van empatadas' : `va ganando ${pct(dolor) > pct(deseo) ? '😣 Dolor' : '✨ Deseo'}`;
+  }
+  return `🧪 Prueba A/B del primer mensaje: 😣 Dolor ${dolor.answered}/${dolor.sent} respondieron (${pct(dolor)} %) · ✨ Deseo ${deseo.answered}/${deseo.sent} (${pct(deseo)} %) — ${verdict}.`;
+}
 
 /** Orden de los negocios nuevos: heladerías → comida rápida, asaderos y lechonerías → panaderías y pastelerías → otra comida → el resto. */
 function nicheRank(p) {
@@ -213,7 +270,8 @@ function firstTemplate(p, i = 0) {
   const opener = OPENERS[n % OPENERS.length];
   const question = QUESTIONS[(n + i) % QUESTIONS.length];
   const name = String(p.businessName || '').trim();
-  return `${opener}${name ? `, ${name}` : ''}. Soy Johan y ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp: un asistente con IA que contesta menú, precios, horario y domicilios a cualquier hora. Este mes abrí solo 5 cupos de fundador con el primer mes gratis. ${question}`;
+  const angle = abVariant(p) === 'dolor' ? `Sé lo que es ${NICHE_PAIN[nicheRank(p)]}.` : `Imagínate ${NICHE_DESIRE[nicheRank(p)]}.`;
+  return `${opener}${name ? `, ${name}` : ''}. Soy Johan 🦁 ${angle} Para eso hice un asistente con IA que contesta el WhatsApp del negocio con el menú, los precios y los domicilios, a cualquier hora. Este mes abrí solo 5 cupos de fundador con el primer mes gratis. ${question}`;
 }
 
 /**
@@ -234,6 +292,12 @@ async function writeFirstMessages(items, writer) {
           `Tipo: ${p.businessType || 'sin dato'}`,
           `Zona: ${p.zone || p.city || 'Bogotá'}`,
           `Calificación en Google: ${p.googleRating || 'sin dato'}`,
+          abVariant(p) === 'dolor'
+            ? `ÁNGULO (prueba A/B): el DOLOR. Pinta en una frase este momento: ${NICHE_PAIN[nicheRank(p)]}.`
+            : `ÁNGULO (prueba A/B): el DESEO. Pinta en una frase esto: ${NICHE_DESIRE[nicheRank(p)]}.`,
+          businessFacts(p).length
+            ? `Datos reales que PUEDES mencionar para que se note que lo escribiste para ellos (solo estos, no inventes otros): ${businessFacts(p).join('; ')}.`
+            : 'No menciones datos del negocio que no estén aquí.',
           HELADERIA.test(`${p.businessType || ''} ${p.businessName || ''}`)
             ? 'Es una heladería o postres: puedes decir que el asistente está hecho para heladerías (toma sabores, toppings y domicilio). No digas que ya trabajas con otras heladerías.'
             : ''
@@ -244,7 +308,7 @@ async function writeFirstMessages(items, writer) {
         text = '';
       }
     }
-    out.push({ p, text: text || firstTemplate(p, i), fromAi: Boolean(text) });
+    out.push({ p, text: text || firstTemplate(p, i), fromAi: Boolean(text), variant: abVariant(p) });
   }
   return out;
 }
@@ -317,7 +381,7 @@ function formatNew(planned, today) {
   planned.forEach(({ p, text }, i) => {
     const extra = [p.businessType, p.zone || p.city, p.googleRating ? `⭐ ${p.googleRating}` : ''].filter(Boolean).join(' · ');
     lines.push('');
-    lines.push(`N${i + 1}. ${p.businessName}${extra ? ` — ${extra}` : ''}`);
+    lines.push(`N${i + 1}. ${p.businessName}${extra ? ` — ${extra}` : ''} · ${abVariant(p) === 'dolor' ? '😣 A: dolor' : '✨ B: deseo'}`);
     lines.push(`   💬 ${text}`);
     lines.push(`   📲 ${waLink(p, text)}`);
   });
@@ -372,6 +436,16 @@ async function generateFollowUpPlan(client, opts) {
     if (fresh.length) store.save(suggested);
     parts.push(formatNew(fresh, opts.today));
   }
+  // Prueba A/B en el CRM: cada negocio nuevo queda etiquetado con su versión (ab-dolor / ab-deseo) y el plan muestra
+  // cuántos respondieron a cada una (por etapa o temperatura en el CRM).
+  if (typeof client.updateTags === 'function') {
+    for (const { p, variant } of fresh) {
+      const tags = Array.isArray(p.tags) ? p.tags.filter((t) => !/^ab-/.test(t)) : [];
+      try { await client.updateTags(p.id, [...tags, AB_TAG(variant)]); } catch (_) { /* la etiqueta es un extra */ }
+    }
+  }
+  const ab = formatAb(abReport(res.data));
+  if (ab) parts.push(ab);
   // Cada mensaje queda como nota en el CRM con su código ("PLAN 2026-11-30 S1: …"): la tarea de Cowork los lee de ahí y
   // los envía desde el WhatsApp de Johan cuando él dice "sí" (29 nov 2026). Si una nota falla, el plan igual sale.
   let logged = 0;
@@ -407,6 +481,6 @@ function todayBogota(now = new Date()) {
 
 module.exports = {
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank,
+  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
   PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo
 };
