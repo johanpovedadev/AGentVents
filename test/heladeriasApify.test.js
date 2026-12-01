@@ -119,3 +119,67 @@ test('nichos de diciembre y enero: heladerías → comida rápida/asaderos/lecho
   assert.equal(plan.nicheRank({ businessName: 'Hamburguesas Tito' }), 1);
   assert.equal(plan.nicheRank({ businessType: 'Pastelería' }), 2);
 });
+
+// --- Branding emocional por nicho + prueba A/B (1 dic 2026) ---
+test('A/B: cada negocio tiene una versión fija (dolor o deseo), mitad y mitad', () => {
+  assert.equal(plan.abVariant({ id: 2 }), 'dolor');
+  assert.equal(plan.abVariant({ id: 3 }), 'deseo');
+  assert.equal(plan.abVariant({ id: 2 }), plan.abVariant({ id: 2 }));
+  const v = Array.from({ length: 20 }, (_, i) => plan.abVariant({ id: i }));
+  assert.equal(v.filter((x) => x === 'dolor').length, 10);
+  assert.ok(['dolor', 'deseo'].includes(plan.abVariant({ id: 'abc' })));
+});
+
+test('primer mensaje: el ángulo y el momento son de SU nicho, con datos reales y sin inventar', async () => {
+  const prompts = [];
+  const helado = { id: 2, businessName: 'Helados Polar', businessType: 'Heladería', googleRating: 4.6, priorityReason: 'Heladería en Google Maps ⭐ 4.6 · domicilio: sí' };
+  const asadero = { id: 3, businessName: 'Asadero El Pollo', businessType: 'Asadero' };
+  const out = await plan.writeFirstMessages([helado, asadero], async (pr) => { prompts.push(pr); return 'Hola'; });
+  assert.match(prompts[0], /ÁNGULO \(prueba A\/B\): el DOLOR/);
+  assert.match(prompts[0], /sábado o el domingo a media tarde, con calor/);
+  assert.match(prompts[0], /tiene 4\.6 estrellas en Google; hace domicilios/);
+  assert.match(prompts[1], /ÁNGULO \(prueba A\/B\): el DESEO/);
+  assert.match(prompts[1], /mientras sale la comida de la plancha/);
+  assert.match(prompts[1], /No menciones datos del negocio que no estén aquí/);
+  assert.deepEqual(out.map((x) => x.variant), ['dolor', 'deseo']);
+  const t = plan.firstTemplate(helado);
+  assert.match(t, /Sé lo que es el sábado o el domingo/);
+  assert.match(plan.firstTemplate(asadero), /Imagínate que mientras sale la comida/);
+  assert.ok(!/\$\s?\d/.test(t), 'sin precio');
+});
+
+test('promo: el prompt usa el dolor y el deseo de SU nicho', async () => {
+  let pr = '';
+  await plan.writePromoMessages([{ id: 9, businessName: 'Panadería La Espiga', temperature: 'WARM' }], async (x) => { pr = x; return 'Hola'; });
+  assert.match(pr, /buñuelos, natilla, tortas/);
+});
+
+test('A/B en el CRM: etiqueta ab-dolor/ab-deseo a los nuevos y el plan muestra quién responde más', async () => {
+  const tagged = [];
+  const nuevos = [
+    { id: 2, businessName: 'Helados Polar', businessType: 'Heladería', phone: '3002000006', stage: 'POR_CONTACTAR', tags: ['bogota'] },
+    { id: 3, businessName: 'Asadero El Pollo', businessType: 'Asadero', phone: '3002000005', stage: 'POR_CONTACTAR' }
+  ];
+  const yaEnviados = [
+    ...Array.from({ length: 10 }, (_, i) => ({ id: 100 + i, businessName: `D${i}`, stage: i < 2 ? 'DEMO_AGENDADA' : 'CONTACTADO', tags: ['ab-dolor'] })),
+    ...Array.from({ length: 10 }, (_, i) => ({ id: 200 + i, businessName: `S${i}`, stage: 'CONTACTADO', temperature: i < 4 ? 'WARM' : 'COLD', tags: ['ab-deseo'] }))
+  ];
+  const client = {
+    listProspects: async () => ({ success: true, data: [...nuevos, ...yaEnviados] }),
+    addNote: async () => ({ success: true }),
+    updateTags: async (id, tags) => { tagged.push([id, tags]); return { success: true }; }
+  };
+  const mem = (() => { let d = {}; return { load: () => d, save: (x) => { d = x; } }; })();
+  const r = await plan.generateFollowUpPlan(client, { today: '2026-11-20', newLimit: 2, store: mem, promoStore: mem });
+  assert.deepEqual(tagged, [[2, ['bogota', 'ab-dolor']], [3, ['ab-deseo']]]);
+  assert.match(r.data, /N1\. Helados Polar — Heladería · 😣 A: dolor/);
+  assert.match(r.data, /N2\. Asadero El Pollo — Asadero · ✨ B: deseo/);
+  assert.match(r.data, /🧪 Prueba A\/B del primer mensaje: 😣 Dolor 2\/10 respondieron \(20 %\) · ✨ Deseo 4\/10 \(40 %\) — va ganando ✨ Deseo\./);
+});
+
+test('formatAb: con pocos datos no declara ganador; sin datos no sale', () => {
+  assert.equal(plan.formatAb({ dolor: { sent: 0, answered: 0 }, deseo: { sent: 0, answered: 0 } }), '');
+  assert.match(plan.formatAb({ dolor: { sent: 3, answered: 1 }, deseo: { sent: 2, answered: 0 } }), /aún pocos datos/);
+  assert.match(plan.formatAb({ dolor: { sent: 10, answered: 3 }, deseo: { sent: 10, answered: 3 } }), /van empatadas/);
+  assert.deepEqual(plan.abReport(null), { dolor: { sent: 0, answered: 0 }, deseo: { sent: 0, answered: 0 } });
+});
