@@ -196,3 +196,66 @@ test('cada mensaje del plan queda como nota en el CRM con su código, para que C
   assert.equal(boom.success, true);
   assert.equal(plan.planNote('2026-12-01', 'N3', 'Hola'), 'PLAN 2026-12-01 N3: Hola');
 });
+
+// --- Promo de fundadores (1 dic 2026): solo diciembre, máximo 5 cupos, se retoma a los interesados ---
+const DIC = '2026-12-02';
+const promoMem = (init = {}) => { let d = { ...init }; return { load: () => d, save: (x) => { d = { ...x }; }, get: () => d }; };
+
+test('promo: solo corre en diciembre', () => {
+  assert.equal(plan.promoActive('2026-11-30'), false);
+  assert.equal(plan.promoActive('2026-12-01'), true);
+  assert.equal(plan.promoActive('2026-12-31'), true);
+  assert.equal(plan.promoActive('2027-01-01'), false);
+  assert.deepEqual(plan.selectPromo(P, { today: '2027-01-02' }), []);
+});
+
+test('promo: retoma a los interesados (calientes/tibios o en demo/propuesta), sin cerrados, sin teléfono ni repetidos', () => {
+  const sel = plan.selectPromo(P, { today: DIC, sent: { 3: '2026-12-01' } }).map((p) => p.id);
+  assert.deepEqual(sel, [1, 2]); // 3 ya la recibió; 4 perdido; 5 sin teléfono; 6 frío; 7 sin temperatura
+});
+
+test('promo: máximo 5 cupos — si ya hay 5 clientes que entraron con la promo, no se ofrece más', () => {
+  const llenos = [1, 2, 3, 4, 5].map((id) => ({ id: 100 + id, businessName: `Cliente ${id}`, phone: '3001234567', stage: 'CLIENTE_ACTIVO' }));
+  const sent = Object.fromEntries(llenos.map((p) => [p.id, '2026-12-01']));
+  assert.deepEqual(plan.selectPromo([...llenos, ...P], { today: DIC, sent }), []);
+  const dos = Object.fromEntries(llenos.slice(0, 2).map((p) => [p.id, '2026-12-01']));
+  assert.equal(plan.selectPromo([...llenos, ...P, { id: 50, businessName: 'Otro', phone: '3001112299', temperature: 'WARM' }, { id: 51, businessName: 'Otro 2', phone: '3001112298', temperature: 'HOT' }], { today: DIC, sent: dos, limit: 10 }).length, 3, 'quedan 3 cupos');
+});
+
+test('promo: mensaje con la oferta (IA simulada) y plantilla de respaldo con precio de fundador', async () => {
+  const prompts = [];
+  const ok = await plan.writePromoMessages([P[0]], async (pr) => { prompts.push(pr); return 'Hola Javier, solo 5 cupos este mes 🦁 ¿Jueves o viernes?'; });
+  assert.equal(ok[0].fromAi, true);
+  assert.match(prompts[0], /SOLO DICIEMBRE Y SOLO 5 CUPOS/);
+  assert.match(prompts[0], /\$30\.000/);
+  assert.match(prompts[0], /No prometas que nunca se equivoca/);
+  const conLink = await plan.writePromoMessages([P[0]], async () => 'mira https://x.co');
+  assert.equal(conLink[0].fromAi, false, 'sin enlaces: usa la plantilla');
+  const sinIa = await plan.writePromoMessages([P[1]]);
+  assert.match(sinIa[0].text, /5 cupos de fundador/);
+  assert.match(sinIa[0].text, /\$30\.000/);
+  assert.match(sinIa[0].text, /primer mes es gratis/);
+});
+
+test('generateFollowUpPlan: en diciembre la promo va primero (P1…), con requisitos, notas P# en el CRM y sin repetir al día siguiente', async () => {
+  const notes = [];
+  const client = { listProspects: async () => ({ success: true, data: P }), addNote: async (id, d) => { notes.push([id, d]); return { success: true }; } };
+  const promoStore = promoMem();
+  const r = await plan.generateFollowUpPlan(client, { today: DIC, newLimit: 0, promoStore });
+  assert.equal(r.success, true);
+  assert.equal(r.promoCount, 3); // Javier (HOT), Gym (WARM) y Bri Pilates (WARM)
+  assert.match(r.data, /^🦁 Promo fundadores \(solo diciembre, máx\. 5 cupos\)/);
+  assert.match(r.data, /P1\. 🔥 Javier/);
+  assert.match(r.data, /Requisitos para el cupo/);
+  assert.ok(!/S\d\. .*Javier/.test(r.data), 'el de la promo no se repite en el seguimiento normal');
+  assert.ok(notes.some(([id, d]) => id === 1 && /^PLAN 2026-12-02 P1: /.test(d)));
+  assert.deepEqual(Object.keys(promoStore.get()).sort(), ['1', '2', '3']);
+  const r2 = await plan.generateFollowUpPlan(client, { today: '2026-12-03', newLimit: 0, promoStore });
+  assert.equal(r2.promoCount, 0, 'al día siguiente no se les vuelve a mandar la promo');
+});
+
+test('primer mensaje: menciona los 5 cupos con el primer mes gratis, sin precio', () => {
+  const t = plan.firstTemplate({ id: 3, businessName: 'Heladería X' });
+  assert.match(t, /5 cupos de fundador con el primer mes gratis/);
+  assert.ok(!/\$\s?\d/.test(t));
+});
