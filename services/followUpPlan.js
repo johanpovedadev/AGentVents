@@ -34,6 +34,84 @@ const RESUGGEST_DAYS = 21;
 const REENGAGE_RULE = 'REENGANCHE: no escribas solo "¿cómo vas con lo que hablamos?". Da algo de valor y varía: ofrecer un video corto de cómo respondería el asistente con SU menú o sus productos; ofrecer 7 días de prueba sin costo con su propio WhatsApp; una pregunta sobre su negocio (temporada, hora pico, quién contesta). Si ya van 2 recordatorios sin respuesta, escribe un mensaje de cierre amable ("¿lo dejamos para más adelante? te escribo en enero") sin insistir.';
 
 const AGREEMENT_RULE = 'REGLA: busca siempre llegar a un ACUERDO concreto del siguiente paso (qué hacemos y cuándo): por ejemplo, ofrece dos opciones de día y hora, o "¿te parece si el jueves te mando el demo con tus productos?". Nunca dejes la conversación en "cualquier cosa me avisas".';
+// PROMO DE FUNDADORES (Johan, 1 dic 2026): SOLO este mes y para MÁXIMO 5 negocios. Se retoma a los que ya mostraron
+// interés (temperatura caliente/tibia o en demo/propuesta/negociación) y se les ofrece la promo, una sola vez cada uno.
+const PROMO = {
+  desde: '2026-12-01',
+  hasta: '2026-12-31',
+  cupos: 5,
+  porDia: 5,
+  oferta: 'PROMO FUNDADORES, SOLO DICIEMBRE Y SOLO 5 CUPOS: un nuevo empleado 24/7 en su WhatsApp que toma el pedido completo con su menú y su forma de hablar. Primer mes gratis con instalación y soporte premium (respuesta en menos de 2 horas, cambios de menú incluidos, revisión semanal con el informe de pedidos). Después $30.000 al mes, menos que un tinto diario de la esquina, con el precio congelado por 12 meses.',
+  requisitos: 'Requisitos para el cupo: reciben pedidos o preguntas por WhatsApp todos los días, entregan el menú con precios, el asistente queda conectado a su número en máximo 7 días (si no, el cupo pasa a otro negocio), una persona del negocio queda a cargo, y si les sirve dan un testimonio.'
+};
+const INTERESTED_STAGES = new Set(['DEMO_AGENDADA', 'DEMO_REALIZADA', 'PROPUESTA_ENVIADA', 'EN_NEGOCIACION']);
+
+function promoActive(today, promo = PROMO) {
+  return Boolean(today) && today >= promo.desde && today <= promo.hasta;
+}
+
+/**
+ * Los que mostraron interés y todavía no recibieron la promo: calientes primero. Si los 5 cupos ya se llenaron
+ * (prospectos que pasaron a CLIENTE_ACTIVO desde que empezó la promo, según el registro), no sale nadie.
+ */
+function selectPromo(prospects, { today, sent = {}, limit = PROMO.porDia, promo = PROMO } = {}) {
+  if (!promoActive(today, promo)) return [];
+  const list = Array.isArray(prospects) ? prospects : [];
+  const tomados = list.filter((p) => p && p.stage === 'CLIENTE_ACTIVO' && sent[p.id]).length;
+  if (tomados >= promo.cupos) return [];
+  return list
+    .filter((p) => p && !CLOSED_STAGES.has(p.stage) && digits(p.phone) && !sent[p.id]
+      && (p.temperature === 'HOT' || p.temperature === 'WARM' || INTERESTED_STAGES.has(p.stage)))
+    .sort((a, b) => (TEMP_ORDER[a.temperature] ?? 3) - (TEMP_ORDER[b.temperature] ?? 3))
+    .slice(0, Math.min(limit, promo.cupos - tomados));
+}
+
+/** Mensaje de respaldo (sin IA) para retomar con la promo. */
+function promoTemplate(p) {
+  const name = firstName(p.businessName);
+  return `${name ? `Hola ${name}` : 'Hola'}, te escribe Johan 🦁 Este mes abrí solo 5 cupos de fundador: tu WhatsApp con un empleado 24/7 que toma los pedidos completos con tu menú. El primer mes es gratis y después queda en $30.000 al mes, menos que un tinto diario, con el precio congelado un año. ¿Te separo un cupo y lo conectamos esta semana?`;
+}
+
+async function writePromoMessages(items, writer) {
+  const out = [];
+  for (const p of items) {
+    let text = '';
+    if (writer) {
+      try {
+        const prompt = [
+          'Escribe UN mensaje de WhatsApp (máximo 4 líneas, español de Colombia, cercano y con emoción, que suene a persona) para retomar a un negocio que YA mostró interés en el asistente de Johan y ofrecerle la promo.',
+          PROMO.oferta,
+          'Usa el branding emocional: el dolor (mensajes que llegan cuando están llenos o cerrando y se pierden clientes) o el deseo (que alguien tome los pedidos mientras ellos preparan). Puedes decir "por menos de un tinto al día". Di que es solo este mes y solo 5 cupos. No prometas que nunca se equivoca. Sin enlaces, sin comillas.',
+          'Termina con una pregunta que lleve a un ACUERDO concreto: separar el cupo y conectar el asistente un día de esta semana (dale dos opciones).',
+          `Negocio: ${p.businessName}`,
+          `Lo que habíamos hablado: ${p.priorityReason || p.nextStep || 'mostró interés en el asistente'}`
+        ].join('\n');
+        text = String(await writer(prompt) || '').trim().replace(/^["“]|["”]$/g, '');
+        if (/https?:\/\//.test(text)) text = '';
+      } catch (_) {
+        text = '';
+      }
+    }
+    out.push({ p, text: text || promoTemplate(p), fromAi: Boolean(text) });
+  }
+  return out;
+}
+
+function formatPromo(planned, today) {
+  if (!planned.length) return '';
+  const lines = [`🦁 Promo fundadores (solo diciembre, máx. ${PROMO.cupos} cupos) — ${planned.length} interesado(s) para retomar hoy:`];
+  planned.forEach(({ p, text }, i) => {
+    const icon = TEMP_ICON[p.temperature] || '⚪';
+    lines.push('');
+    lines.push(`P${i + 1}. ${icon} ${p.businessName}`);
+    lines.push(`   💬 ${text}`);
+    lines.push(`   📲 ${waLink(p, text)}`);
+  });
+  lines.push('');
+  lines.push(`📋 ${PROMO.requisitos}`);
+  return lines.join('\n');
+}
+
 const FOOD = /helad|restaur|comida|pana|caf[eé]|pastel|pizz|hambur|asad|postre|fruter|jugo|almuerz|piquete|reposter|sushi|pollo|pescad|mariscos|arepa|empanad|crepe|perro|burger|wok|parrill/i;
 
 function digits(phone) {
@@ -120,7 +198,7 @@ function firstTemplate(p, i = 0) {
   const opener = OPENERS[n % OPENERS.length];
   const question = QUESTIONS[(n + i) % QUESTIONS.length];
   const name = String(p.businessName || '').trim();
-  return `${opener}${name ? `, ${name}` : ''}. Soy Johan y ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp: un asistente con IA que contesta menú, precios, horario y domicilios a cualquier hora. Estoy abriendo 5 cupos de fundador con la instalación gratis. ${question}`;
+  return `${opener}${name ? `, ${name}` : ''}. Soy Johan y ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp: un asistente con IA que contesta menú, precios, horario y domicilios a cualquier hora. Este mes abrí solo 5 cupos de fundador con el primer mes gratis. ${question}`;
 }
 
 /**
@@ -135,7 +213,7 @@ async function writeFirstMessages(items, writer) {
       try {
         const prompt = [
           'Escribe el PRIMER mensaje de WhatsApp (3 a 4 líneas, español de Colombia, cercano, que suene a persona y no a plantilla) para un negocio que no conoce a Johan.',
-          'Idea: soy Johan, ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp con un asistente con IA que contesta menú, precios, horario y domicilios a cualquier hora; estoy abriendo 5 cupos de fundador con la instalación gratis.',
+          'Idea: soy Johan, ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp con un asistente con IA que contesta menú, precios, horario y domicilios a cualquier hora; este mes abrí solo 5 cupos de fundador con el primer mes gratis (sin decir el precio todavía).',
           'REGLAS: sin precios, sin enlaces, sin comillas, sin "les ha pasado que". Termina con UNA pregunta sobre SU problema con el WhatsApp (por ejemplo quién les contesta cuando están llenos), nunca con "¿les muestro?".',
           `Negocio: ${p.businessName}`,
           `Tipo: ${p.businessType || 'sin dato'}`,
@@ -178,7 +256,7 @@ async function writeMessages(items, writer) {
       try {
         const technique = usesQuestions(p)
           ? 'TÉCNICA PREGUNTAR ANTES DEL PRECIO: no des precio. Según el próximo paso, haz la siguiente de estas preguntas que falte, una sola: qué quiere resolver con su WhatsApp, para cuándo lo necesita, o (de última y con rangos) cuánto pensaba invertir al mes, "¿algo como 40 mil, 65 mil o más?". Si ya respondió las 3, propón una llamada de 15 minutos con dos opciones de día y hora.'
-          : 'Seguimiento normal: retoma con amabilidad; puedes mencionar los 5 cupos de fundador con la instalación gratis y ofrecer mostrarle el demo.';
+          : 'Seguimiento normal: retoma con amabilidad; puedes mencionar que este mes hay solo 5 cupos de fundador con el primer mes gratis y ofrecer mostrarle el demo.';
         const prompt = [
           'Escribe UN mensaje corto de WhatsApp (máximo 3 líneas, español de Colombia, cercano y profesional) para retomar el contacto con este prospecto.',
           'Lo firma Johan (asistentes de WhatsApp con IA para negocios). No uses el nombre "Service Store VIP". Termina con una pregunta concreta. Sin precios, sin inventar datos, sin comillas.',
@@ -251,9 +329,20 @@ function fileStore(file = path.join(__dirname, '..', 'data', 'ventas_sugeridos.j
 async function generateFollowUpPlan(client, opts) {
   const res = await client.listProspects();
   if (!res.success) return { success: false, error: res.error };
-  const due = selectDue(res.data, opts.today, opts.limit);
+  // La promo va primero y sus prospectos no se repiten en el seguimiento normal del mismo día.
+  let promo = [];
+  const promoStore = opts.promoStore || fileStore(path.join(__dirname, '..', 'data', 'promo_fundadores.json'));
+  const promoSent = promoStore.load() || {};
+  const promoPicked = selectPromo(res.data, { today: opts.today, sent: promoSent });
+  if (promoPicked.length) {
+    promo = await writePromoMessages(promoPicked, opts.writer);
+    for (const { p } of promo) promoSent[p.id] = opts.today;
+    promoStore.save(promoSent);
+  }
+  const promoIds = new Set(promo.map(({ p }) => p.id));
+  const due = selectDue(res.data.filter((p) => !promoIds.has(p && p.id)), opts.today, opts.limit);
   const planned = await writeMessages(due, opts.writer);
-  const parts = [formatPlan(planned, opts.today)];
+  const parts = [formatPromo(promo, opts.today), formatPlan(planned, opts.today)].filter(Boolean);
   let fresh = [];
   const newLimit = opts.newLimit === undefined ? DEFAULT_NEW_LIMIT : opts.newLimit;
   if (newLimit > 0) {
@@ -269,7 +358,7 @@ async function generateFollowUpPlan(client, opts) {
   // los envía desde el WhatsApp de Johan cuando él dice "sí" (29 nov 2026). Si una nota falla, el plan igual sale.
   let logged = 0;
   if (typeof client.addNote === 'function') {
-    const all = [...planned.map((x, i) => ({ ...x, code: `S${i + 1}` })), ...fresh.map((x, i) => ({ ...x, code: `N${i + 1}` }))];
+    const all = [...promo.map((x, i) => ({ ...x, code: `P${i + 1}` })), ...planned.map((x, i) => ({ ...x, code: `S${i + 1}` })), ...fresh.map((x, i) => ({ ...x, code: `N${i + 1}` }))];
     for (const { p, text, code } of all) {
       try {
         const r = await client.addNote(p.id, planNote(opts.today, code, text));
@@ -277,7 +366,7 @@ async function generateFollowUpPlan(client, opts) {
       } catch (_) { /* la nota es un extra: el plan sigue */ }
     }
   }
-  return { success: true, data: parts.join('\n\n'), count: planned.length, newCount: fresh.length, logged };
+  return { success: true, data: parts.join('\n\n'), count: planned.length, newCount: fresh.length, promoCount: promo.length, logged };
 }
 
 /** Nota del plan en el CRM. La tarea de envío busca exactamente este formato: "PLAN <fecha> <código>: <mensaje>". */
@@ -300,5 +389,6 @@ function todayBogota(now = new Date()) {
 
 module.exports = {
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE
+  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE,
+  PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo
 };
