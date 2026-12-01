@@ -113,6 +113,19 @@ function formatPromo(planned, today) {
 }
 
 const HELADERIA = /helad|gelat|ice ?cream|paleter|yogur|malteada|crepe|postre|fresas con crema/i;
+// Diciembre y enero (Johan, 1 dic 2026): después de las heladerías, lo que más se pide a domicilio en temporada.
+const COMIDA_RAPIDA = /comida r[aá]pida|hambur|burger|salchipap|pizz|perro|asad|pollo|broaster|lech[oó]n|chicharr|parrill|alitas|wings/i;
+const PANADERIA = /panad|pastel|reposter|tortas?\b|bu[nñ]uel|natilla|bizcoch|cake/i;
+
+/** Orden de los negocios nuevos: heladerías → comida rápida, asaderos y lechonerías → panaderías y pastelerías → otra comida → el resto. */
+function nicheRank(p) {
+  const t = `${p.businessType || ''} ${p.businessName || ''}`;
+  if (HELADERIA.test(t)) return 0;
+  if (COMIDA_RAPIDA.test(t)) return 1;
+  if (PANADERIA.test(t)) return 2;
+  if (FOOD.test(t)) return 3;
+  return 4;
+}
 const FOOD = /helad|restaur|comida|pana|caf[eé]|pastel|pizz|hambur|asad|postre|fruter|jugo|almuerz|piquete|reposter|sushi|pollo|pescad|mariscos|arepa|empanad|crepe|perro|burger|wok|parrill/i;
 
 function digits(phone) {
@@ -169,11 +182,8 @@ function selectNew(prospects, opts) {
   const pool = (Array.isArray(prospects) ? prospects : [])
     .filter((p) => p && p.stage === 'POR_CONTACTAR' && !p.lastOutreachSentAt && !p.nextActionDate && mobile(p.phone))
     .filter((p) => !(suggested[p.id] && suggested[p.id] >= cutoff))
-    // Heladerías primero (1 dic 2026: el bot de heladería ya está probado con pedidos reales), luego comida, luego el resto.
-    .map((p) => {
-      const t = `${p.businessType || ''} ${p.businessName || ''}`;
-      return { p, food: HELADERIA.test(t) ? 0 : FOOD.test(t) ? 1 : 2, rating: Number(p.googleRating) || 0 };
-    })
+    // Heladerías primero (el bot de heladería ya está probado con pedidos reales), luego los nichos de temporada.
+    .map((p) => ({ p, food: nicheRank(p), rating: Number(p.googleRating) || 0 }))
     .sort((a, b) => a.food - b.food || b.rating - a.rating || Number(a.p.id) - Number(b.p.id));
   const seen = new Set();
   const out = [];
@@ -397,6 +407,6 @@ function todayBogota(now = new Date()) {
 
 module.exports = {
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA,
+  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank,
   PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo
 };

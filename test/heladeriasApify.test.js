@@ -102,3 +102,20 @@ test('primer mensaje a una heladería: la IA sabe que el asistente es para helad
 test('lionPlatformClient.importProspects: sin filas no llama', async () => {
   assert.deepEqual(await lion.importProspects([]), { success: true, data: { created: 0, skipped: 0 } });
 });
+
+test('nichos de diciembre y enero: heladerías → comida rápida/asaderos/lechonas → panaderías/pastelerías → otra comida → resto', () => {
+  const base = { stage: 'POR_CONTACTAR' };
+  const P = [
+    { ...base, id: 1, businessName: 'Ferretería Uno', phone: '3002000001', googleRating: 5 },
+    { ...base, id: 2, businessName: 'Sushi Dos', phone: '3002000002', businessType: 'Restaurante japonés', googleRating: 5 },
+    { ...base, id: 3, businessName: 'Panadería La Espiga', phone: '3002000003', googleRating: 4 },
+    { ...base, id: 4, businessName: 'Lechonería Doña Rosa', phone: '3002000004', googleRating: 4 },
+    { ...base, id: 5, businessName: 'Asadero El Pollo Feliz', phone: '3002000005', googleRating: 4.5 },
+    { ...base, id: 6, businessName: 'Helados Polar', phone: '3002000006', googleRating: 3.5 },
+    { ...base, id: 7, businessName: 'Tortas y Buñuelos Mamá', phone: '3002000007', googleRating: 4.8 }
+  ];
+  assert.deepEqual(plan.selectNew(P, { today: '2026-12-02', limit: 7 }).map((p) => p.id), [6, 5, 4, 7, 3, 2, 1]);
+  assert.equal(plan.nicheRank({ businessType: 'Comida rápida' }), 1);
+  assert.equal(plan.nicheRank({ businessName: 'Hamburguesas Tito' }), 1);
+  assert.equal(plan.nicheRank({ businessType: 'Pastelería' }), 2);
+});
