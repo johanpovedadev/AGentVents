@@ -138,4 +138,14 @@ async function updateTemperature(prospectId, temperature) {
   });
 }
 
-module.exports = { createProspect, listProspects, listTenants, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };
+/**
+ * Carga varios prospectos de una vez (POST /prospects/import). Lion Platform salta los que ya existen con el mismo
+ * teléfono. Cada fila va con los campos del backend (businessName, phone, businessType, address, zone, city, source…).
+ * @returns {Promise<{success:boolean, data?:{created:number, skipped:number}, error?:string}>}
+ */
+async function importProspects(rows) {
+  if (!Array.isArray(rows) || !rows.length) return { success: true, data: { created: 0, skipped: 0 } };
+  return lionRequest('/prospects/import', { method: 'POST', body: JSON.stringify({ prospects: rows }) });
+}
+
+module.exports = { importProspects, createProspect, listProspects, listTenants, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };

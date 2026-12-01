@@ -107,12 +107,12 @@ const NUEVOS = [
 
 test('selectNew: comida primero, una sede por cadena, solo celulares, nunca contactados ni ya sugeridos', () => {
   const picked = plan.selectNew(NUEVOS, { today: '2026-11-30' });
-  assert.deepEqual(picked.map((p) => p.id), [104, 101, 102], 'la cadena va una sola vez (la mejor calificada); el fijo no; los contactados no');
+  assert.deepEqual(picked.map((p) => p.id), [101, 104, 102], 'heladerías primero (1 dic 2026), luego comida; la cadena va una sola vez (la mejor calificada); el fijo no; los contactados no');
   const again = plan.selectNew(NUEVOS, { today: '2026-11-30', suggested: { 104: '2026-11-28' } });
-  assert.deepEqual(again.map((p) => p.id), [103, 101, 102], 'si ya se sugirió hace poco, entra la otra sede');
+  assert.deepEqual(again.map((p) => p.id), [101, 103, 102], 'si ya se sugirió hace poco, entra la otra sede');
   const later = plan.selectNew(NUEVOS, { today: '2026-12-30', suggested: { 104: '2026-11-28' } });
-  assert.equal(later[0].id, 104, 'después de 3 semanas se puede volver a sugerir');
-  assert.deepEqual(plan.selectNew(NUEVOS, { today: '2026-11-30', limit: 1 }).map((p) => p.id), [104]);
+  assert.equal(later[1].id, 104, 'después de 3 semanas se puede volver a sugerir');
+  assert.deepEqual(plan.selectNew(NUEVOS, { today: '2026-11-30', limit: 1 }).map((p) => p.id), [101]);
   assert.deepEqual(plan.selectNew(null, { today: '2026-11-30' }), []);
   assert.equal(plan.mobile('6015551234'), '');
   assert.equal(plan.mobile('3001110001'), '573001110001');
@@ -159,7 +159,8 @@ test('el plan trae los negocios nuevos con enlace, recuerda las 3 preguntas y gu
   assert.equal(res.newCount, 2);
   assert.match(res.data, /Plan de seguimiento 2026-11-30/);
   assert.match(res.data, /🆕 2 negocios nuevos para hoy/);
-  assert.match(res.data, /N1\. Storia D'Amore Zona T — Restaurante italiano · ⭐ 4\.8/);
+  assert.match(res.data, /N1\. Heladería La 80 — Heladería · ⭐ 4\.5/);
+  assert.match(res.data, /N2\. Storia D'Amore Zona T — Restaurante italiano · ⭐ 4\.8/);
   assert.match(res.data, /📲 https:\/\/wa\.me\/573001110004\?text=/);
   assert.match(res.data, /no des el precio todavía/);
   assert.match(res.data, /🤝 Regla: cada conversación termina en un ACUERDO concreto/);
