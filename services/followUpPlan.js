@@ -112,6 +112,7 @@ function formatPromo(planned, today) {
   return lines.join('\n');
 }
 
+const HELADERIA = /helad|gelat|ice ?cream|paleter|yogur|malteada|crepe|postre|fresas con crema/i;
 const FOOD = /helad|restaur|comida|pana|caf[eé]|pastel|pizz|hambur|asad|postre|fruter|jugo|almuerz|piquete|reposter|sushi|pollo|pescad|mariscos|arepa|empanad|crepe|perro|burger|wok|parrill/i;
 
 function digits(phone) {
@@ -168,7 +169,11 @@ function selectNew(prospects, opts) {
   const pool = (Array.isArray(prospects) ? prospects : [])
     .filter((p) => p && p.stage === 'POR_CONTACTAR' && !p.lastOutreachSentAt && !p.nextActionDate && mobile(p.phone))
     .filter((p) => !(suggested[p.id] && suggested[p.id] >= cutoff))
-    .map((p) => ({ p, food: FOOD.test(`${p.businessType || ''} ${p.businessName || ''}`) ? 0 : 1, rating: Number(p.googleRating) || 0 }))
+    // Heladerías primero (1 dic 2026: el bot de heladería ya está probado con pedidos reales), luego comida, luego el resto.
+    .map((p) => {
+      const t = `${p.businessType || ''} ${p.businessName || ''}`;
+      return { p, food: HELADERIA.test(t) ? 0 : FOOD.test(t) ? 1 : 2, rating: Number(p.googleRating) || 0 };
+    })
     .sort((a, b) => a.food - b.food || b.rating - a.rating || Number(a.p.id) - Number(b.p.id));
   const seen = new Set();
   const out = [];
@@ -218,8 +223,11 @@ async function writeFirstMessages(items, writer) {
           `Negocio: ${p.businessName}`,
           `Tipo: ${p.businessType || 'sin dato'}`,
           `Zona: ${p.zone || p.city || 'Bogotá'}`,
-          `Calificación en Google: ${p.googleRating || 'sin dato'}`
-        ].join('\n');
+          `Calificación en Google: ${p.googleRating || 'sin dato'}`,
+          HELADERIA.test(`${p.businessType || ''} ${p.businessName || ''}`)
+            ? 'Es una heladería o postres: puedes decir que el asistente está hecho para heladerías (toma sabores, toppings y domicilio). No digas que ya trabajas con otras heladerías.'
+            : ''
+        ].filter(Boolean).join('\n');
         text = String(await writer(prompt) || '').trim().replace(/^["“]|["”]$/g, '');
         if (/https?:\/\/|\$\s?\d/.test(text)) text = ''; // nunca enlaces ni precios en el primer mensaje
       } catch (_) {
@@ -389,6 +397,6 @@ function todayBogota(now = new Date()) {
 
 module.exports = {
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE,
+  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA,
   PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo
 };
