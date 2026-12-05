@@ -29,6 +29,11 @@ async function runScheduledReport(nombre, agent, extras = {}) {
     const plan = await extras.followUpPlan();
     if (!plan || !plan.success) return { success: false, error: `plan de seguimiento: ${(plan && plan.error) || 'sin detalle'}` };
   }
+  // Con el diagnóstico de ventas del lunes van los resultados de los mensajes: cuántos salieron y cuántos respondieron (5 dic 2026).
+  if (nombre === 'ventas' && typeof extras.outreachReport === 'function') {
+    const rep = await extras.outreachReport();
+    if (!rep || !rep.success) return { success: false, error: `resultados de los mensajes: ${(rep && rep.error) || 'sin detalle'}` };
+  }
   return result && result.success ? { success: true } : { success: false, error: (result && result.error) || 'sin detalle' };
 }
 
