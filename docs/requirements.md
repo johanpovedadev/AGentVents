@@ -70,6 +70,7 @@ Los de Lion Platform: `SUPER_ADMIN` (dueño de la plataforma), `TENANT_ADMIN` (d
 | SOC-RF-25 | Acciones de mejora del embudo (vencidos, estancados, pagos atrasados, pedir reseña). | ✅ |
 | SOC-RF-26 | Diagnóstico de ventas con Gemini sobre el embudo de Lion Platform (sin enviar teléfonos al modelo). | ✅ |
 | SOC-RF-27 | Publicar en Facebook e Instagram (imagen o carrusel) con aprobación. | ✅ |
+| SOC-RF-28 | Resultados de los mensajes cada lunes por Telegram (Johan, 5 dic 2026): contactados y respuestas en 7 y 28 días, por nicho, sin WhatsApp y seguimientos atrasados. Sin IA: todo sale del CRM. | ✅ `services/outreachResults.js` |
 
 ## Requisitos no funcionales
 
