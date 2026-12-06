@@ -19,6 +19,7 @@
  */
 
 const fs = require('fs');
+const { geminiModel } = require('./aiModel');
 const path = require('path');
 
 const CLOSED_STAGES = new Set(['PERDIDO', 'CLIENTE_ACTIVO', 'CERRADO_GANADO', 'CERRADO_PERDIDO']);
@@ -470,7 +471,7 @@ function planNote(today, code, text) {
 function geminiWriter() {
   if (!process.env.GEMINI_API_KEY) return undefined;
   const { GoogleGenerativeAI } = require('@google/generative-ai');
-  const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: 'gemini-flash-latest' });
+  const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: geminiModel() });
   return async (prompt) => (await model.generateContent(prompt)).response.text();
 }
 

@@ -111,6 +111,69 @@ async function publishInstagramCarousel({ imagenes, texto } = {}) {
   }
 }
 
+/** Espera a que Instagram termine de procesar un video (los reels tardan). Devuelve el último status_code. */
+async function waitForContainer(containerId, token, { tries = 20, delayMs = 5000, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  let status = 'IN_PROGRESS';
+  for (let i = 0; i < tries; i += 1) {
+    const response = await fetch(`${GRAPH_BASE_URL}/${containerId}?fields=status_code&access_token=${encodeURIComponent(token)}`);
+    const body = await response.json().catch(() => ({}));
+    status = body.status_code || status;
+    if (status === 'FINISHED' || status === 'ERROR' || status === 'EXPIRED') return status;
+    await sleep(delayMs);
+  }
+  return status;
+}
+
+/**
+ * Publica un reel (video) en Instagram: crear el contenedor REELS con la URL pública del video, esperar a que
+ * Instagram lo procese (FINISHED) y publicarlo. `esperar` se puede ajustar en las pruebas.
+ */
+async function publishInstagramReel({ videoUrl, texto, esperar } = {}) {
+  try {
+    const igUserId = requireConfig('IG_BUSINESS_ACCOUNT_ID');
+    const token = requireConfig('FB_PAGE_ACCESS_TOKEN');
+    if (!videoUrl) return { success: false, error: 'Se requiere videoUrl para publicar un reel.' };
+    const params = new URLSearchParams({ media_type: 'REELS', video_url: videoUrl, caption: texto || '', share_to_feed: 'true', access_token: token });
+    const response = await fetch(`${GRAPH_BASE_URL}/${igUserId}/media`, { method: 'POST', body: params });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.id) {
+      return { success: false, error: `Instagram (crear reel) respondió ${response.status}: ${(body.error && body.error.message) || 'error desconocido'}` };
+    }
+    const status = await waitForContainer(body.id, token, esperar);
+    if (status !== 'FINISHED') return { success: false, error: `Instagram no terminó de procesar el video (${status}).` };
+    const publishParams = new URLSearchParams({ creation_id: body.id, access_token: token });
+    const publishResponse = await fetch(`${GRAPH_BASE_URL}/${igUserId}/media_publish`, { method: 'POST', body: publishParams });
+    const publishBody = await publishResponse.json().catch(() => ({}));
+    if (!publishResponse.ok) {
+      return { success: false, error: `Instagram (publicar reel) respondió ${publishResponse.status}: ${(publishBody.error && publishBody.error.message) || 'error desconocido'}` };
+    }
+    return { success: true, data: { id: publishBody.id } };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+/** Publica una foto (por URL pública) o un video (file_url) con texto en la Página de Facebook. */
+async function publishFacebookMedia({ imagenUrl, videoUrl, texto } = {}) {
+  try {
+    const pageId = requireConfig('FB_PAGE_ID');
+    const token = requireConfig('FB_PAGE_ACCESS_TOKEN');
+    if (!imagenUrl && !videoUrl) return { success: false, error: 'Se requiere imagenUrl o videoUrl.' };
+    const params = new URLSearchParams({ access_token: token });
+    let endpoint;
+    if (videoUrl) { endpoint = 'videos'; params.set('file_url', videoUrl); params.set('description', texto || ''); }
+    else { endpoint = 'photos'; params.set('url', imagenUrl); params.set('caption', texto || ''); }
+    const response = await fetch(`${GRAPH_BASE_URL}/${pageId}/${endpoint}`, { method: 'POST', body: params });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { success: false, error: `Facebook (${endpoint}) respondió ${response.status}: ${(body.error && body.error.message) || 'error desconocido'}` };
+    }
+    return { success: true, data: { id: body.post_id || body.id } };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
 /** Publica en el canal indicado: 'facebook' o 'instagram'. Un arreglo en datos.imagenes publica un carrusel. */
 async function publish(canal, datos) {
   if (canal === 'facebook') return publishToFacebook(datos);
@@ -120,4 +183,4 @@ async function publish(canal, datos) {
   return { success: false, error: `Canal no soportado: ${canal}. Usa 'facebook' o 'instagram'.` };
 }
 
-module.exports = { publish, publishToFacebook, publishToInstagram, publishInstagramCarousel };
+module.exports = { publish, publishToFacebook, publishToInstagram, publishInstagramCarousel, publishInstagramReel, publishFacebookMedia, waitForContainer };

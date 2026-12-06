@@ -84,3 +84,24 @@ prospecto por teléfono (sin duplicar), guarda los mensajes y el próximo seguim
 - [`docs/deployment.md`](docs/deployment.md): Neon, GitHub Actions, Koyeb, Oracle y túnel.
 - [`TESTING.md`](TESTING.md): cómo probar.
 - [`AGENTS.md`](AGENTS.md): reglas para agentes de IA que trabajen en este repo.
+
+
+## Bandeja de publicaciones y prueba de competencia (dic 2026)
+
+**Publicar (siempre con tu ✅ en Jarvis):** deja en `data/publicar/pendientes/` una foto o video y, con el mismo nombre,
+un `.txt` con el texto del post (y opcional un `.redes` con `instagram,facebook,linkedin`). En Jarvis, `/publicar`
+muestra la bandeja con botones ✅ / ❌. Instagram (foto, carrusel o **reel**), Facebook (foto o **video**) y
+**LinkedIn** (texto o texto + imagen). Si una red falla, la pieza se queda en la bandeja y te dice qué falló.
+
+```bash
+node scripts/publicar.js lista
+node scripts/publicar.js publicar 01_caso_bri.jpg instagram,linkedin
+node scripts/publicar.js descartar 01_caso_bri.jpg
+```
+
+**Competencia (apagada, solo a pedido):** `/competencia` en Jarvis o `node scripts/competencia.js [@canal ...]`.
+Trae suscriptores, top videos, cada cuánto publican y **los temas del dueño de pyme que NO tocan** (sin IA: compara sus
+títulos contra los temas del documento de estrategia). No guarda nada ni queda programada.
+
+**Modelo de IA fijo:** `services/aiModel.js` (Flash-Lite por defecto, `GEMINI_MODEL` para cambiarlo). Nunca
+`gemini-flash-latest`: cambia de modelo y de precio sin aviso.
