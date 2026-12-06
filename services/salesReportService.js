@@ -1,4 +1,5 @@
 require('dotenv').config();
+const { geminiModel } = require('./aiModel');
 
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const lionPlatformClient = require('./lionPlatformClient');
@@ -42,7 +43,7 @@ async function generateSalesReport() {
 
   try {
     const gemini = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = gemini.getGenerativeModel({ model: 'gemini-flash-latest' });
+    const model = gemini.getGenerativeModel({ model: geminiModel() });
     const prompt = `Actúa como analista de ventas de un negocio pequeño en Colombia. Con este embudo de Lion Platform, escribe en español un diagnóstico breve: 3 hallazgos y 3 acciones concretas para esta semana. No inventes cifras que no estén en los datos.\n${JSON.stringify(resumen)}`;
     const response = await model.generateContent(prompt);
     const elapsedSeconds = Number(((Date.now() - startedAt) / 1000).toFixed(2));
