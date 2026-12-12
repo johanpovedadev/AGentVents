@@ -260,3 +260,33 @@ test('primer mensaje: menciona los 5 cupos con el primer mes gratis, sin precio'
   assert.match(t, /5 cupos de fundador con el primer mes gratis/);
   assert.ok(!/\$\s?\d/.test(t));
 });
+
+// Fundadores (12 dic 2026): los negocios de citas van primero; VENTAS_NICHO=comida vuelve a poner las heladerías arriba.
+test('selectNew: negocios de citas primero, y con VENTAS_NICHO=comida vuelven las heladerías', () => {
+  const lista = [
+    { id: 201, businessName: 'Heladería Polo', businessType: 'Heladería', phone: '3001000001', stage: 'POR_CONTACTAR', googleRating: 4.9 },
+    { id: 202, businessName: 'Spa Uñas Bellas', businessType: 'Centro de estética', phone: '3001000002', stage: 'POR_CONTACTAR', googleRating: 4.2 },
+    { id: 203, businessName: 'Ferretería Tornillo', businessType: 'Ferretería', phone: '3001000003', stage: 'POR_CONTACTAR', googleRating: 5 },
+    { id: 204, businessName: 'Dental Sonrisa', businessType: 'Odontología', phone: '3001000004', stage: 'POR_CONTACTAR', googleRating: 4.7 }
+  ];
+  const antes = process.env.VENTAS_NICHO;
+  try {
+    delete process.env.VENTAS_NICHO;
+    assert.deepEqual(plan.selectNew(lista, { today: '2026-12-12' }).map((p) => p.id), [204, 202, 201, 203], 'citas (mejor calificada primero), luego comida, luego el resto');
+    process.env.VENTAS_NICHO = 'comida';
+    assert.deepEqual(plan.selectNew(lista, { today: '2026-12-12' }).map((p) => p.id), [201, 204, 202, 203], 'modo comida: heladería primero, citas después');
+  } finally {
+    if (antes === undefined) delete process.env.VENTAS_NICHO; else process.env.VENTAS_NICHO = antes;
+  }
+});
+
+test('primer mensaje a un negocio de citas habla de citas, no de menú ni domicilios', async () => {
+  const spa = { id: 202, businessName: 'Spa Uñas Bellas', businessType: 'Centro de estética', phone: '3001000002', stage: 'POR_CONTACTAR' };
+  const [sinIa] = await plan.writeFirstMessages([spa], null);
+  assert.match(sinIa.text, /agenda las citas/);
+  assert.doesNotMatch(sinIa.text, /domicilios|menú/);
+  let prompt = '';
+  await plan.writeFirstMessages([spa], async (p) => { prompt = p; return 'Hola, soy Johan. ¿Quién les responde las citas de noche?'; });
+  assert.match(prompt, /negocio de citas/);
+  assert.match(prompt, /agenda las citas/);
+});

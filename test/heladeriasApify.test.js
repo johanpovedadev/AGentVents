@@ -115,9 +115,12 @@ test('nichos de diciembre y enero: heladerías → comida rápida/asaderos/lecho
     { ...base, id: 7, businessName: 'Tortas y Buñuelos Mamá', phone: '3002000007', googleRating: 4.8 }
   ];
   assert.deepEqual(plan.selectNew(P, { today: '2026-12-02', limit: 7 }).map((p) => p.id), [6, 5, 4, 7, 3, 2, 1]);
-  assert.equal(plan.nicheRank({ businessType: 'Comida rápida' }), 1);
-  assert.equal(plan.nicheRank({ businessName: 'Hamburguesas Tito' }), 1);
-  assert.equal(plan.nicheRank({ businessType: 'Pastelería' }), 2);
+  // Desde el 12 dic 2026 el índice 0 son los negocios de citas; la comida conserva su orden relativo.
+  assert.equal(plan.nicheRank({ businessType: 'Centro de estética' }), 0);
+  assert.equal(plan.nicheRank({ businessName: 'Helados Polar' }), 1);
+  assert.equal(plan.nicheRank({ businessType: 'Comida rápida' }), 2);
+  assert.equal(plan.nicheRank({ businessName: 'Hamburguesas Tito' }), 2);
+  assert.equal(plan.nicheRank({ businessType: 'Pastelería' }), 3);
 });
 
 // --- Branding emocional por nicho + prueba A/B (1 dic 2026) ---

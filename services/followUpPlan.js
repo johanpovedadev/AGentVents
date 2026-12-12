@@ -113,6 +113,10 @@ function formatPromo(planned, today) {
   return lines.join('\n');
 }
 
+// Fundadores (Johan, 12 dic 2026): los 5 primeros clientes salen de negocios de CITAS (estética, odontología, pilates…):
+// Bri Pilates ya es el caso para la demo y un error pesa menos que un pedido mal armado. Las heladerías vuelven a ir
+// primero cuando Mundo Helados dé su testimonio (VENTAS_NICHO=comida).
+const CITAS = /est[eé]tic|spa\b|u[nñ]as|manicur|pedicur|ceja|pesta[nñ]|depila|l[aá]ser|odont|dental|dentist|ortodon|pilates|yoga|gimnas|gym|crossfit|fisioter|quiropr|masaj|peluquer|sal[oó]n de belleza|barber|[oó]ptic|optometr|psicol|nutrici|dermat|tatu|veterin/i;
 const HELADERIA = /helad|gelat|ice ?cream|paleter|yogur|malteada|crepe|postre|fresas con crema/i;
 // Diciembre y enero (Johan, 1 dic 2026): después de las heladerías, lo que más se pide a domicilio en temporada.
 const COMIDA_RAPIDA = /comida r[aá]pida|hambur|burger|salchipap|pizz|perro|asad|pollo|broaster|lech[oó]n|chicharr|parrill|alitas|wings/i;
@@ -120,6 +124,7 @@ const PANADERIA = /panad|pastel|reposter|tortas?\b|bu[nñ]uel|natilla|bizcoch|ca
 
 // Branding emocional por nicho (1 dic 2026): el momento exacto en que a ESE negocio le duele el WhatsApp, y lo que gana.
 const NICHE_PAIN = [
+  'cuando una clienta escribe a las 9 de la noche preguntando si hay cita para mañana y, cuando le contestan al otro día, ya agendó en otro lado',
   'el sábado o el domingo a media tarde, con calor, la heladería llena y el WhatsApp sonando sin que nadie alcance a contestar',
   'el viernes en la noche (y el 24 y el 31), con la plancha llena y los pedidos acumulándose en el WhatsApp',
   'los encargos de diciembre (buñuelos, natilla, tortas) que llegan por WhatsApp mientras atienden el mostrador',
@@ -127,6 +132,7 @@ const NICHE_PAIN = [
   'cuando están atendiendo a alguien en persona y el WhatsApp sigue sonando'
 ];
 const NICHE_DESIRE = [
+  'que mientras atienden a una clienta, alguien ya esté respondiendo precios y dejando las próximas citas agendadas y confirmadas',
   'que mientras sirven los helados, alguien ya esté tomando los próximos pedidos con sabores, toppings y dirección',
   'que mientras sale la comida de la plancha, alguien ya tenga anotados los siguientes pedidos completos',
   'que los encargos queden anotados solos, con fecha, hora y lo que el cliente quiere',
@@ -175,14 +181,33 @@ function formatAb(rep) {
   return `🧪 Prueba A/B del primer mensaje: 😣 Dolor ${dolor.answered}/${dolor.sent} respondieron (${pct(dolor)} %) · ✨ Deseo ${deseo.answered}/${deseo.sent} (${pct(deseo)} %) — ${verdict}.`;
 }
 
-/** Orden de los negocios nuevos: heladerías → comida rápida, asaderos y lechonerías → panaderías y pastelerías → otra comida → el resto. */
+/** Índice del nicho (también elige el dolor y el deseo del mensaje): 0 citas, 1 heladerías, 2 comida rápida, 3 panaderías, 4 otra comida, 5 el resto. */
 function nicheRank(p) {
   const t = `${p.businessType || ''} ${p.businessName || ''}`;
-  if (HELADERIA.test(t)) return 0;
-  if (COMIDA_RAPIDA.test(t)) return 1;
-  if (PANADERIA.test(t)) return 2;
-  if (FOOD.test(t)) return 3;
-  return 4;
+  if (CITAS.test(t)) return 0;
+  if (HELADERIA.test(t)) return 1;
+  if (COMIDA_RAPIDA.test(t)) return 2;
+  if (PANADERIA.test(t)) return 3;
+  if (FOOD.test(t)) return 4;
+  return 5;
+}
+
+/**
+ * Orden para escoger los negocios nuevos. VENTAS_NICHO=citas (por defecto desde el 12 dic 2026): citas primero, luego
+ * comida y el resto. VENTAS_NICHO=comida: el orden de diciembre (heladerías → comida rápida → panaderías → otra comida),
+ * con citas después de la comida.
+ */
+function selectionRank(p, nicho = process.env.VENTAS_NICHO || 'citas') {
+  const r = nicheRank(p);
+  if (nicho === 'comida') return r === 0 ? 4.5 : r;
+  return r;
+}
+
+/** Qué hace el asistente, dicho en las palabras de ese tipo de negocio. */
+function nicheOffer(p) {
+  return nicheRank(p) === 0
+    ? 'responde precios y horarios, agenda las citas y las confirma el día antes'
+    : 'contesta el WhatsApp del negocio con el menú, los precios y los domicilios';
 }
 const FOOD = /helad|restaur|comida|pana|caf[eé]|pastel|pizz|hambur|asad|postre|fruter|jugo|almuerz|piquete|reposter|sushi|pollo|pescad|mariscos|arepa|empanad|crepe|perro|burger|wok|parrill/i;
 
@@ -240,8 +265,8 @@ function selectNew(prospects, opts) {
   const pool = (Array.isArray(prospects) ? prospects : [])
     .filter((p) => p && p.stage === 'POR_CONTACTAR' && !p.lastOutreachSentAt && !p.nextActionDate && mobile(p.phone))
     .filter((p) => !(suggested[p.id] && suggested[p.id] >= cutoff))
-    // Heladerías primero (el bot de heladería ya está probado con pedidos reales), luego los nichos de temporada.
-    .map((p) => ({ p, food: nicheRank(p), rating: Number(p.googleRating) || 0 }))
+    // Negocios de citas primero (fundadores, 12 dic 2026); VENTAS_NICHO=comida vuelve al orden de heladerías.
+    .map((p) => ({ p, food: selectionRank(p), rating: Number(p.googleRating) || 0 }))
     .sort((a, b) => a.food - b.food || b.rating - a.rating || Number(a.p.id) - Number(b.p.id));
   const seen = new Set();
   const out = [];
@@ -272,7 +297,7 @@ function firstTemplate(p, i = 0) {
   const question = QUESTIONS[(n + i) % QUESTIONS.length];
   const name = String(p.businessName || '').trim();
   const angle = abVariant(p) === 'dolor' ? `Sé lo que es ${NICHE_PAIN[nicheRank(p)]}.` : `Imagínate ${NICHE_DESIRE[nicheRank(p)]}.`;
-  return `${opener}${name ? `, ${name}` : ''}. Soy Johan 🦁 ${angle} Para eso hice un asistente con IA que contesta el WhatsApp del negocio con el menú, los precios y los domicilios, a cualquier hora. Este mes abrí solo 5 cupos de fundador con el primer mes gratis. ${question}`;
+  return `${opener}${name ? `, ${name}` : ''}. Soy Johan 🦁 ${angle} Para eso hice un asistente con IA que ${nicheOffer(p)}, a cualquier hora. Este mes abrí solo 5 cupos de fundador con el primer mes gratis. ${question}`;
 }
 
 /**
@@ -287,7 +312,7 @@ async function writeFirstMessages(items, writer) {
       try {
         const prompt = [
           'Escribe el PRIMER mensaje de WhatsApp (3 a 4 líneas, español de Colombia, cercano, que suene a persona y no a plantilla) para un negocio que no conoce a Johan.',
-          'Idea: soy Johan, ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp con un asistente con IA que contesta menú, precios, horario y domicilios a cualquier hora; este mes abrí solo 5 cupos de fundador con el primer mes gratis (sin decir el precio todavía).',
+          `Idea: soy Johan, ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp con un asistente con IA que ${nicheOffer(p)}, a cualquier hora; abrí solo 5 cupos de fundador con el primer mes gratis (sin decir el precio todavía).`,
           'REGLAS: sin precios, sin enlaces, sin comillas, sin "les ha pasado que". Termina con UNA pregunta sobre SU problema con el WhatsApp (por ejemplo quién les contesta cuando están llenos), nunca con "¿les muestro?".',
           `Negocio: ${p.businessName}`,
           `Tipo: ${p.businessType || 'sin dato'}`,
@@ -301,7 +326,9 @@ async function writeFirstMessages(items, writer) {
             : 'No menciones datos del negocio que no estén aquí.',
           HELADERIA.test(`${p.businessType || ''} ${p.businessName || ''}`)
             ? 'Es una heladería o postres: puedes decir que el asistente está hecho para heladerías (toma sabores, toppings y domicilio). No digas que ya trabajas con otras heladerías.'
-            : ''
+            : nicheRank(p) === 0
+              ? 'Es un negocio de citas: habla de citas, agenda y confirmaciones (no de menú ni domicilios). No digas que ya trabajas con otros negocios como el suyo.'
+              : ''
         ].filter(Boolean).join('\n');
         text = String(await writer(prompt) || '').trim().replace(/^["“]|["”]$/g, '');
         if (/https?:\/\/|\$\s?\d/.test(text)) text = ''; // nunca enlaces ni precios en el primer mensaje
@@ -481,6 +508,7 @@ function todayBogota(now = new Date()) {
 }
 
 module.exports = {
+  selectionRank, nicheOffer, CITAS,
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
   selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
   PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo
