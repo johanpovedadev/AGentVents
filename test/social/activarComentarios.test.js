@@ -1,0 +1,69 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { activate, setEnv } = require('../../scripts/activarComentarios');
+
+function fakeFetch(map) {
+  const calls = [];
+  const impl = async (url, opts = {}) => {
+    calls.push({ url, opts });
+    const key = Object.keys(map).find((k) => url.includes(k));
+    const r = key ? map[key] : { status: 404, body: { error: { message: 'no' } } };
+    return { ok: (r.status || 200) < 400, status: r.status || 200, json: async () => r.body };
+  };
+  impl.calls = calls;
+  return impl;
+}
+
+test('setEnv reemplaza o agrega la clave', () => {
+  assert.equal(setEnv('A=1\nB=2\n', 'B', '3'), 'A=1\nB=3\n');
+  assert.equal(setEnv('A=1', 'C', '9'), 'A=1\nC=9\n');
+  assert.equal(setEnv('', 'C', '9'), '\nC=9\n'.replace(/^\n/, '\n'));
+});
+
+test('activate: token largo → token de página → Instagram → suscripción → .env (sin mostrar llaves)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'av-'));
+  const envPath = path.join(dir, '.env');
+  fs.writeFileSync(envPath, 'GEMINI_API_KEY=x\nFB_PAGE_ID=viejo\n');
+  const f = fakeFetch({
+    'oauth/access_token': { body: { access_token: 'LARGO' } },
+    '/me/accounts': { body: { data: [{ id: '575993766076127', name: 'Ruta De Viaje Lion', access_token: 'PAGINA' }] } },
+    'instagram_business_account': { body: { instagram_business_account: { id: 'IG1', username: 'rutadeviajelion' } } },
+    '/subscribed_apps': { body: { success: true } }
+  });
+  const r = await activate({ appSecret: 'S', userToken: 'U', verifyToken: 'V', pageId: '575993766076127' }, { fetchImpl: f, envPath });
+  assert.deepEqual(r, { page: 'Ruta De Viaje Lion', instagram: '@rutadeviajelion', pageSubscribed: true, subscribeError: null });
+  const env = fs.readFileSync(envPath, 'utf8');
+  assert.match(env, /^GEMINI_API_KEY=x$/m);
+  assert.match(env, /^FB_PAGE_ID=575993766076127$/m);
+  assert.match(env, /^FB_PAGE_ACCESS_TOKEN=PAGINA$/m);
+  assert.match(env, /^IG_BUSINESS_ACCOUNT_ID=IG1$/m);
+  assert.match(env, /^META_WEBHOOK_VERIFY_TOKEN=V$/m);
+  assert.match(f.calls[3].opts.body, /subscribed_fields=feed/);
+});
+
+test('activate: falla clara si faltan datos o el token no ve la página', async () => {
+  await assert.rejects(activate({}), /Faltan datos/);
+  const f = fakeFetch({ 'oauth/access_token': { body: { access_token: 'L' } }, '/me/accounts': { body: { data: [] } } });
+  await assert.rejects(activate({ appSecret: 'S', userToken: 'U', verifyToken: 'V', pageId: '1' }, { fetchImpl: f, envPath: '/tmp/no' }), /no tiene acceso a la página/);
+  const bad = fakeFetch({ 'oauth/access_token': { status: 400, body: { error: { message: 'token inválido' } } } });
+  await assert.rejects(activate({ appSecret: 'S', userToken: 'U', verifyToken: 'V', pageId: '1' }, { fetchImpl: bad }), /token inválido/);
+});
+
+test('activate: si la suscripción falla, lo informa pero guarda las llaves', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'av-'));
+  const envPath = path.join(dir, '.env');
+  const f = fakeFetch({
+    'oauth/access_token': { body: { access_token: 'L' } },
+    '/me/accounts': { body: { data: [{ id: '9', name: 'P', access_token: 'PT' }] } },
+    'instagram_business_account': { body: {} },
+    '/subscribed_apps': { status: 403, body: { error: { message: 'falta pages_manage_metadata' } } }
+  });
+  const r = await activate({ appSecret: 'S', userToken: 'U', verifyToken: 'V', pageId: '9' }, { fetchImpl: f, envPath });
+  assert.equal(r.pageSubscribed, false);
+  assert.match(r.subscribeError, /pages_manage_metadata/);
+  assert.equal(r.instagram, null);
+  assert.match(fs.readFileSync(envPath, 'utf8'), /FB_PAGE_ACCESS_TOKEN=PT/);
+});
