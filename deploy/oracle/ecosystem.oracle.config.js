@@ -22,6 +22,13 @@ const tareas = [
   // Redes (antes en GitHub Actions: social-collect.yml y social-inbox.yml)
   { name: 'agentvents-redes-metricas', script: 'scripts/collectSocial.js', cron_restart: '47 6 * * *' },
   { name: 'agentvents-redes-mensajes', script: 'scripts/collectMessages.js', cron_restart: '43 */2 * * *' },
+  // Agente de comentarios (12 dic 2026): YouTube no tiene webhook, se revisa cada 15 min de 7 a. m. a 10 p. m.
+  { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' },
 ];
 
-module.exports = { apps: tareas.map((t) => ({ ...base, ...t })), tareas };
+// Procesos siempre prendidos (no son tareas con hora): el receptor del "timbre" de Meta para responder comentarios.
+const servicios = [
+  { name: 'agentvents-webhooks', script: 'scripts/socialWebhooks.js', autorestart: true },
+];
+
+module.exports = { apps: [...tareas, ...servicios].map((t) => ({ ...base, ...t })), tareas, servicios };
