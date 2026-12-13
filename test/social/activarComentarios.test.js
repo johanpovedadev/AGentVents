@@ -67,3 +67,19 @@ test('activate: si la suscripción falla, lo informa pero guarda las llaves', as
   assert.equal(r.instagram, null);
   assert.match(fs.readFileSync(envPath, 'utf8'), /FB_PAGE_ACCESS_TOKEN=PT/);
 });
+
+test('restartAndCheck reinicia el receptor y prueba el timbre con la frase guardada', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'av-'));
+  const envPath = path.join(dir, '.env');
+  fs.writeFileSync(envPath, 'META_WEBHOOK_VERIFY_TOKEN=lion-abc\n');
+  const cmds = [];
+  const run = (c) => { cmds.push(c); if (c.includes('restart')) throw new Error('no existe'); return ''; };
+  let asked = '';
+  const fetchImpl = async (u) => { asked = u; return { status: 200 }; };
+  const status = await (require('../../scripts/activarComentarios').restartAndCheck)({ envPath, run, fetchImpl, wait: 0 });
+  assert.equal(status, 200);
+  assert.ok(cmds.some((c) => c.includes('pm2 start')), 'si restart falla, lo arranca');
+  assert.match(asked, /hub\.verify_token=lion-abc/);
+  const down = await (require('../../scripts/activarComentarios').restartAndCheck)({ envPath, run: () => '', fetchImpl: async () => { throw new Error('x'); }, wait: 0 });
+  assert.equal(down, 0);
+});

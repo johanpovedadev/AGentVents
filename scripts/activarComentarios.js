@@ -62,18 +62,38 @@ async function activate(input, { fetchImpl = fetch, envPath = path.join(process.
   };
 }
 
+/**
+ * Reinicia el receptor del timbre con las llaves nuevas y prueba la verificación local.
+ * Se hace aquí (y no en el .bat) porque los símbolos de bash ($, &, comillas) se rompen al pasar por CMD de Windows
+ * (13 dic 2026: "unexpected EOF while looking for matching").
+ */
+async function restartAndCheck({ envPath, run = require('child_process').execSync, fetchImpl = fetch, wait = 5000 } = {}) {
+  const sh = (cmd) => run(`bash -lc ${JSON.stringify(cmd)}`, { stdio: 'pipe', cwd: path.dirname(envPath) });
+  try { sh('pm2 restart agentvents-webhooks --update-env'); } catch (_) {
+    sh('pm2 start deploy/oracle/ecosystem.oracle.config.js --only agentvents-webhooks');
+  }
+  try { sh('pm2 save'); } catch (_) { /* no es grave */ }
+  await new Promise((r) => setTimeout(r, wait));
+  const verify = (fs.readFileSync(envPath, 'utf8').match(/^META_WEBHOOK_VERIFY_TOKEN=(.*)$/m) || [])[1] || '';
+  const url = `http://127.0.0.1:3100/hooks/meta?${new URLSearchParams({ 'hub.mode': 'subscribe', 'hub.verify_token': verify, 'hub.challenge': 'ok' })}`;
+  try { return (await fetchImpl(url)).status; } catch (_) { return 0; }
+}
+
 async function main() {
   let raw = '';
   for await (const chunk of process.stdin) raw += chunk;
-  const r = await activate(JSON.parse(raw.trim().replace(/^﻿/, '')));
+  const envPath = path.join(process.env.HOME || '.', 'agentvents', '.env');
+  const r = await activate(JSON.parse(raw.trim().replace(/^\uFEFF/, '')), { envPath });
   console.log(`Página: ${r.page}`);
   console.log(`Instagram: ${r.instagram || 'NO CONECTADO a la página (conéctalo en Meta Business Suite)'}`);
   console.log(`Avisos de la página (feed): ${r.pageSubscribed ? 'activados' : `NO (${r.subscribeError})`}`);
   console.log('Llaves guardadas en ~/agentvents/.env (no se muestran).');
+  const status = await restartAndCheck({ envPath });
+  console.log(`Timbre local: ${status} (debe decir 200)`);
 }
 
 if (require.main === module) {
   main().catch((e) => { console.error(`ERROR: ${e.message}`); process.exitCode = 1; });
 }
 
-module.exports = { activate, setEnv };
+module.exports = { activate, setEnv, restartAndCheck };
