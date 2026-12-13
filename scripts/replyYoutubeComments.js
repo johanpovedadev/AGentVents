@@ -8,11 +8,13 @@ const { geminiModel } = require('../services/aiModel');
 
 /**
  * YouTube no tiene "timbre" para comentarios: esta tarea revisa cada 15 minutos (PM2: agentvents-youtube-comentarios)
- * y responde los comentarios nuevos sin respuesta del canal. Sale con 78 si falta la conexión OAuth.
+ * y responde los comentarios nuevos sin respuesta del canal.
+ * Si YouTube todavía no está conectado (faltan las llaves OAuth) termina tranquila con código 0: no es una falla,
+ * y así Jarvis no avisa "falló" cada 15 minutos (12 dic 2026: avisaba por el código 78).
  */
 async function main() {
   const found = await comments.youtubeComments();
-  if (found.skipped) { console.log(`[youtube] ${found.skipped}`); process.exitCode = 78; return; }
+  if (found.skipped) { console.log(`[youtube] ${found.skipped}: nada que hacer por ahora`); return; }
   if (!found.comments.length) { console.log('[youtube] sin comentarios nuevos'); return; }
   const { GoogleGenerativeAI } = require('@google/generative-ai');
   const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: geminiModel() });
