@@ -27,7 +27,7 @@ powershell -NoProfile -Command ^
 if not exist "%JSON%" ( echo No se crearon las llaves & goto fin )
 
 echo Guardando en el servidor...
-type "%JSON%" | ssh %SSH% ubuntu@!ORACLE_IP! "cd ~/agentvents && node scripts/activarComentarios.js && (pm2 restart agentvents-webhooks --update-env >/dev/null 2>&1 || pm2 start deploy/oracle/ecosystem.oracle.config.js --only agentvents-webhooks >/dev/null) && pm2 save >/dev/null && sleep 4 && V=$(grep '^META_WEBHOOK_VERIFY_TOKEN=' .env | cut -d= -f2-) && echo Timbre local: $(curl -s -o /dev/null -w '%%{http_code}' \"127.0.0.1:3100/hooks/meta?hub.mode=subscribe&hub.verify_token=$V&hub.challenge=ok\") (debe decir 200)" >> "%LOG%" 2>&1
+type "%JSON%" | ssh %SSH% ubuntu@!ORACLE_IP! "cd ~/agentvents; node scripts/activarComentarios.js" >> "%LOG%" 2>&1
 del /q "%JSON%"
 type "%LOG%"
 echo.
