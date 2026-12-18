@@ -12,14 +12,21 @@ const { estimateSpeechSeconds } = require('./plan');
  *     que solo corre con ALLOW_REAL_AI=1 y las llaves ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID en el .env, que pone
  *     Johan cuando lo decida.
  *   - google: Google Cloud Text-to-Speech lee el texto con una voz ya hecha (decisión de Johan, 18 dic 2026: es la
- *     voz del león). La voz por defecto es es-US-Chirp3-HD-Charon (masculina, español latino; Google no tiene voces
+ *     voz del león). La voz por defecto es la de la ficha de Lion, es-US-Chirp3-HD-Orus (masculina y firme, español latino; Google no tiene voces
  *     es-CO). Cuota gratis mensual de Google; también solo corre con ALLOW_REAL_AI=1 y GOOGLE_TTS_API_KEY en el .env.
  */
 
 const VOCES = ['simulada', 'grabada', 'clonada', 'google'];
 const ELEVENLABS_URL = 'https://api.elevenlabs.io/v1/text-to-speech';
 const GOOGLE_TTS_URL = 'https://texttospeech.googleapis.com/v1/text:synthesize';
-const GOOGLE_VOZ_DEFECTO = 'es-US-Chirp3-HD-Charon';
+// Voz de Lion (Johan, 18 dic 2026: "una que dé autoridad"). La ficha del personaje la puede cambiar; el .env manda.
+const GOOGLE_VOZ_DEFECTO = 'es-US-Chirp3-HD-Orus';
+
+function vozDeLaFicha(env) {
+  const { cargarFicha } = require('../branding/ficha');
+  const { ficha } = cargarFicha({ env });
+  return ficha.vozTTS && ficha.vozTTS.nombre;
+}
 
 async function vozSimulada({ texto, dir }, { run }) {
   const durationS = estimateSpeechSeconds(texto);
@@ -71,7 +78,7 @@ function idiomaDeVoz(nombre) {
 async function vozGoogle({ texto, dir }, { fs, probe, env, fetchImpl }) {
   const razon = razonGoogleApagada(env);
   if (razon) throw new Error(razon);
-  const nombre = env.GOOGLE_TTS_VOZ || GOOGLE_VOZ_DEFECTO;
+  const nombre = env.GOOGLE_TTS_VOZ || vozDeLaFicha(env) || GOOGLE_VOZ_DEFECTO;
   const response = await fetchImpl(GOOGLE_TTS_URL, {
     method: 'POST',
     headers: { 'X-Goog-Api-Key': env.GOOGLE_TTS_API_KEY, 'Content-Type': 'application/json' },
@@ -97,4 +104,4 @@ async function prepareVoice({ voz = 'simulada', texto, audio, dir }, deps) {
   return vozSimulada({ texto, dir }, d);
 }
 
-module.exports = { prepareVoice, razonClonadaApagada, razonGoogleApagada, idiomaDeVoz, VOCES, GOOGLE_VOZ_DEFECTO };
+module.exports = { prepareVoice, razonClonadaApagada, razonGoogleApagada, idiomaDeVoz, vozDeLaFicha, vozGoogle, VOCES, GOOGLE_VOZ_DEFECTO };

@@ -15,7 +15,8 @@
     "video": "node scripts/armarVideo.js",
     "video-del-dia": "node scripts/videoDelDia.js",
     "marca": "node scripts/verFicha.js",
-    "analista": "node scripts/analistaSemanal.js"
+    "analista": "node scripts/analistaSemanal.js",
+    "muestras-voz": "node scripts/muestrasVoz.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

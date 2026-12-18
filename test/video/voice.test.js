@@ -92,3 +92,14 @@ test('voz google: apagada sin ALLOW_REAL_AI ni llave; con todo, llama a Text-to-
   await assert.rejects(prepareVoice({ voz: 'google', texto: 'hola', dir }, { env, fetchImpl: async () => ({ ok: false, status: 403 }) }), /HTTP 403/);
   await assert.rejects(prepareVoice({ voz: 'google', texto: 'hola', dir }, { env, fetchImpl: async () => ({ ok: true, json: async () => ({}) }) }), /no devolvió audio/);
 });
+
+test('vozDeLaFicha: Google usa la voz de la ficha de Lion si el .env no trae GOOGLE_TTS_VOZ', () => {
+  const { vozDeLaFicha } = require('../../services/video/voice');
+  assert.equal(vozDeLaFicha({ BRANDING_FICHA: '/no/existe.json' }), 'es-US-Chirp3-HD-Orus');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ficha-voz-'));
+  const ruta = path.join(dir, 'f.json');
+  fs.writeFileSync(ruta, JSON.stringify({ vozTTS: { nombre: 'es-US-Chirp3-HD-Sadaltager', alternativas: [], porQue: 'x' } }));
+  assert.equal(vozDeLaFicha({ BRANDING_FICHA: ruta }), 'es-US-Chirp3-HD-Sadaltager');
+  fs.writeFileSync(ruta, JSON.stringify({ vozTTS: null }));
+  assert.equal(vozDeLaFicha({ BRANDING_FICHA: ruta }), null);
+});
