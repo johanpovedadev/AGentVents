@@ -11,10 +11,15 @@ const { estimateSpeechSeconds } = require('./plan');
  *   - clonada: ElevenLabs lee el texto con la voz clonada de Johan (opción B, unos USD 6 al mes). Gasta plata, así
  *     que solo corre con ALLOW_REAL_AI=1 y las llaves ELEVENLABS_API_KEY y ELEVENLABS_VOICE_ID en el .env, que pone
  *     Johan cuando lo decida.
+ *   - google: Google Cloud Text-to-Speech lee el texto con una voz ya hecha (decisión de Johan, 18 dic 2026: es la
+ *     voz del león). La voz por defecto es es-US-Chirp3-HD-Charon (masculina, español latino; Google no tiene voces
+ *     es-CO). Cuota gratis mensual de Google; también solo corre con ALLOW_REAL_AI=1 y GOOGLE_TTS_API_KEY en el .env.
  */
 
-const VOCES = ['simulada', 'grabada', 'clonada'];
+const VOCES = ['simulada', 'grabada', 'clonada', 'google'];
 const ELEVENLABS_URL = 'https://api.elevenlabs.io/v1/text-to-speech';
+const GOOGLE_TTS_URL = 'https://texttospeech.googleapis.com/v1/text:synthesize';
+const GOOGLE_VOZ_DEFECTO = 'es-US-Chirp3-HD-Charon';
 
 async function vozSimulada({ texto, dir }, { run }) {
   const durationS = estimateSpeechSeconds(texto);
@@ -51,6 +56,36 @@ async function vozClonada({ texto, dir }, { fs, probe, env, fetchImpl }) {
   return { path: out, durationS, voz: 'clonada' };
 }
 
+function razonGoogleApagada(env) {
+  if (env.ALLOW_REAL_AI !== '1') return 'La voz de Google usa la cuota de tu cuenta: solo corre con ALLOW_REAL_AI=1.';
+  if (!env.GOOGLE_TTS_API_KEY) return 'Falta GOOGLE_TTS_API_KEY en el .env (llave de API con Text-to-Speech activado).';
+  return null;
+}
+
+/** El código de idioma sale del nombre de la voz: "es-US-Chirp3-HD-Charon" → "es-US". */
+function idiomaDeVoz(nombre) {
+  const m = /^([a-z]{2,3}-[A-Z]{2})-/.exec(String(nombre || ''));
+  return m ? m[1] : 'es-US';
+}
+
+async function vozGoogle({ texto, dir }, { fs, probe, env, fetchImpl }) {
+  const razon = razonGoogleApagada(env);
+  if (razon) throw new Error(razon);
+  const nombre = env.GOOGLE_TTS_VOZ || GOOGLE_VOZ_DEFECTO;
+  const response = await fetchImpl(GOOGLE_TTS_URL, {
+    method: 'POST',
+    headers: { 'X-Goog-Api-Key': env.GOOGLE_TTS_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input: { text: texto }, voice: { languageCode: idiomaDeVoz(nombre), name: nombre }, audioConfig: { audioEncoding: 'MP3' } })
+  });
+  if (!response.ok) throw new Error(`Google Text-to-Speech respondió HTTP ${response.status}.`);
+  const body = await response.json();
+  if (!body || !body.audioContent) throw new Error('Google Text-to-Speech no devolvió audio.');
+  const out = path.join(dir, 'voz_google.mp3');
+  fs.writeFileSync(out, Buffer.from(body.audioContent, 'base64'));
+  const durationS = (await probe(out)) || estimateSpeechSeconds(texto);
+  return { path: out, durationS, voz: 'google', nombre };
+}
+
 /** Prepara la voz según la opción y devuelve { path, durationS, voz }. */
 async function prepareVoice({ voz = 'simulada', texto, audio, dir }, deps) {
   const d = { fs: nodeFs, env: process.env, fetchImpl: globalThis.fetch, ...deps };
@@ -58,7 +93,8 @@ async function prepareVoice({ voz = 'simulada', texto, audio, dir }, deps) {
   if (voz !== 'grabada' && !String(texto || '').trim()) throw new Error('Falta el texto que dice la voz.');
   if (voz === 'grabada') return vozGrabada({ audio }, d);
   if (voz === 'clonada') return vozClonada({ texto, dir }, d);
+  if (voz === 'google') return vozGoogle({ texto, dir }, d);
   return vozSimulada({ texto, dir }, d);
 }
 
-module.exports = { prepareVoice, razonClonadaApagada, VOCES };
+module.exports = { prepareVoice, razonClonadaApagada, razonGoogleApagada, idiomaDeVoz, VOCES, GOOGLE_VOZ_DEFECTO };

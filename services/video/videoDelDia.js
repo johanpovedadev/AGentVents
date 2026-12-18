@@ -70,7 +70,7 @@ function formatVideoDelDia(result) {
     lineas.push(`Idea tomada de ${autor} (${viral.score}× su normal)${viral.permalink ? `: ${viral.permalink}` : ''}`);
   }
   lineas.push(`Titular: ${guion.titular}`, `Texto: ${guion.texto}`, `Archivo: ${video.archivo}`);
-  if (video.voz === 'simulada') lineas.push('Va sin voz: graba el texto y vuelve a armarlo con --voz grabada --audio, o súbelo con música y subtítulos.');
+  if (video.voz === 'simulada') lineas.push('Va sin voz: pon VIDEO_VOZ=google en el .env (voz del león) o grábalo con --voz grabada --audio.');
   for (const a of avisos) lineas.push(`⚠️ ${a}`);
   lineas.push('Queda esperando tu ✅ antes de publicar.');
   return lineas.join('\n');

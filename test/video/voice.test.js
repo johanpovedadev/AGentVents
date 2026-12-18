@@ -62,3 +62,33 @@ test('whisper: solo corre si WHISPER_CMD está configurado', async () => {
   assert.ok(llamada.args.includes('--output_format'));
   await assert.rejects(transcribeToSrt('/x/otra.m4a', dir, { env: { WHISPER_CMD: 'whisper', WHISPER_MODEL: 'base' }, run: async () => {} }), /no dejó el archivo/);
 });
+
+test('voz google: apagada sin ALLOW_REAL_AI ni llave; con todo, llama a Text-to-Speech (simulado)', async () => {
+  const { razonGoogleApagada, idiomaDeVoz, GOOGLE_VOZ_DEFECTO } = require('../../services/video/voice');
+  assert.match(razonGoogleApagada({}), /ALLOW_REAL_AI=1/);
+  assert.match(razonGoogleApagada({ ALLOW_REAL_AI: '1' }), /GOOGLE_TTS_API_KEY/);
+  assert.equal(idiomaDeVoz('es-ES-Neural2-B'), 'es-ES');
+  assert.equal(idiomaDeVoz('raro'), 'es-US');
+  assert.equal(idiomaDeVoz(undefined), 'es-US');
+  const dir = tmp();
+  await assert.rejects(prepareVoice({ voz: 'google', texto: 'hola', dir }, { env: {} }), /ALLOW_REAL_AI=1/);
+  const env = { ALLOW_REAL_AI: '1', GOOGLE_TTS_API_KEY: 'g' };
+  let llamada;
+  const fetchImpl = async (url, init) => { llamada = { url, init }; return { ok: true, json: async () => ({ audioContent: Buffer.from([7, 8, 9]).toString('base64') }) }; };
+  const v = await prepareVoice({ voz: 'google', texto: 'Soy el león', dir }, { env, fetchImpl, probe: async () => 3.2 });
+  assert.equal(llamada.url, 'https://texttospeech.googleapis.com/v1/text:synthesize');
+  assert.equal(llamada.init.headers['X-Goog-Api-Key'], 'g');
+  assert.doesNotMatch(llamada.url, /key=/, 'la llave va en el encabezado, no en la dirección');
+  const body = JSON.parse(llamada.init.body);
+  assert.deepEqual(body.voice, { languageCode: 'es-US', name: GOOGLE_VOZ_DEFECTO });
+  assert.equal(body.input.text, 'Soy el león');
+  assert.deepEqual([...fs.readFileSync(v.path)], [7, 8, 9]);
+  assert.equal(v.durationS, 3.2);
+  assert.equal(v.voz, 'google');
+  const otra = await prepareVoice({ voz: 'google', texto: 'hola', dir }, { env: { ...env, GOOGLE_TTS_VOZ: 'es-ES-Chirp3-HD-Puck' }, fetchImpl, probe: async () => null });
+  assert.equal(JSON.parse(llamada.init.body).voice.languageCode, 'es-ES');
+  assert.equal(otra.nombre, 'es-ES-Chirp3-HD-Puck');
+  assert.equal(otra.durationS, 5);
+  await assert.rejects(prepareVoice({ voz: 'google', texto: 'hola', dir }, { env, fetchImpl: async () => ({ ok: false, status: 403 }) }), /HTTP 403/);
+  await assert.rejects(prepareVoice({ voz: 'google', texto: 'hola', dir }, { env, fetchImpl: async () => ({ ok: true, json: async () => ({}) }) }), /no devolvió audio/);
+});

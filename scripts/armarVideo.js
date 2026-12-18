@@ -6,7 +6,7 @@ const { produceVideo, formatResult } = require('../services/video/producer');
 /**
  * Productor de video. Uso:
  *   node scripts/armarVideo.js --tenant 1 --carpeta "D:/Viajes" --titular "¿Cuántas citas pierdes?" \
- *     --texto "Si contestas tarde el WhatsApp..." [--voz simulada|grabada|clonada] [--audio nota.m4a] \
+ *     --texto "Si contestas tarde el WhatsApp..." [--voz simulada|grabada|clonada|google] [--audio nota.m4a] \
  *     [--salida data/videos] [--tomas 5] [--evitar ruta1,ruta2] [--sin-base] [--telegram]
  *     [--formato auto|personaje|avatar|viajes] [--avatar video_avatar.mp4] [--dia-avatar lunes] [--personaje leon]
  *
@@ -23,7 +23,7 @@ async function main() {
     carpeta: a.carpeta || process.env.VIDEO_ARCHIVO_DIR || 'data/archivo/viajes',
     texto: a.texto === true ? '' : a.texto,
     titular: a.titular === true ? '' : a.titular,
-    voz: a.voz || 'simulada',
+    voz: a.voz || process.env.VIDEO_VOZ || 'simulada',
     audio: a.audio,
     salidaDir: a.salida || process.env.VIDEO_SALIDA_DIR,
     tomas: Number(a.tomas || 5),
