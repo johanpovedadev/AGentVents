@@ -13,6 +13,9 @@ test('promptDeMarca: le dice a la IA quién es, cómo habla y qué nunca hace', 
   assert.match(conAvatar, /Este video le habla solo a: dueño de un negocio que recibe pedidos.*Lo que le ofreces: el bot de pedidos/);
   assert.match(p, /Nunca: prometer resultados; meter afán falso/);
   assert.match(p, /cambia de toma cada 3 segundos/);
+  assert.match(p, /Para vender usa, sin exagerar: Prueba social/);
+  assert.match(p, /El cliente es el héroe/);
+  assert.doesNotMatch(b.promptDeMarca({ ...FICHA_BASE, metodosVenta: undefined }), /Para vender/);
   assert.match(b.promptDeMarca({ ...FICHA_BASE, visual: { carpeta: 'leon' } }), /cada 3 segundos/);
 });
 
@@ -79,11 +82,13 @@ test('formatFicha: la ficha se lee completa en texto (y sin las partes opcionale
   assert.match(t, /^🦁 Lion, el león viajero de Ruta de Viaje Lion/);
   assert.match(t, /Nunca:\n {2}• prometer resultados: /);
   assert.match(t, /Ritmo: cambia de toma cada 3 segundos/);
+  assert.match(t, /Voz: es-US-Chirp3-HD-Orus/);
+  assert.match(t, /Métodos de venta:\n {2}• Prueba social \(Cialdini, Influence, evidencia fuerte\)/);
   assert.match(b.formatFicha({ ...FICHA_BASE, visual: { carpeta: 'leon', descripcion: 'x' } }), /cada 3 segundos/);
   assert.match(t, /Series:\n {2}• Lion de viaje/);
   assert.match(t, /A quién le vende:\n {2}• citas: dueña o dueño de un estudio de pilates/);
-  const minima = b.formatFicha({ ...FICHA_BASE, conexion: undefined, series: undefined, avatares: undefined });
-  assert.doesNotMatch(minima, /Series:|Cómo conecta|A quién le vende/);
+  const minima = b.formatFicha({ ...FICHA_BASE, conexion: undefined, series: undefined, avatares: undefined, vozTTS: undefined, metodosVenta: undefined });
+  assert.doesNotMatch(minima, /Series:|Cómo conecta|A quién le vende|Voz:|Métodos de venta/);
 });
 
 test('avatarDelDia: cada día le habla a un cliente según la rotación (hora de Bogotá)', () => {

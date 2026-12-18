@@ -90,6 +90,32 @@ const FICHA_BASE = Object.freeze({
       prueba: 'se ofrece como segundo paso a quien ya compró'
     }
   ],
+  // Johan, 18 dic 2026: "para el modelo de voz busca uno que dé autoridad para la venta, que genere confianza".
+  // Voces masculinas de Google Chirp 3 HD con su estilo según la documentación oficial de Gemini TTS: Orus (firme),
+  // Alnilam (firme), Sadaltager (conocedor), Charon (informativo). Una voz grave y firme se percibe con más
+  // liderazgo (Klofstad, Anderson y Peters, 2012). GOOGLE_TTS_VOZ en el .env sigue mandando sobre esto.
+  vozTTS: {
+    nombre: 'es-US-Chirp3-HD-Orus',
+    alternativas: ['es-US-Chirp3-HD-Sadaltager', 'es-US-Chirp3-HD-Alnilam', 'es-US-Chirp3-HD-Charon'],
+    porQue: 'firme y segura: transmite autoridad sin sonar a vendedor de afán'
+  },
+
+  // Métodos de venta que usa el guionista (persuasión ética). evidencia: 'fuerte' = experimentos replicados;
+  // 'practica' = marcos de libros muy vendidos, útiles para ordenar el mensaje pero sin pruebas controladas.
+  metodosVenta: [
+    { nombre: 'Prueba social', fuente: 'Cialdini, Influence', evidencia: 'fuerte', como: 'mostrar casos reales de negocios como el del cliente (con permiso)' },
+    { nombre: 'Autoridad', fuente: 'Cialdini, Influence', evidencia: 'fuerte', como: 'Lion habla desde la experiencia de Johan instalando bots, sin títulos inventados' },
+    { nombre: 'Simpatía y similitud', fuente: 'Cialdini, Influence', evidencia: 'fuerte', como: 'Lion también trabaja solo y entiende el día del dueño' },
+    { nombre: 'Reciprocidad', fuente: 'Cialdini, Influence', evidencia: 'fuerte', como: 'dar algo útil gratis (la GUÍA) antes de vender' },
+    { nombre: 'Escasez solo si es real', fuente: 'Cialdini, Influence', evidencia: 'fuerte', como: 'Johan instala pocos negocios a la vez; nunca inventar cupos ni fechas' },
+    { nombre: 'El cliente es el héroe', fuente: 'Donald Miller, StoryBrand', evidencia: 'practica', como: 'el dueño es el protagonista y Lion el guía que le da un plan simple' },
+    { nombre: 'Problema, agitación, solución', fuente: 'copywriting clásico (PAS)', evidencia: 'practica', como: 'nombrar el problema, mostrar lo que cuesta, y luego el bot' },
+    { nombre: 'Concreto y con historia', fuente: 'Chip y Dan Heath, Made to Stick', evidencia: 'practica', como: 'una escena concreta (las 9 de la noche, el chat sin responder) en vez de frases generales' },
+    { nombre: 'Lo que se pierde', fuente: 'Kahneman y Tversky, aversión a la pérdida', evidencia: 'fuerte', como: 'un mensaje sin contestar es un cliente que se va; sin exagerar ni asustar' }
+  ],
+  // Lo que NO se usa por falta de evidencia: el "cerebro reptiliano" y otras promesas de neuroventas (el modelo del
+  // cerebro triuno está descartado por la neurociencia). Ver docs/marca/personaje-leon.md.
+
   // Qué cliente toca cada día de la semana (0 = domingo). El agente de citas pesa más porque es la meta principal.
   rotacion: ['turismo', 'citas', 'citas', 'pedidos', 'citas', 'turismo', 'citas'],
 

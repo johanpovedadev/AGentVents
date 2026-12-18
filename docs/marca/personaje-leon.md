@@ -86,6 +86,34 @@ mirando quién escribe GUÍA en esos videos.
 - **Series:** "Lion de viaje" (hostales y tours), "El negocio que no para" (estudios, barberías, heladerías),
   "Detrás de la instalación" (Johan los lunes).
 
+## 5. La voz de Lion y los métodos de venta (18 dic 2026)
+
+Johan: *"para el modelo de voz busca uno que dé autoridad para la venta, que genere confianza; utiliza trucos de
+ventas, marketing digital, psicología y neuroventas, con métodos probados de los best sellers"*.
+
+**Voz.** Google Chirp 3 HD tiene 16 voces masculinas en español latino (`es-US`). La documentación de Gemini TTS
+describe su estilo: Orus y Alnilam "firme", Sadaltager "conocedor", Charon "informativo", Algieba "suave". Se escoge
+**es-US-Chirp3-HD-Orus** (firme), con Sadaltager, Alnilam y Charon como alternativas. Una voz más grave se percibe con
+más capacidad de liderazgo (Klofstad, Anderson y Peters, 2012). `pnpm muestras-voz` (con `ALLOW_REAL_AI=1` y la llave
+de Google) deja una muestra de cada una con el mismo texto para escoger escuchando.
+
+**Métodos de venta que usa el guionista** (en `ficha.metodosVenta`, entran al prompt de la IA):
+
+| Método | Fuente | Evidencia | Cómo lo usa Lion |
+|---|---|---|---|
+| Prueba social, autoridad, simpatía, reciprocidad | Robert Cialdini, *Influence* | fuerte: experimentos replicados | casos reales con permiso; la experiencia de Johan; "yo también trabajo solo"; la GUÍA gratis |
+| Escasez | Cialdini | fuerte, pero solo si es real | Johan instala pocos negocios a la vez; nunca cupos ni fechas inventadas |
+| Aversión a la pérdida | Kahneman y Tversky | fuerte en laboratorio | "un mensaje sin contestar es un cliente que se va", sin asustar |
+| El cliente es el héroe y Lion el guía | Donald Miller, *StoryBrand* | práctica (libro muy vendido, sin pruebas controladas) | el dueño protagoniza; Lion le da un plan simple |
+| Problema, agitación, solución | copywriting clásico (PAS) | práctica | nombrar el problema, mostrar lo que cuesta, luego el bot |
+| Concreto y con historia | Chip y Dan Heath, *Made to Stick* | práctica, con apoyo en memoria | una escena (las 9 de la noche) en vez de frases generales |
+
+**Neuroventas: con poca evidencia.** El "cerebro reptiliano" viene del modelo del cerebro triuno, que la neurociencia
+descartó. No se usa. Lo que sí sirve de ese mundo ya está arriba (pérdida, historia concreta, prueba social).
+
+**Lo que nunca se usa aunque "venda":** urgencia falsa, promesas de resultados, miedo o culpa (el agente de branding
+lo rechaza).
+
 ## Fuentes
 
 - System1, *Creating Memorable Characters in Advertising*: https://system1group.com/blog/creating-memorable-characters-in-advertising
@@ -95,3 +123,7 @@ mirando quién escribe GUÍA en esos videos.
 - *How Duolingo Struck Social Media Gold with Unhinged Content*, HubSpot: https://blog.hubspot.com/marketing/duolingo-unhinged-content
 - Universidad de Florida, estudio de influenciadores virtuales (2024): https://www.jou.ufl.edu/2024/10/23/study-human-qualities-of-virtual-influencers-can-affect-trustworthiness-in-parasocial-relationships/
 - Sturt et al. (2012), revisión sistemática de PNL: https://pmc.ncbi.nlm.nih.gov/articles/PMC3481516
+- Voces de Google Chirp 3 HD: https://docs.cloud.google.com/text-to-speech/docs/chirp3-hd
+- Estilo de cada voz (Gemini TTS): https://ai.google.dev/gemini-api/docs/speech-generation
+- Klofstad, Anderson y Peters (2012), voz y liderazgo: https://pubmed.ncbi.nlm.nih.gov/22418254/
+- El mito del cerebro reptiliano (McGill, Office for Science and Society): https://www.mcgill.ca/oss/article/critical-thinking-history-general-science/you-do-not-have-lizard-brain

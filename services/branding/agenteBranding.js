@@ -36,6 +36,7 @@ function promptDeMarca(ficha, avatar = null) {
     `Frases tuyas que puedes usar de vez en cuando: ${ficha.frases.join(' | ')}.`,
     `Nunca: ${nunca}.`,
     `El video cambia de toma cada ${ficha.visual.segundosPorToma || 3} segundos: escribe frases cortas que acompañen ese ritmo.`,
+    ...(ficha.metodosVenta ? [`Para vender usa, sin exagerar: ${ficha.metodosVenta.map((m) => `${m.nombre} (${m.como})`).join('; ')}.`] : []),
     ...(avatar ? [`Este video le habla solo a: ${avatar.quien}. Su problema: ${avatar.dolor}. Lo que le ofreces: ${avatar.producto}.`] : [])
   ].join(' ');
 }
@@ -111,6 +112,8 @@ function formatFicha(ficha) {
     '',
     ...(ficha.avatares ? ['A quién le vende:', lista(ficha.avatares.map((a) => `${a.id}: ${a.quien}. Le duele: ${a.dolor}. Le ofrece: ${a.producto}.`))] : []),
     `Cómo se ve: ${ficha.visual.descripcion}`,
+    ...(ficha.vozTTS ? [`Voz: ${ficha.vozTTS.nombre} (${ficha.vozTTS.porQue}). Otras: ${ficha.vozTTS.alternativas.join(', ')}.`] : []),
+    ...(ficha.metodosVenta ? ['Métodos de venta:', lista(ficha.metodosVenta.map((m) => `${m.nombre} (${m.fuente}, evidencia ${m.evidencia}): ${m.como}`))] : []),
     `Ritmo: cambia de toma cada ${ficha.visual.segundosPorToma || 3} segundos.`,
     ...(ficha.conexion ? ['Cómo conecta con los dueños de negocio:', lista(ficha.conexion)] : []),
     ...(ficha.series ? ['Series:', lista(ficha.series.map((s) => `${s.nombre}: ${s.idea}`))] : [])

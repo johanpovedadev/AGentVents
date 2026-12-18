@@ -11,6 +11,9 @@ test('ficha base: Lion, viajero que vende, original, sin cifras y con cierre GU√
   assert.equal(FICHA_BASE.visual.carpeta, 'leon');
   assert.match(FICHA_BASE.apodo, /Ruta de Viaje Lion/);
   assert.equal(FICHA_BASE.visual.segundosPorToma, 3);
+  assert.equal(FICHA_BASE.vozTTS.nombre, 'es-US-Chirp3-HD-Orus');
+  assert.ok(FICHA_BASE.metodosVenta.every((m) => ['fuerte', 'practica'].includes(m.evidencia)));
+  assert.doesNotMatch(JSON.stringify(FICHA_BASE.metodosVenta), /reptil/i);
   assert.doesNotMatch(FICHA_BASE.historia + FICHA_BASE.frases.join(' '), /\d/);
   assert.doesNotMatch(JSON.stringify(FICHA_BASE.frases), /simba|rey le[o√≥]n/i);
   assert.ok(Object.isFrozen(FICHA_BASE));

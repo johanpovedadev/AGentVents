@@ -110,7 +110,9 @@ La PNL se trata como lo que el público entiende por ella: tiene poca evidencia 
 
 **Nombre y enfoque (Johan, 18 dic 2026):** se llama **Lion**, como sus redes Ruta de Viaje Lion, y es un león viajero. "Más que glamour... nos tenemos que centrar en el avatar objetivo; lo importante es que ese león venda": la ficha guarda los avatares de cliente (citas, pedidos, turismo, automatizaciones) y una rotación por día; el agente le dice a la IA a qué cliente le habla el video de hoy. Las automatizaciones no entran a la rotación: se ofrecen a quien ya compró.
 
-**Consecuencia:** sin IA nueva, sin gasto y sin puerto. Las pruebas usan IA simulada. Cambiar al personaje (nombre, frases, dibujo) es editar un JSON, no código. `pnpm marca` muestra la ficha.
+**Voz y métodos de venta (Johan, 18 dic 2026):** "busca una voz que dé autoridad para la venta" y métodos probados. La ficha guarda `vozTTS` (es-US-Chirp3-HD-Orus, firme; alternativas Sadaltager, Alnilam, Charon) y la voz de Google la usa cuando `GOOGLE_TTS_VOZ` está vacío. `metodosVenta` lista Cialdini, aversión a la pérdida, StoryBrand, PAS y Made to Stick con su nivel de evidencia, y entra al prompt del guionista. Neuroventas ("cerebro reptiliano") queda fuera por falta de evidencia. `pnpm muestras-voz` deja una muestra por voz (solo con `ALLOW_REAL_AI=1` y la llave; cuota gratis de Google).
+
+**Consecuencia:** sin IA nueva, sin gasto y sin puerto. Las pruebas usan IA simulada. Cambiar al personaje (nombre, frases, dibujo, voz) es editar un JSON, no código. `pnpm marca` muestra la ficha.
 
 ## ADR-013: Virales gratis con YouTube Shorts (API oficial) como fuente por defecto
 
