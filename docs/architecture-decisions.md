@@ -68,6 +68,8 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 
 **Aprobación:** Johan aprobó Apify para TikTok el 18 dic 2026 (unos USD 0,20 por cada 1.000 videos, en su cuenta). Se enciende en el `.env` del PC con `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1` y su `APIFY_TOKEN`; el código sigue arrancando apagado en cualquier otra máquina.
 
+**Precio revisado (18 dic 2026):** la página oficial del actor (https://apify.com/clockworks/tiktok-scraper/pricing) ya no dice USD 0,20: cobra **USD 3,70 por cada 1.000 resultados** en el plan gratis (USD 3,00 en Starter, USD 2,30 en Scale) más USD 0,001 por arranque, y el plan gratis trae USD 5 de crédito al mes. El conector no usa extras de pago (descarga de videos, transcripción, comentarios). Una búsqueda de 4 términos con 20 resultados cada uno son 80 resultados, unos USD 0,30. La aprobación de Johan se dio con el precio viejo: hay que confirmarla con este.
+
 **Consecuencia:** para TikTok, esta decisión reemplaza la exclusión de ADR-005; Instagram y YouTube siguen solo con APIs oficiales. Los ganadores (2× o más sobre la mediana del autor, o del lote si el autor tiene menos de 3 videos) se guardan en `social.viral_video`, idempotente por tenant + red + id.
 
 ## ADR-010: El video diario se arma en el PC con FFmpeg y nunca se publica solo
