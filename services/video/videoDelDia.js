@@ -1,6 +1,7 @@
 const viralFinder = require('../social/viralFinder');
 const producer = require('./producer');
 const { escribirGuion } = require('./guion');
+const { agenteBranding } = require('../branding/agenteBranding');
 const { enviarABandeja } = require('./bandeja');
 
 /**
@@ -24,6 +25,8 @@ async function videoDelDia(opts = {}, deps = {}) {
     enviarABandeja,
     ...deps
   };
+  // El agente de branding se carga aquí para que cada video lea la ficha del personaje del día.
+  const marca = d.marca || agenteBranding();
   const { tenantId, terms = [], hashtags = [] } = opts;
   if (!tenantId) return { success: false, error: 'Falta el tenant.' };
 
@@ -40,8 +43,10 @@ async function videoDelDia(opts = {}, deps = {}) {
     if (busqueda.data.simulado) avisos.push('Virales SIMULADOS (datos de prueba).');
   }
 
-  const guion = await d.escribirGuion(viral);
+  if (marca.aviso) avisos.push(marca.aviso);
+  const guion = marca.aplicar(await d.escribirGuion(viral));
   if (guion.aviso) avisos.push(guion.aviso);
+  if (!guion.revision.ok) avisos.push(`El guion no sigue del todo la ficha de ${guion.personaje}: ${guion.revision.problemas.join(', ')}.`);
 
   const video = await d.produceVideo({
     tenantId,
@@ -57,7 +62,8 @@ async function videoDelDia(opts = {}, deps = {}) {
     evitar: opts.evitar,
     segundosToma: opts.segundosToma,
     tema: guion.tema || null,
-    viralPermalink: viral && viral.permalink ? viral.permalink : null
+    viralPermalink: viral && viral.permalink ? viral.permalink : null,
+    personaje: opts.personaje || guion.personajeCarpeta
   }, d.videoDeps || {});
   if (!video.success) return { success: false, error: video.error, data: { viral, guion, avisos } };
   if (video.data.aviso) avisos.push(video.data.aviso);
@@ -83,6 +89,10 @@ function formatVideoDelDia(result) {
     lineas.push(`Idea tomada de ${autor} (${viral.score}× su normal)${viral.permalink ? `: ${viral.permalink}` : ''}`);
   }
   lineas.push(`Titular: ${guion.titular}`, `Texto: ${guion.texto}`, `Archivo: ${video.archivo}`);
+  if (guion.personaje) {
+    if (video.formato === 'personaje') lineas.push(`Personaje: ${guion.personaje}${guion.revision && guion.revision.ok ? ' (cumple su ficha ✅)' : ''}`);
+    if (guion.descripcion) lineas.push(`Texto para la publicación:\n${guion.descripcion}`);
+  }
   if (video.voz === 'simulada') lineas.push('Va sin voz: pon VIDEO_VOZ=google en el .env (voz del león) o grábalo con --voz grabada --audio.');
   for (const a of avisos) lineas.push(`⚠️ ${a}`);
   lineas.push(enBandeja ? `Está en /publicar como ${enBandeja}: con ✅ sale como reel en Instagram y video en Facebook.` : 'Queda esperando tu ✅ antes de publicar.');

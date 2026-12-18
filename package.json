@@ -14,6 +14,7 @@
     "virales": "node scripts/buscarVirales.js",
     "video": "node scripts/armarVideo.js",
     "video-del-dia": "node scripts/videoDelDia.js",
+    "marca": "node scripts/verFicha.js",
     "analista": "node scripts/analistaSemanal.js"
   },
   "dependencies": {

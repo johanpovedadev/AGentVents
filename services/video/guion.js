@@ -1,5 +1,6 @@
 const { geminiModel } = require('../aiModel');
 const { cargarPersonalidad } = require('./personalidad');
+const { agenteBranding } = require('../branding/agenteBranding');
 const pruebaSocial = require('./pruebaSocial');
 
 /**
@@ -67,12 +68,12 @@ async function guionSimulado(viral) {
   return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null };
 }
 
-function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personalidad = cargarPersonalidad() } = {}) {
+function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personalidad = cargarPersonalidad(), marca = agenteBranding() } = {}) {
   return async function escribir(viral) {
     const { GoogleGenerativeAI } = Gemini ? { GoogleGenerativeAI: Gemini } : require('@google/generative-ai');
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: geminiModel(), generationConfig: { responseMimeType: 'application/json' } });
     const e = (viral && viral.explicacion) || {};
-    const prompt = `${personalidad.texto} `
+    const prompt = `${personalidad.texto} ${marca.prompt()} `
       + 'Escribe el guion de un video vertical corto para vender el agente de WhatsApp que contesta y agenda citas '
       + 'a negocios pequeños de Colombia (pilates, uñas, barberías). Lo dices tú, en primera persona y con tu forma de ser. '
       + 'Toma la idea de este video que pegó, sin copiar sus palabras. Responde SOLO JSON con titular (máximo 8 palabras, pregunta o frase '
@@ -80,7 +81,11 @@ function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personal
       + `${pruebaSocial.datoParaPrompt()} `
       + `Idea: ${JSON.stringify({ gancho: e.gancho, tema: e.tema, formato: e.formato, comoAdaptarlo: e.comoAdaptarlo })}`;
     const result = await model.generateContent(prompt);
-    return { ...validarGuion(JSON.parse(result.response.text())), fuente: 'gemini', tema: e.tema || null };
+    const guion = validarGuion(JSON.parse(result.response.text()));
+    // El agente de branding revisa que suene al personaje; si no, se usa la plantilla (que sí cumple).
+    const revision = marca.revisar(guion);
+    if (!revision.ok) throw new Error(`no sigue la ficha del personaje: ${revision.problemas.join(', ')}`);
+    return { ...guion, fuente: 'gemini', tema: e.tema || null };
   };
 }
 

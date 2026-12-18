@@ -78,7 +78,11 @@ test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo av
     produceVideo: okVideo({ formato: 'otro' })
   });
   assert.equal(apagado.success, true);
-  assert.deepEqual(apagado.data.avisos, ['No se buscaron virales: TikTok está apagado', 'plantilla']);
+  assert.deepEqual(apagado.data.avisos, [
+    'No se buscaron virales: TikTok está apagado',
+    'plantilla',
+    'El guion no sigue del todo la ficha de Lion: no cierra invitando a escribir GUÍA, no habla en primera persona.'
+  ]);
   assert.match(formatVideoDelDia(apagado), /Video del día listo/);
 });
 
@@ -97,4 +101,38 @@ test('videoDelDia: sin licencia se detiene; si el video falla devuelve el error 
   assert.match(formatVideoDelDia(falla), /no se pudo armar\. FFmpeg no está/);
   const sinAutor = { success: true, data: { viral: { score: 3 }, guion: { titular: 'T', texto: 'X' }, video: { formato: 'viajes', archivo: 'a', voz: 'grabada' }, avisos: [] } };
   assert.match(formatVideoDelDia(sinAutor), /Idea tomada de un video \(3× su normal\)$/m);
+});
+
+test('videoDelDia: el agente de branding marca el guion, elige el dibujo del personaje y arma el texto para publicar', async () => {
+  const { agenteBranding } = require('../../services/branding/agenteBranding');
+  const { FICHA_BASE } = require('../../services/branding/ficha');
+  const r = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { simulado: false, ganadores: [ganador] } }),
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo(),
+    marca: agenteBranding({ ficha: { ...FICHA_BASE, nombre: 'Pacho', visual: { ...FICHA_BASE.visual, carpeta: 'leon-casco' } } })
+  });
+  assert.equal(r.success, true);
+  assert.equal(r.data.guion.personaje, 'Pacho');
+  assert.equal(r.data.guion.revision.ok, true);
+  assert.equal(r.data.video.opts.personaje, 'leon-casco');
+  assert.equal(r.data.avisos.some((a) => /ficha/.test(a)), false);
+  const msg = formatVideoDelDia(r);
+  assert.match(msg, /Personaje: Pacho \(cumple su ficha ✅\)/);
+  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nEscribe GUÍA/);
+
+  const avatar = formatVideoDelDia({ ...r, data: { ...r.data, video: { ...r.data.video, formato: 'avatar' } } });
+  assert.doesNotMatch(avatar, /Personaje:/, 'el lunes sale Johan, no el león');
+  assert.match(avatar, /Texto para la publicación/);
+
+  const forzado = await videoDelDia({ tenantId: 1, personaje: 'otro' }, {
+    findVirals: async () => ({ success: false, error: 'apagado' }),
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo(),
+    marca: { ...agenteBranding({ ficha: FICHA_BASE }), aviso: 'ficha dañada' }
+  });
+  assert.equal(forzado.data.video.opts.personaje, 'otro');
+  assert.ok(forzado.data.avisos.includes('ficha dañada'));
+  const revisionFallida = formatVideoDelDia({ ...forzado, data: { ...forzado.data, guion: { ...forzado.data.guion, revision: { ok: false } } } });
+  assert.match(revisionFallida, /Personaje: Lion$/m);
 });

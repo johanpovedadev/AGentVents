@@ -95,3 +95,17 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 - **Prueba social:** `pruebaSocial.js` guarda los números del informe del 18 dic 2026 (96 mensajes en 15 chats en 7 días; 41 en 10 chats en un día). Son los únicos números que un guion puede traer (lista blanca). Sin teléfonos de clientes y sin el nombre del estudio hasta que la dueña dé permiso: el guion dice "un estudio de pilates en Bogotá".
 
 **Consecuencia:** el analista depende de que el recolector diario mida la cuenta de Instagram y de que la escucha de mensajes (ADR-008) esté corriendo; si falta un dato, sale "sin datos aún" y no 0.
+
+## ADR-012: Agente de branding con la ficha del personaje del león
+
+**Contexto:** Johan, 18 dic 2026: "necesitamos un agente de branding, psicología, PNL y marketing para que diseñe un personaje que enamore, que enganche". Los personajes de marca que funcionan (Juan Valdez, Phillie Phanatic, Duo de Duolingo) tienen algo en común: se ven y hablan igual durante años. Si cada guion de la IA inventa su propio tono, el león nunca se vuelve "alguien". Investigación y fuentes en `docs/marca/personaje-leon.md`.
+
+**Decisión:** `services/branding/ficha.js` guarda la ficha del personaje (nombre, historia, rasgos, voz, frases, lo que nunca hace con su patrón, cómo se ve, cómo conecta, series). Johan cambia solo lo que quiera en `data/archivo/ficha-personaje.json` (o `BRANDING_FICHA`); un archivo dañado no tumba el video: se usa la base y se avisa. `services/branding/agenteBranding.js` la aplica en dos puntos:
+1. **Antes de escribir:** `guion.js` le pasa a Gemini la ficha después de la personalidad de Johan (ADR-010). Si lo que vuelve rompe la ficha (promete resultados, mete afán falso o miedo, habla técnico, no habla en primera persona, copia un personaje famoso), se usa la plantilla y se avisa, igual que con las cifras.
+2. **Antes de armar:** `videoDelDia.js` marca el guion (personaje, firma, texto para la publicación), le pasa al productor la carpeta del dibujo del personaje y pone en el mensaje de Telegram si cumple la ficha.
+
+La PNL se trata como lo que el público entiende por ella: tiene poca evidencia (Sturt et al., 2012), así que solo se usa lo que coincide con comunicar bien (las palabras del cliente, su problema primero). Nada manipulador.
+
+**Nombre y enfoque (Johan, 18 dic 2026):** se llama **Lion**, como sus redes Ruta de Viaje Lion, y es un león viajero. "Más que glamour... nos tenemos que centrar en el avatar objetivo; lo importante es que ese león venda": la ficha guarda los avatares de cliente (citas, pedidos, turismo, automatizaciones) y una rotación por día; el agente le dice a la IA a qué cliente le habla el video de hoy. Las automatizaciones no entran a la rotación: se ofrecen a quien ya compró.
+
+**Consecuencia:** sin IA nueva, sin gasto y sin puerto. Las pruebas usan IA simulada. Cambiar al personaje (nombre, frases, dibujo) es editar un JSON, no código. `pnpm marca` muestra la ficha.
