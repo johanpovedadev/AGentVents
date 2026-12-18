@@ -1,0 +1,65 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const g = require('../../services/video/guion');
+
+const viral = (tema) => ({ explicacion: { tema, gancho: 'POV: tu clienta te escribe a las 10 pm', formato: 'POV', comoAdaptarlo: 'x' } });
+
+test('guionSimulado: una plantilla por tema, siempre con GUÍA y sin cifras', async () => {
+  for (const tema of Object.keys(g.PLANTILLAS)) {
+    const r = await g.guionSimulado(viral(tema));
+    assert.equal(r.tema, tema);
+    assert.match(r.texto, /GUÍA/);
+    assert.doesNotMatch(r.titular + r.texto, /\d/);
+  }
+  const base = await g.guionSimulado(null);
+  assert.equal(base.tema, null);
+  assert.equal(base.fuente, 'plantilla');
+});
+
+test('validarGuion: rechaza cifras, vacíos y textos largos; agrega la llamada a la acción', () => {
+  assert.throws(() => g.validarGuion({ titular: 'Pierdes 5 citas', texto: 'hola' }), /cifras/);
+  assert.throws(() => g.validarGuion({ titular: '', texto: 'hola' }), /sin titular/);
+  assert.throws(() => g.validarGuion(null), /sin titular/);
+  assert.throws(() => g.validarGuion({ titular: 'Hola', texto: 'palabra '.repeat(60) }), /pasa de 50/);
+  assert.equal(g.validarGuion({ titular: 'Hola', texto: 'Mi agente agenda.' }).texto, `Mi agente agenda. ${g.CTA}`);
+  assert.equal(g.validarGuion({ titular: 'Hola', texto: 'Escribe GUÍA ya.' }).texto, 'Escribe GUÍA ya.');
+});
+
+function fakeGemini(respuesta, capturar = {}) {
+  return class {
+    constructor(key) { capturar.key = key; }
+    getGenerativeModel(cfg) {
+      capturar.cfg = cfg;
+      return { generateContent: async (prompt) => { capturar.prompt = prompt; return { response: { text: () => respuesta } }; } };
+    }
+  };
+}
+
+test('geminiGuionista (simulado): pide JSON sin cifras y valida la respuesta', async () => {
+  const cap = {};
+  const escribir = g.geminiGuionista({ apiKey: 'k', Gemini: fakeGemini(JSON.stringify({ titular: '¿Contestas tarde?', texto: 'Mi agente contesta por ti.' }), cap) });
+  const r = await escribir(viral('contestar WhatsApp'));
+  assert.equal(r.fuente, 'gemini');
+  assert.equal(r.tema, 'contestar WhatsApp');
+  assert.match(r.texto, /GUÍA/);
+  assert.equal(cap.key, 'k');
+  assert.match(cap.prompt, /No pongas cifras/);
+  assert.equal(cap.cfg.generationConfig.responseMimeType, 'application/json');
+  const sinExplicacion = await escribir({});
+  assert.equal(sinExplicacion.tema, null);
+});
+
+test('escribirGuion: si la IA inventa cifras o falla, usa la plantilla y avisa', async () => {
+  const mala = g.geminiGuionista({ apiKey: 'k', Gemini: fakeGemini(JSON.stringify({ titular: 'Gana 300% más', texto: 'x' })) });
+  const r = await g.escribirGuion(viral('clientes que faltan'), { guionista: mala });
+  assert.equal(r.fuente, 'plantilla');
+  assert.match(r.aviso, /cifras/);
+  const r2 = await g.escribirGuion(viral('x'), { guionista: async () => { throw new Error('sin red'); } });
+  assert.match(r2.aviso, /sin red/);
+});
+
+test('defaultGuionista: Gemini solo con ALLOW_REAL_AI=1 y llave', () => {
+  assert.equal(g.defaultGuionista({}), g.guionSimulado);
+  assert.equal(g.defaultGuionista({ ALLOW_REAL_AI: '1' }), g.guionSimulado);
+  assert.notEqual(g.defaultGuionista({ ALLOW_REAL_AI: '1', GEMINI_API_KEY: 'k' }), g.guionSimulado);
+});

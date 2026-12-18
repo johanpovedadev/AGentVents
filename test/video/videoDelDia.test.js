@@ -1,0 +1,80 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { videoDelDia, formatVideoDelDia } = require('../../services/video/videoDelDia');
+const { guionSimulado } = require('../../services/video/guion');
+
+const ganador = { author: { handle: 'estudio_bri' }, score: 6.5, permalink: 'https://www.tiktok.com/@estudio_bri/video/1', explicacion: { tema: 'clientes que faltan' } };
+const okVideo = (extra = {}) => async (opts, deps) => ({ success: true, data: { formato: 'personaje', aviso: null, archivo: 'data/videos/x.mp4', voz: 'simulada', duracionS: 12, clips: [], opts, deps, ...extra } });
+
+test('videoDelDia: sin tenant da error', async () => {
+  assert.match((await videoDelDia({})).error, /Falta el tenant/);
+});
+
+test('videoDelDia: toma el mejor viral, escribe el guion y arma el video con formato auto', async () => {
+  let pedido;
+  const r = await videoDelDia(
+    { tenantId: 1, terms: ['agendar citas'], hashtags: ['pilates'], carpeta: 'D:/Viajes', avatar: 'yo.mp4' },
+    {
+      findVirals: async (q) => { pedido = q; return { success: true, data: { simulado: true, ganadores: [ganador, { score: 2 }] } }; },
+      escribirGuion: guionSimulado,
+      produceVideo: okVideo(),
+      videoDeps: { db: 'base' }
+    }
+  );
+  assert.equal(r.success, true);
+  assert.deepEqual(pedido, { tenantId: 1, terms: ['agendar citas'], hashtags: ['pilates'], top: 3 });
+  assert.equal(r.data.viral, ganador);
+  assert.equal(r.data.guion.tema, 'clientes que faltan');
+  assert.equal(r.data.video.opts.titular, r.data.guion.titular);
+  assert.equal(r.data.video.opts.formato, 'auto');
+  assert.equal(r.data.video.opts.avatar, 'yo.mp4');
+  assert.deepEqual(r.data.video.deps, { db: 'base' });
+  const msg = formatVideoDelDia(r);
+  assert.match(msg, /con el león/);
+  assert.match(msg, /@estudio_bri \(6\.5× su normal\): https/);
+  assert.match(msg, /SIMULADOS/);
+  assert.match(msg, /Va sin voz/);
+  assert.match(msg, /esperando tu ✅/);
+});
+
+test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo avisa', async () => {
+  const sinGanadores = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { simulado: false, ganadores: [] } }),
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo({ voz: 'grabada', formato: 'avatar', aviso: 'algo del video' })
+  });
+  assert.equal(sinGanadores.success, true);
+  assert.equal(sinGanadores.data.viral, null);
+  const msg = formatVideoDelDia(sinGanadores);
+  assert.match(msg, /Ningún video se salió/);
+  assert.match(msg, /con tu avatar/);
+  assert.match(msg, /⚠️ algo del video/);
+  assert.doesNotMatch(msg, /Va sin voz/);
+  assert.doesNotMatch(msg, /Idea tomada/);
+
+  const apagado = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: false, error: 'TikTok está apagado' }),
+    escribirGuion: async () => ({ titular: 'T', texto: 'X', aviso: 'plantilla' }),
+    produceVideo: okVideo({ formato: 'otro' })
+  });
+  assert.equal(apagado.success, true);
+  assert.deepEqual(apagado.data.avisos, ['No se buscaron virales: TikTok está apagado', 'plantilla']);
+  assert.match(formatVideoDelDia(apagado), /Video del día listo/);
+});
+
+test('videoDelDia: sin licencia se detiene; si el video falla devuelve el error con el guion', async () => {
+  const sinLicencia = await videoDelDia({ tenantId: 2 }, { findVirals: async () => ({ success: false, error: 'El tenant 2 no tiene la licencia SOCIAL' }) });
+  assert.equal(sinLicencia.success, false);
+  assert.match(sinLicencia.error, /licencia/);
+
+  const falla = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { simulado: false, ganadores: [{ score: 3, explicacion: {} }] } }),
+    escribirGuion: guionSimulado,
+    produceVideo: async () => ({ success: false, error: 'FFmpeg no está' })
+  });
+  assert.equal(falla.success, false);
+  assert.ok(falla.data.guion.titular);
+  assert.match(formatVideoDelDia(falla), /no se pudo armar\. FFmpeg no está/);
+  const sinAutor = { success: true, data: { viral: { score: 3 }, guion: { titular: 'T', texto: 'X' }, video: { formato: 'viajes', archivo: 'a', voz: 'grabada' }, avisos: [] } };
+  assert.match(formatVideoDelDia(sinAutor), /Idea tomada de un video \(3× su normal\)$/m);
+});
