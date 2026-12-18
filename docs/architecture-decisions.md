@@ -78,4 +78,6 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 
 **Formato (Johan, 18 dic 2026):** "uno por semana con mi avatar y lo demás en muñequitos, puede ser un león". `formato.js` decide: con `--formato auto` (por defecto) el día del avatar (lunes, se cambia con `--dia-avatar`) sale el video del avatar, que ya trae su voz; los demás días habla el **león de Lion** encima de las tomas de viaje. El león es un personaje original dibujado con código (`tools/dibujarLeon.py`, dos poses en `assets/personajes/leon/`) y FFmpeg alterna la boca abierta y cerrada mientras corren los subtítulos, sin costo. El avatar con su cara es un video que Johan graba o que sale de un servicio pago (p. ej. HeyGen); no se contrata nada sin su aprobación. Si toca avatar y no hay archivo, sale el león con aviso.
 
+**Video del día:** `videoDelDia.js` une los dos agentes: el mejor viral → `guion.js` escribe un guion propio (toma la idea, no las palabras; máximo 50 palabras, cierra con "escribe GUÍA", sin cifras) → el productor lo arma. La voz gratis es la grabada por Johan; mientras no haya audio el video sale con subtítulos y sin voz, y el mensaje lo dice.
+
 **Consecuencia:** el PC necesita FFmpeg. No hay servidor nuevo ni puerto nuevo.

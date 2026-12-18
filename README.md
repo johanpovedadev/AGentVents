@@ -88,7 +88,15 @@ pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --a
 
 **Formato:** con `--formato auto` (por defecto) el lunes sale el video con tu avatar (`--avatar mi_avatar.mp4`, ya con tu voz) y los demás días habla el león de Lion encima de tus tomas. También puedes forzar `--formato personaje`, `avatar` o `viajes` (sin personaje), y cambiar el día con `--dia-avatar jueves`. Si es lunes y no hay avatar, sale el león y te avisa.
 
-Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
+Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
+
+**Video del día de una sola vez** (virales → guion → video):
+
+```bash
+pnpm video-del-dia -- --tenant 1 --carpeta "D:/Viajes" --buscar "agendar citas" --hashtag pilates --telegram
+```
+
+Toma el viral que más se salió de lo normal, escribe un guion propio sobre esa idea (plantilla sin IA, o Gemini con `ALLOW_REAL_AI=1`; si la IA pone cifras se usa la plantilla) y arma el video con el formato del día. Si TikTok está apagado o no hay virales, sigue con un guion base y lo avisa. Te llega a Telegram con el titular, el texto y de qué video salió la idea. Si va con voz simulada, el mensaje te dice que grabes el texto. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
 
 ## Automatizaciones (GitHub Actions)
 

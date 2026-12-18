@@ -55,6 +55,8 @@ services/
     archive.js           lista y elige clips del archivo de viajes
     plan.js              tomas, tiempos y subtítulos
     formato.js           avatar un día por semana, el león los demás
+    guion.js             guion propio a partir de un viral (sin cifras inventadas)
+    videoDelDia.js       virales → guion → video, para tu ✅
     ffmpeg.js            arma el comando de FFmpeg (vertical 1080x1920)
     voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
     whisper.js           subtítulos desde la voz grabada (opcional)
@@ -63,7 +65,7 @@ services/
 migrations/              SQL del esquema social
 assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
-scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo
+scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia
 ```
 
 ## Agregar una red nueva

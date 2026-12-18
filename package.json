@@ -12,7 +12,8 @@
     "inbox": "node scripts/collectMessages.js",
     "add-account": "node scripts/addAccount.js",
     "virales": "node scripts/buscarVirales.js",
-    "video": "node scripts/armarVideo.js"
+    "video": "node scripts/armarVideo.js",
+    "video-del-dia": "node scripts/videoDelDia.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
