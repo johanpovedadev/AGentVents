@@ -20,7 +20,8 @@ function defaultDeps() {
     db: require('./db'),
     connectors: {
       instagram: require('./connectors/instagram'),
-      youtube: require('./connectors/youtube')
+      youtube: require('./connectors/youtube'),
+      tiktok: require('./connectors/tiktok')
     },
     loadLicenses: licenseService.loadLicenses
   };
@@ -97,6 +98,11 @@ async function collect(deps = {}, today = new Date()) {
     const connector = connectors[account.platform];
     if (!connector) {
       summary.omitidas.push({ cuenta: label, motivo: 'red sin conector todavía' });
+      continue;
+    }
+    // Conectores que necesitan una decisión de Johan (TikTok, ADR-009) se saltan con su motivo mientras estén apagados.
+    if (typeof connector.enabled === 'function' && !connector.enabled()) {
+      summary.omitidas.push({ cuenta: label, motivo: connector.disabledReason() });
       continue;
     }
     try {
