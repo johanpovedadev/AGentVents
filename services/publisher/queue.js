@@ -8,6 +8,8 @@
  * Instagram y Facebook necesitan que el archivo esté en internet: se sirve desde el mismo servidor por una ruta secreta
  * (PUBLIC_MEDIA_BASE_URL, Caddy). LinkedIn sube el archivo directo.
  *
+ * Un .job opcional guarda el id del video del día en social.video_job, para que al publicarlo quede registrado.
+ *
  * Técnico: cola en el sistema de archivos ("file-based queue"). Para recordarlo: una bandeja de "por firmar".
  */
 const fs = require('fs');
@@ -43,6 +45,7 @@ function describe(d, file) {
     tipo: VIDEO.test(file) ? 'video' : 'imagen',
     texto: readOpt(path.join(d.pending, `${stem}.txt`)),
     redes: redes.length ? redes : ['instagram', 'facebook'],
+    jobId: Number(readOpt(path.join(d.pending, `${stem}.job`))) || null,
     bytes: fs.statSync(path.join(d.pending, file)).size
   };
 }
@@ -61,7 +64,7 @@ function get(name, d = dirs()) {
 function moveAll(d, name, toDir) {
   const stem = name.replace(MEDIA, '');
   const stamp = new Date().toISOString().slice(0, 10);
-  for (const f of [name, `${stem}.txt`, `${stem}.redes`]) {
+  for (const f of [name, `${stem}.txt`, `${stem}.redes`, `${stem}.job`]) {
     const from = path.join(d.pending, f);
     if (fs.existsSync(from)) fs.renameSync(from, path.join(toDir, `${stamp}_${f}`));
   }

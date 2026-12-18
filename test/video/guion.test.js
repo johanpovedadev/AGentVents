@@ -4,20 +4,25 @@ const g = require('../../services/video/guion');
 
 const viral = (tema) => ({ explicacion: { tema, gancho: 'POV: tu clienta te escribe a las 10 pm', formato: 'POV', comoAdaptarlo: 'x' } });
 
-test('guionSimulado: una plantilla por tema, siempre con GUÍA y sin cifras', async () => {
+test('guionSimulado: una plantilla por tema, siempre con GUÍA y solo con las cifras del caso real', async () => {
+  const permitidos = require('../../services/video/pruebaSocial').numerosPermitidos();
   for (const tema of Object.keys(g.PLANTILLAS)) {
     const r = await g.guionSimulado(viral(tema));
     assert.equal(r.tema, tema);
     assert.match(r.texto, /GUÍA/);
-    assert.doesNotMatch(r.titular + r.texto, /\d/);
+    for (const n of (r.titular + r.texto).match(/\d+/g) || []) assert.ok(permitidos.has(n), `cifra ${n}`);
+    assert.doesNotMatch(r.texto, /Bri/, 'el nombre del estudio no sale sin su permiso');
   }
+  assert.match((await g.guionSimulado(viral('contestar WhatsApp'))).texto, /contestó 96 mensajes en 15 chats en una semana/);
   const base = await g.guionSimulado(null);
   assert.equal(base.tema, null);
   assert.equal(base.fuente, 'plantilla');
 });
 
 test('validarGuion: rechaza cifras, vacíos y textos largos; agrega la llamada a la acción', () => {
-  assert.throws(() => g.validarGuion({ titular: 'Pierdes 5 citas', texto: 'hola' }), /cifras/);
+  assert.throws(() => g.validarGuion({ titular: 'Pierdes 5 citas', texto: 'hola' }), /cifras que no son del caso real \(5\)/);
+  assert.throws(() => g.validarGuion({ titular: 'Hola', texto: 'Contestó 96 mensajes y 1.500 más' }), /\(1\.500\)/);
+  assert.equal(g.validarGuion({ titular: 'Hola', texto: 'Contestó 96 mensajes en 15 chats.' }).titular, 'Hola');
   assert.throws(() => g.validarGuion({ titular: '', texto: 'hola' }), /sin titular/);
   assert.throws(() => g.validarGuion(null), /sin titular/);
   assert.throws(() => g.validarGuion({ titular: 'Hola', texto: 'palabra '.repeat(60) }), /pasa de 50/);
@@ -43,7 +48,8 @@ test('geminiGuionista (simulado): pide JSON sin cifras y valida la respuesta', a
   assert.equal(r.tema, 'contestar WhatsApp');
   assert.match(r.texto, /GUÍA/);
   assert.equal(cap.key, 'k');
-  assert.match(cap.prompt, /No pongas cifras/);
+  assert.match(cap.prompt, /No pongas otras cifras/);
+  assert.match(cap.prompt, /96 mensajes en 15 chats en los últimos 7 días, y 41 mensajes en 10 chats/);
   assert.match(cap.prompt, /^Eres el León de Lion, clon de Johan\./, 'la personalidad va primero');
   assert.match(cap.prompt, /con tu forma de ser/);
   assert.equal(cap.cfg.generationConfig.responseMimeType, 'application/json');

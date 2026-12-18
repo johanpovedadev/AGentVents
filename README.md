@@ -90,6 +90,16 @@ pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --a
 
 Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
 
+**El video del día termina en tu bandeja de Jarvis** (`/publicar`): con ✅ sale como reel en Instagram y video en Facebook, y queda registrado para el analista. `--sin-bandeja` lo deja solo en `data/videos/`. Cambia de toma cada 3 segundos (`VIDEO_SEGUNDOS_TOMA`). Los guiones usan los números reales del estudio de pilates (96 mensajes en 15 chats en una semana), sin su nombre ni teléfonos.
+
+**Analista semanal:**
+
+```bash
+pnpm analista -- --tenant 1 --telegram
+```
+
+Te dice qué video ganó y cuál perdió (por chats con GUÍA y prospectos nuevos en las 48 h siguientes, no solo por vistas) y te propone los 7 videos de la semana siguiente.
+
 **Dónde poner tu material (en el PC, dentro de AGentVents; git lo ignora):**
 
 ```
