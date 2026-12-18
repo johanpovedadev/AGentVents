@@ -162,3 +162,27 @@ test('findVirals: VIRALES_FUENTE elige la fuente; una fuente desconocida se rech
   const falla = await findVirals({ tenantId: 1, terms: ['x'], fuente: 'youtube' }, { requireProduct: licensed, youtube: tiktokFake({ error: 'cuota agotada' }) });
   assert.match(falla.error, /No se pudo buscar en YouTube: cuota agotada/);
 });
+
+test('findVirals con Instagram: busca por cuentas, avisa las que no se leyeron y corta la búsqueda guardada a 300', async () => {
+  const db = createFakeDb();
+  const videos = [video('i1', 'curiosfer', 1000), video('i2', 'curiosfer', 1100), video('i3', 'curiosfer', 900), video('i4', 'curiosfer', 7000)];
+  videos.avisos = ['@personal: debe ser una cuenta Business o Creator'];
+  let pedido;
+  const ig = { ...tiktokFake({ mode: 'api', videos }), searchVideos: async (q) => { pedido = q; return videos; } };
+  const largas = Array.from({ length: 40 }, (_, i) => `cuenta_larga_${i}`);
+  const result = await findVirals({ tenantId: 4, cuentas: ['@curiosfer', 'personal', ...largas], fuente: 'instagram' }, {
+    db, requireProduct: licensed, instagram: ig, explain: explainSimulated
+  });
+  assert.deepEqual(pedido.cuentas.slice(0, 2), ['@curiosfer', 'personal']);
+  assert.equal(result.data.plataforma, 'instagram');
+  assert.deepEqual(result.data.avisos, videos.avisos);
+  assert.match(result.data.busqueda, /^@curiosfer, @personal/);
+  const insert = db.calls.find((c) => /INSERT INTO social\.viral_video/.test(c.sql));
+  assert.equal(insert.params[17], 'instagram');
+  assert.equal(insert.params[15].length, 300);
+  const texto = formatVirals(result);
+  assert.match(texto, /Virales de Instagram/);
+  assert.match(texto, /No se pudieron leer: @personal/);
+  const vacio = formatVirals({ data: { plataforma: 'instagram', simulado: false, buscados: 0, ganadores: [], busqueda: '@x', avisos: ['@x: falla'] } });
+  assert.match(vacio, /Ninguno se salió de lo normal esta vez\.\n⚠️ No se pudieron leer: @x: falla/);
+});
