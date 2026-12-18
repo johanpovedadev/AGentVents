@@ -69,15 +69,22 @@ no oficiales vinculados al número) y deja un JSON en `data/chats_entrantes/` (g
 prospecto por teléfono (sin duplicar), guarda los mensajes y el próximo seguimiento, mueve el archivo a
 `procesados/` y avisa por Telegram. Formato en `services/whatsappChatImporter.js`.
 
-## Videos virales de TikTok y video diario (dic 2026)
+## Videos virales y video diario (dic 2026)
 
-**Buscar virales del nicho** (ADR-009). Hoy viene apagado; para probar con datos falsos:
+**Buscar virales del nicho, gratis** (ADR-013). Por defecto lee YouTube Shorts con la API oficial y la `YOUTUBE_API_KEY` del `.env` (no cuesta plata, solo cuota diaria):
 
 ```bash
-TIKTOK_SOURCE=simulado pnpm virales -- --tenant 1 --buscar "agendar citas" --hashtag pilates --top 5
+pnpm virales -- --tenant 1 --buscar "agendar citas whatsapp,clientes que no llegan a la cita" --hashtag pilates --top 5
+YOUTUBE_VIRALES=simulado pnpm virales -- --tenant 1 --buscar "agendar citas" --top 5   # sin red, datos de prueba
 ```
 
-Devuelve los videos que sacan 2× o más su normal, con vistas, likes, guardados, y una explicación: gancho, tema, formato y cómo adaptarlo a tu negocio. `--telegram` lo manda a Telegram. Con Apify aprobado (`TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1`) usa datos reales y guarda los ganadores en `social.viral_video`.
+TikTok con Apify sigue disponible y es de pago (ADR-009): `--fuente tiktok`; para probar con datos falsos:
+
+```bash
+TIKTOK_SOURCE=simulado pnpm virales -- --tenant 1 --fuente tiktok --buscar "agendar citas" --hashtag pilates --top 5
+```
+
+Devuelve los videos que sacan 2× o más su normal, con vistas, likes, guardados, y una explicación: gancho, tema, formato y cómo adaptarlo a tu negocio. `--telegram` lo manda a Telegram. Con YouTube (o con Apify aprobado: `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1`) usa datos reales y guarda los ganadores en `social.viral_video` con su plataforma.
 
 **Armar el video del día** (ADR-010). Necesita FFmpeg en el PC:
 
