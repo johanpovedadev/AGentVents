@@ -61,7 +61,7 @@ test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo av
   assert.deepEqual(apagado.data.avisos, [
     'No se buscaron virales: TikTok está apagado',
     'plantilla',
-    'El guion no sigue del todo la ficha de Rugi: no cierra invitando a escribir GUÍA, no habla en primera persona.'
+    'El guion no sigue del todo la ficha de Lion: no cierra invitando a escribir GUÍA, no habla en primera persona.'
   ]);
   assert.match(formatVideoDelDia(apagado), /Video del día listo/);
 });
@@ -99,7 +99,7 @@ test('videoDelDia: el agente de branding marca el guion, elige el dibujo del per
   assert.equal(r.data.avisos.some((a) => /ficha/.test(a)), false);
   const msg = formatVideoDelDia(r);
   assert.match(msg, /Personaje: Pacho \(cumple su ficha ✅\)/);
-  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nQue ningún cliente se quede esperando\. — Pacho, el león de Lion\nEscribe GUÍA/);
+  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nEscribe GUÍA/);
 
   const avatar = formatVideoDelDia({ ...r, data: { ...r.data, video: { ...r.data.video, formato: 'avatar' } } });
   assert.doesNotMatch(avatar, /Personaje:/, 'el lunes sale Johan, no el león');
@@ -114,5 +114,5 @@ test('videoDelDia: el agente de branding marca el guion, elige el dibujo del per
   assert.equal(forzado.data.video.opts.personaje, 'otro');
   assert.ok(forzado.data.avisos.includes('ficha dañada'));
   const revisionFallida = formatVideoDelDia({ ...forzado, data: { ...forzado.data, guion: { ...forzado.data.guion, revision: { ok: false } } } });
-  assert.match(revisionFallida, /Personaje: Rugi$/m);
+  assert.match(revisionFallida, /Personaje: Lion$/m);
 });

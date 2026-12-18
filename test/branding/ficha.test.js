@@ -5,11 +5,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { FICHA_BASE, cargarFicha, validarFicha } = require('../../services/branding/ficha');
 
-test('ficha base: completa, original, sin cifras y con cierre GUÍA', () => {
-  assert.equal(validarFicha({ ...FICHA_BASE }).nombre, 'Rugi');
+test('ficha base: Lion, viajero que vende, original, sin cifras y con cierre GUÍA', () => {
+  assert.equal(validarFicha({ ...FICHA_BASE }).nombre, 'Lion');
   assert.match(FICHA_BASE.cta, /GUÍA/);
   assert.equal(FICHA_BASE.visual.carpeta, 'leon');
-  assert.ok(FICHA_BASE.nombreOpciones.includes(FICHA_BASE.nombre));
+  assert.match(FICHA_BASE.apodo, /Ruta de Viaje Lion/);
+  assert.equal(FICHA_BASE.visual.segundosPorToma, 3);
   assert.doesNotMatch(FICHA_BASE.historia + FICHA_BASE.frases.join(' '), /\d/);
   assert.doesNotMatch(JSON.stringify(FICHA_BASE.frases), /simba|rey le[oó]n/i);
   assert.ok(Object.isFrozen(FICHA_BASE));
@@ -55,5 +56,5 @@ test('cargarFicha: un archivo dañado o inválido no tumba el video, avisa y usa
   assert.match(invalido.aviso, /no sirve .*GUÍA/);
 
   fs.writeFileSync(ruta, 'null');
-  assert.equal(cargarFicha({ env: { BRANDING_FICHA: ruta } }).ficha.nombre, 'Rugi');
+  assert.equal(cargarFicha({ env: { BRANDING_FICHA: ruta } }).ficha.nombre, 'Lion');
 });

@@ -73,7 +73,7 @@ test('geminiGuionista: recibe la ficha del personaje y si se sale de ella se usa
   const cap = {};
   const buena = g.geminiGuionista({ apiKey: 'k', marca, personalidad: { texto: 'P.' }, Gemini: fakeGemini(JSON.stringify({ titular: '¿Contestas tarde?', texto: 'Yo te ayudo a contestar.' }), cap) });
   assert.equal((await buena(viral('contestar WhatsApp'))).fuente, 'gemini');
-  assert.match(cap.prompt, /^P\. Eres Rugi, el león de Lion\./);
+  assert.match(cap.prompt, /^P\. Eres Lion, el león viajero de Ruta de Viaje Lion\./);
   assert.match(cap.prompt, /Nunca: prometer resultados/);
 
   const promete = g.geminiGuionista({ apiKey: 'k', marca, Gemini: fakeGemini(JSON.stringify({ titular: 'Más citas garantizadas', texto: 'Yo te lo instalo.' })) });

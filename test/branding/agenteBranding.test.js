@@ -6,8 +6,11 @@ const { PLANTILLAS, guionSimulado } = require('../../services/video/guion');
 
 test('promptDeMarca: le dice a la IA quién es, cómo habla y qué nunca hace', () => {
   const p = b.promptDeMarca(FICHA_BASE);
-  assert.match(p, /^Eres Rugi, el león de Lion\./);
-  assert.match(p, /Que ningún cliente se quede esperando/);
+  assert.match(p, /^Eres Lion, el león viajero de Ruta de Viaje Lion\./);
+  assert.match(p, /Tu negocio sigue atendiendo, estés donde estés/);
+  assert.doesNotMatch(p, /Este video le habla/);
+  const conAvatar = b.promptDeMarca(FICHA_BASE, FICHA_BASE.avatares[1]);
+  assert.match(conAvatar, /Este video le habla solo a: dueño de un negocio que recibe pedidos.*Lo que le ofreces: el bot de pedidos/);
   assert.match(p, /Nunca: prometer resultados; meter afán falso/);
   assert.match(p, /cambia de toma cada 3 segundos/);
   assert.match(b.promptDeMarca({ ...FICHA_BASE, visual: { carpeta: 'leon' } }), /cada 3 segundos/);
@@ -28,7 +31,9 @@ test('revisarGuion: atrapa promesas, afán falso, miedo, burla, tecnicismos, cop
     ['No seas bruto, yo te ayudo. GUÍA', /burlarse/],
     ['Los otros bots son basura, yo no. GUÍA', /hablar mal/],
     ['Mi agente usa una API muy buena. GUÍA', /hablar técnico/],
-    ['Soy como Simba pero yo agendo. GUÍA', /copiar personajes/]
+    ['Soy como Simba pero yo agendo. GUÍA', /copiar personajes/],
+    ['Yo vivo en un yate. GUÍA', /presumir lujos/],
+    ['Parce, yo te ayudo. GUÍA', /jerga callejera/]
   ];
   for (const [texto, esperado] of casos) {
     const r = b.revisarGuion({ titular: 'Hola', texto }, FICHA_BASE);
@@ -43,14 +48,16 @@ test('revisarGuion: atrapa promesas, afán falso, miedo, burla, tecnicismos, cop
 test('aplicarMarca: pone personaje, carpeta del dibujo, firma y texto para publicar', async () => {
   const g = await guionSimulado({ explicacion: { tema: 'clientes que faltan' } });
   const m = b.aplicarMarca(g, FICHA_BASE);
-  assert.equal(m.personaje, 'Rugi');
+  assert.equal(m.personaje, 'Lion');
+  assert.equal(m.clienteObjetivo, null);
+  assert.equal(b.aplicarMarca(g, FICHA_BASE, FICHA_BASE.avatares[0]).clienteObjetivo, 'citas');
   assert.equal(m.personajeCarpeta, 'leon');
   assert.equal(m.segundosPorToma, 3);
   assert.equal(b.aplicarMarca(g, { ...FICHA_BASE, visual: { carpeta: 'leon' } }).segundosPorToma, 3);
   assert.equal(m.firma, FICHA_BASE.firma);
   assert.equal(m.texto, g.texto);
   assert.equal(m.revision.ok, true);
-  assert.equal(m.descripcion, `${g.titular}\n\nQue ningún cliente se quede esperando. — Rugi, el león de Lion\n${FICHA_BASE.cta}`);
+  assert.equal(m.descripcion, `${g.titular}\n\nTu negocio sigue atendiendo, estés donde estés. — Lion, el león viajero de Ruta de Viaje Lion\n${FICHA_BASE.cta}`);
   assert.equal(b.descripcionPublicacion({}, FICHA_BASE).startsWith('\n'), true);
 });
 
@@ -64,17 +71,33 @@ test('agenteBranding: carga la ficha una vez (dada o desde disco) y expone promp
   const base = b.agenteBranding({ env: { BRANDING_FICHA: '/no/existe.json' } });
   assert.equal(base.fuente, 'base');
   assert.equal(base.aviso, null);
-  assert.equal(base.ficha.nombre, 'Rugi');
+  assert.equal(base.ficha.nombre, 'Lion');
 });
 
 test('formatFicha: la ficha se lee completa en texto (y sin las partes opcionales)', () => {
   const t = b.formatFicha(FICHA_BASE);
-  assert.match(t, /^🦁 Rugi, el león de Lion/);
+  assert.match(t, /^🦁 Lion, el león viajero de Ruta de Viaje Lion/);
   assert.match(t, /Nunca:\n {2}• prometer resultados: /);
   assert.match(t, /Ritmo: cambia de toma cada 3 segundos/);
   assert.match(b.formatFicha({ ...FICHA_BASE, visual: { carpeta: 'leon', descripcion: 'x' } }), /cada 3 segundos/);
-  assert.match(t, /Series:\n {2}• El cliente que se fue/);
-  assert.match(t, /Nombres para escoger: Rugi, Pacho, El León de Lion/);
-  const minima = b.formatFicha({ ...FICHA_BASE, conexion: undefined, series: undefined, nombreOpciones: undefined });
-  assert.doesNotMatch(minima, /Series:|Nombres para escoger|Cómo conecta/);
+  assert.match(t, /Series:\n {2}• Lion de viaje/);
+  assert.match(t, /A quién le vende:\n {2}• citas: dueña o dueño de un estudio de pilates/);
+  const minima = b.formatFicha({ ...FICHA_BASE, conexion: undefined, series: undefined, avatares: undefined });
+  assert.doesNotMatch(minima, /Series:|Cómo conecta|A quién le vende/);
+});
+
+test('avatarDelDia: cada día le habla a un cliente según la rotación (hora de Bogotá)', () => {
+  // 2026-12-21 es lunes; a las 02:00 UTC en Bogotá todavía es domingo 20.
+  assert.equal(b.avatarDelDia(FICHA_BASE, new Date('2026-12-21T15:00:00Z')).id, 'citas');
+  assert.equal(b.avatarDelDia(FICHA_BASE, new Date('2026-12-21T02:00:00Z')).id, 'turismo');
+  assert.equal(b.avatarDelDia(FICHA_BASE, new Date('2026-12-23T15:00:00Z')).id, 'pedidos');
+  assert.ok(!FICHA_BASE.rotacion.includes('automatizaciones'), 'las automatizaciones se ofrecen a quien ya compró');
+  assert.equal(b.avatarDelDia({ ...FICHA_BASE, rotacion: undefined }).id, 'citas');
+  assert.equal(b.avatarDelDia({ ...FICHA_BASE, avatares: [] }), null);
+  assert.equal(b.avatarDelDia({ ...FICHA_BASE, avatares: undefined }), null);
+
+  const marca = b.agenteBranding({ ficha: FICHA_BASE, date: new Date('2026-12-23T15:00:00Z') });
+  assert.equal(marca.avatar.id, 'pedidos');
+  assert.match(marca.prompt(), /pedidos por WhatsApp/);
+  assert.equal(marca.aplicar({ titular: 'T', texto: 'Yo te ayudo. GUÍA' }).clienteObjetivo, 'pedidos');
 });

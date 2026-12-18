@@ -21,7 +21,7 @@ sale cada decisión. Decisión técnica: ADR-011.
 1. **Igual siempre, por mucho tiempo.** Lo que más pesa es la constancia: mismo dibujo, mismos colores, mismo saludo,
    misma hora. La gente reconoce al personaje antes de leer el nombre (Juan Valdez, Phanatic).
 2. **Personalidad con un defecto y una historia.** Un personaje plano se olvida. Uno con un rasgo exagerado y algo de
-   historia se vuelve alguien (Duo es insistente, Kevin tiene villanos). Rugi es un poco impaciente con los mensajes
+   historia se vuelve alguien (Duo es insistente, Kevin tiene villanos). Lion es exigente con los mensajes
    sin contestar: de ahí sale el humor y conecta con el dolor del dueño de negocio.
 3. **Entretener primero, vender después.** Los personajes que más pegan en redes casi no venden en el video; se ganan
    la confianza y la venta llega por la llamada a la acción (escribe GUÍA).
@@ -38,7 +38,7 @@ sale cada decisión. Decisión técnica: ADR-011.
   exactos hay que tomarlos con calma.
 - **La gente crea lazos con personajes virtuales.** Un estudio de la Universidad de Florida (2024, 826 usuarios de
   Instagram) encontró que lo humano del personaje afecta cuánto se apega la gente, y que eso pasa por la confianza y
-  por querer parecerse a él. Por eso Rugi es claramente la caricatura de alguien real (Johan) y los lunes aparece
+  por querer parecerse a él. Por eso Lion es claramente la caricatura de alguien real (Johan) y los lunes aparece
   Johan en persona.
 
 **Con poca evidencia: la PNL.** La revisión sistemática de Sturt y colegas (2012) concluyó que hay poca evidencia de
@@ -49,29 +49,42 @@ algo, frases cortas e imágenes concretas. Eso es la regla 14 del ecosistema, no
 **Lo que no se hace aunque "funcione":** afán falso ("solo hoy"), miedo o culpa, promesas de resultados. Son
 manipulación, dañan la confianza y el agente de branding los rechaza.
 
-## 3. La ficha del personaje
+## 3. A quién le vende Lion (avatares de cliente)
 
-- **Nombre propuesto:** Rugi (de "rugir": corto, fácil de recordar y amarrado al león). Otras opciones: Pacho (muy
-  bogotano y cercano) o El León de Lion (amarrado a la marca). Se cambia en `data/archivo/ficha-personaje.json`.
-- **Historia corta:** la caricatura de Johan; un león del sur de Bogotá que anda en moto, lleva años en tecnología
-  arreglando equipos, montó su negocio y, viajando y atendiendo, vio que los negocios buenos pierden clientes porque
-  nadie alcanza a contestar. Su misión: que ningún dueño pierda una cita por estar ocupado atendiendo.
-- **Rasgos:** cercano y respetuoso; trabaja solo como ellos; curioso y viajero; honesto; un poquito impaciente con
-  los mensajes sin contestar (su defecto).
-- **Cómo habla:** primera persona, frases cortas, español de Colombia sin palabras técnicas, nombra el problema
-  antes del agente, humor sobre sí mismo, cierra con GUÍA.
-- **Saludo y firma:** "¡Hola, sumercé!" y "Que ningún cliente se quede esperando."
-- **Frases:** "Mientras tú atiendes, yo contesto." · "Un mensaje sin contestar es una cita que se va." · "Yo mismo
-  te lo instalo."
-- **Nunca:** prometer resultados, afán falso, miedo o culpa, burlarse del cliente, hablar mal de otros, hablar
-  técnico, copiar personajes ajenos.
-- **Cómo se ve:** cara redonda color miel, melena en ondas naranja y café (colores de Lion), ojos grandes, de frente
-  y rebotando suave sobre las tomas de viaje. El video cambia de toma cada 3 segundos (Johan, 18 dic 2026) para que la gente no se aburra. Rasgo propio por agregar al dibujo: un casco de moto abierto. Nunca
-  cambia de colores ni de forma.
-- **Cómo conecta con los dueños de negocio:** habla de lo que viven cada día, aparece en negocios reales, sale a la
-  misma hora y forma, responde comentarios con la misma voz, y el lunes sale Johan para que se sepa que hay alguien
-  de verdad detrás.
-- **Series:** "El cliente que se fue", "Rugi de visita", "Johan sin melena" (los lunes).
+Johan, 18 dic 2026: *"más que glamour... nos tenemos que centrar en el avatar objetivo; lo importante es que ese
+león venda"*. Regla de marketing: **un video le habla a un solo tipo de cliente**. Lion rota por día:
+
+| Cliente | Quién es | Qué le duele | Qué le vende Lion | Prueba |
+|---|---|---|---|---|
+| citas (4 días por semana) | estudio de pilates, estética, barbería, consultorio independiente | contesta WhatsApp entre cliente y cliente, pierde citas, le fallan clientes | agente de citas | caso Bri Pilates (con su permiso) |
+| pedidos (1 día) | heladería, pescadería, comida a domicilio | pedidos que se acumulan o se anotan mal en horas pico | bot de pedidos | bots que ya funcionan en saas-bot |
+| turismo (2 días) | hostal, operador de tours, agencia pequeña (Cartagena, Santa Marta) | viajeros que escriben a toda hora, a veces en otro idioma | agente de reservas (el de citas adaptado) | hipótesis por validar |
+| automatizaciones | quien ya compró un bot | tareas a mano que se repiten | desarrollo a la medida | segundo paso, por WhatsApp, no en videos |
+
+**La audiencia de viajeros.** Los viajeros que siguen Ruta de Viaje Lion no compran bots, pero los dueños de
+hostales y tours sí siguen contenido de viajes. Por eso el viaje queda como **escenario** (Lion conoce negocios en sus
+viajes) y no como el tema: cada video muestra el negocio al que le habla. Turismo es una hipótesis: se valida
+mirando quién escribe GUÍA en esos videos.
+
+## 4. La ficha del personaje
+
+- **Nombre:** Lion (Johan, 18 dic 2026: "todas mis redes son Ruta de Viaje Lion"). Apodo: el león viajero de Ruta de
+  Viaje Lion.
+- **Historia corta:** la caricatura de Johan; un león bogotano y viajero, con años en tecnología, que en sus viajes
+  conoce negocios por dentro y ve que en todas partes se pierden clientes porque nadie alcanza a contestar. Arma bots
+  que contestan, agendan y toman pedidos, y los instala él mismo.
+- **Rasgos:** seguro y profesional; viajero y curioso; práctico; exigente con un cliente sin respuesta (su defecto);
+  cercano con los dueños de negocio.
+- **Cómo habla:** primera persona, calmado, frases cortas, sin jerga ni palabras técnicas, un solo cliente por video,
+  nombra su problema antes del bot, cierra con GUÍA.
+- **Saludo y firma:** "Hola, soy Lion." y "Tu negocio sigue atendiendo, estés donde estés."
+- **Nunca:** prometer resultados, afán falso, presumir lujos que no son ciertos, miedo o culpa, burlarse del cliente,
+  hablar mal de otros, jerga callejera, hablar técnico, copiar personajes ajenos.
+- **Cómo se ve:** cara redonda color miel, melena en ondas naranja y café (colores de Lion), mirada tranquila. Toque
+  de viajero por agregar al dibujo: gafas de sol sobre la melena y a veces una mochila. Sale sobre tomas de viaje y
+  de negocios reales. Cambia de toma cada 3 segundos (Johan, 18 dic 2026). Nunca cambia de colores ni de forma.
+- **Series:** "Lion de viaje" (hostales y tours), "El negocio que no para" (estudios, barberías, heladerías),
+  "Detrás de la instalación" (Johan los lunes).
 
 ## Fuentes
 

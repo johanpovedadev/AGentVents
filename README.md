@@ -132,8 +132,10 @@ habla, frases y lo que nunca hace. Para verla:
 pnpm marca
 ```
 
-Para cambiar algo (por ejemplo el nombre), escribe solo eso en `data/archivo/ficha-personaje.json`, por ejemplo
-`{ "nombre": "Pacho" }`. Si un guion de la IA promete resultados, mete afán falso o habla técnico, se cambia por la
+El personaje se llama **Lion**, el león viajero de Ruta de Viaje Lion, y cada día le habla a un tipo de cliente
+(citas, pedidos o turismo) según la rotación de la ficha. Para cambiar
+algo, escribe solo eso en `data/archivo/ficha-personaje.json`, por ejemplo `{ "firma": "Tu negocio no para." }`.
+Si un guion de la IA promete resultados, habla de descuentos, mete afán falso o habla técnico, se cambia por la
 plantilla y te llega el aviso. Investigación y ficha completa: `docs/marca/personaje-leon.md`.
 
 **Publicar (siempre con tu ✅ en Jarvis):** deja en `data/publicar/pendientes/` una foto o video y, con el mismo nombre,

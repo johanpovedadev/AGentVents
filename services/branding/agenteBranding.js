@@ -12,8 +12,21 @@ const { cargarFicha } = require('./ficha');
  * con ALLOW_REAL_AI=1.
  */
 
-/** Texto que va al inicio del prompt del guionista para que la IA escriba como el personaje. */
-function promptDeMarca(ficha) {
+/** Día de la semana en Bogotá (UTC-5, sin horario de verano). */
+function diaBogota(date) {
+  return new Date(date.getTime() - 5 * 3600 * 1000).getUTCDay();
+}
+
+/** El cliente objetivo al que le habla el video de hoy (según la rotación de la ficha), o null si no hay avatares. */
+function avatarDelDia(ficha, date = new Date()) {
+  const avatares = ficha.avatares || [];
+  if (avatares.length === 0) return null;
+  const id = ficha.rotacion && ficha.rotacion[diaBogota(date)];
+  return avatares.find((a) => a.id === id) || avatares[0];
+}
+
+/** Texto que va en el prompt del guionista para que la IA escriba como el personaje y para el cliente del día. */
+function promptDeMarca(ficha, avatar = null) {
   const nunca = ficha.nunca.map((n) => n.regla).join('; ');
   return [
     `Eres ${ficha.nombre}, ${ficha.apodo}.`,
@@ -22,7 +35,8 @@ function promptDeMarca(ficha) {
     `Cómo hablas: ${ficha.voz.join('; ')}.`,
     `Frases tuyas que puedes usar de vez en cuando: ${ficha.frases.join(' | ')}.`,
     `Nunca: ${nunca}.`,
-    `El video cambia de toma cada ${ficha.visual.segundosPorToma || 3} segundos: escribe frases cortas que acompañen ese ritmo.`
+    `El video cambia de toma cada ${ficha.visual.segundosPorToma || 3} segundos: escribe frases cortas que acompañen ese ritmo.`,
+    ...(avatar ? [`Este video le habla solo a: ${avatar.quien}. Su problema: ${avatar.dolor}. Lo que le ofreces: ${avatar.producto}.`] : [])
   ].join(' ');
 }
 
@@ -52,10 +66,11 @@ function descripcionPublicacion(guion, ficha) {
 }
 
 /** Deja el guion listo con la marca: personaje, firma, descripción y resultado de la revisión. */
-function aplicarMarca(guion, ficha) {
+function aplicarMarca(guion, ficha, avatar = null) {
   const revision = revisarGuion(guion, ficha);
   return {
     ...guion,
+    clienteObjetivo: avatar ? avatar.id : null,
     personaje: ficha.nombre,
     personajeCarpeta: ficha.visual.carpeta,
     segundosPorToma: ficha.visual.segundosPorToma || 3,
@@ -66,15 +81,17 @@ function aplicarMarca(guion, ficha) {
 }
 
 /** El agente con la ficha ya cargada (la de Johan si existe, si no la base). */
-function agenteBranding({ ficha, env, fs } = {}) {
+function agenteBranding({ ficha, env, fs, date = new Date() } = {}) {
   const cargada = ficha ? { ficha, fuente: 'dada', aviso: null } : cargarFicha({ env, fs });
+  const avatar = avatarDelDia(cargada.ficha, date);
   return {
     ficha: cargada.ficha,
     fuente: cargada.fuente,
     aviso: cargada.aviso,
-    prompt: () => promptDeMarca(cargada.ficha),
+    avatar,
+    prompt: () => promptDeMarca(cargada.ficha, avatar),
     revisar: (guion) => revisarGuion(guion, cargada.ficha),
-    aplicar: (guion) => aplicarMarca(guion, cargada.ficha)
+    aplicar: (guion) => aplicarMarca(guion, cargada.ficha, avatar)
   };
 }
 
@@ -92,12 +109,12 @@ function formatFicha(ficha) {
     'Frases:', lista(ficha.frases),
     'Nunca:', lista(ficha.nunca.map((n) => `${n.regla}: ${n.porQue}`)),
     '',
+    ...(ficha.avatares ? ['A quién le vende:', lista(ficha.avatares.map((a) => `${a.id}: ${a.quien}. Le duele: ${a.dolor}. Le ofrece: ${a.producto}.`))] : []),
     `Cómo se ve: ${ficha.visual.descripcion}`,
     `Ritmo: cambia de toma cada ${ficha.visual.segundosPorToma || 3} segundos.`,
     ...(ficha.conexion ? ['Cómo conecta con los dueños de negocio:', lista(ficha.conexion)] : []),
-    ...(ficha.series ? ['Series:', lista(ficha.series.map((s) => `${s.nombre}: ${s.idea}`))] : []),
-    ...(ficha.nombreOpciones ? ['', `Nombres para escoger: ${ficha.nombreOpciones.join(', ')}`] : [])
+    ...(ficha.series ? ['Series:', lista(ficha.series.map((s) => `${s.nombre}: ${s.idea}`))] : [])
   ].join('\n');
 }
 
-module.exports = { agenteBranding, promptDeMarca, revisarGuion, aplicarMarca, descripcionPublicacion, formatFicha };
+module.exports = { agenteBranding, avatarDelDia, promptDeMarca, revisarGuion, aplicarMarca, descripcionPublicacion, formatFicha };

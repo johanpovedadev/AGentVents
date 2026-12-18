@@ -3,8 +3,8 @@ const { agenteBranding, formatFicha } = require('../services/branding/agenteBran
 /**
  * Muestra la ficha del personaje del león (la que usan todos los videos). Uso:
  *   pnpm marca
- * Para cambiar algo (por ejemplo el nombre), escribe solo eso en data/archivo/ficha-personaje.json:
- *   { "nombre": "Pacho" }
+ * Para cambiar algo (por ejemplo la firma), escribe solo eso en data/archivo/ficha-personaje.json:
+ *   { "firma": "Tu negocio no para." }
  */
 const marca = agenteBranding();
 console.log(formatFicha(marca.ficha));

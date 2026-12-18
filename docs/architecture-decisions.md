@@ -94,6 +94,6 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 
 La PNL se trata como lo que el público entiende por ella: tiene poca evidencia (Sturt et al., 2012), así que solo se usa lo que coincide con comunicar bien (las palabras del cliente, su problema primero). Nada manipulador.
 
-**Nombre:** se propone "Rugi" y se ofrecen "Pacho" y "El León de Lion"; decide Johan.
+**Nombre y enfoque (Johan, 18 dic 2026):** se llama **Lion**, como sus redes Ruta de Viaje Lion, y es un león viajero. "Más que glamour... nos tenemos que centrar en el avatar objetivo; lo importante es que ese león venda": la ficha guarda los avatares de cliente (citas, pedidos, turismo, automatizaciones) y una rotación por día; el agente le dice a la IA a qué cliente le habla el video de hoy. Las automatizaciones no entran a la rotación: se ofrecen a quien ya compró.
 
 **Consecuencia:** sin IA nueva, sin gasto y sin puerto. Las pruebas usan IA simulada. Cambiar al personaje (nombre, frases, dibujo) es editar un JSON, no código. `pnpm marca` muestra la ficha.
