@@ -80,4 +80,6 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 
 **Video del día:** `videoDelDia.js` une los dos agentes: el mejor viral → `guion.js` escribe un guion propio (toma la idea, no las palabras; máximo 50 palabras, cierra con "escribe GUÍA", sin cifras) → el productor lo arma. La voz gratis es la grabada por Johan; mientras no haya audio el video sale con subtítulos y sin voz, y el mensaje lo dice.
 
+**El león es Johan (18 dic 2026):** "que sea un clon de león con mi forma de ser". `personalidad.js` guarda cómo es y cómo habla (lo que él dijo de sí mismo) y se puede reemplazar con `data/archivo/personalidad.md` sin tocar código. Las plantillas están escritas en su voz y Gemini recibe la personalidad al inicio del prompt. Su material va en `data/archivo/` (git lo ignora).
+
 **Consecuencia:** el PC necesita FFmpeg. No hay servidor nuevo ni puerto nuevo.

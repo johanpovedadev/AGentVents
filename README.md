@@ -90,6 +90,14 @@ pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --a
 
 Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
 
+**Dónde poner tu material (en el PC, dentro de AGentVents; git lo ignora):**
+
+```
+data/archivo/viajes/        videos y fotos de viajes: el fondo de los videos (carpeta por defecto)
+data/archivo/yo/            videos tuyos hablando a cámara y fotos tuyas: el avatar de los lunes
+data/archivo/personalidad.md  opcional: cómo eres y cómo hablas; el león habla así (si no está, usa la base)
+```
+
 **Video del día de una sola vez** (virales → guion → video):
 
 ```bash

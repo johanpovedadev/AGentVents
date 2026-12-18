@@ -15,7 +15,7 @@ async function main() {
   const a = parseArgs(process.argv.slice(2));
   const result = await videoDelDia({
     tenantId: a.tenant || process.env.SOCIAL_TENANT_ID,
-    carpeta: a.carpeta || process.env.VIDEO_ARCHIVO_DIR,
+    carpeta: a.carpeta || process.env.VIDEO_ARCHIVO_DIR || 'data/archivo/viajes',
     terms: list(a.buscar || process.env.VIDEO_BUSQUEDAS),
     hashtags: list(a.hashtag || process.env.VIDEO_HASHTAGS),
     formato: a.formato || 'auto',

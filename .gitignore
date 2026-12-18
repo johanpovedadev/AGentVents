@@ -9,3 +9,6 @@ data/ventas_sugeridos.json
 
 # Videos armados por el agente (pesan mucho; se aprueban antes de publicar)
 data/videos/
+
+# Archivo de Johan para los videos (viajes, videos y fotos suyos, personalidad): nunca al repo
+data/archivo/

@@ -20,7 +20,7 @@ async function main() {
   const a = parseArgs(process.argv.slice(2));
   const result = await produceVideo({
     tenantId: a.tenant || process.env.SOCIAL_TENANT_ID,
-    carpeta: a.carpeta || process.env.VIDEO_ARCHIVO_DIR,
+    carpeta: a.carpeta || process.env.VIDEO_ARCHIVO_DIR || 'data/archivo/viajes',
     texto: a.texto === true ? '' : a.texto,
     titular: a.titular === true ? '' : a.titular,
     voz: a.voz || 'simulada',

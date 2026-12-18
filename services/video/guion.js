@@ -1,4 +1,5 @@
 const { geminiModel } = require('../aiModel');
+const { cargarPersonalidad } = require('./personalidad');
 
 /**
  * Guionista del video del día: convierte un video viral (y su explicación) en el titular y el texto que dice el
@@ -16,31 +17,32 @@ const { geminiModel } = require('../aiModel');
 const CTA = 'Escribe GUÍA y te muestro cómo funciona.';
 const MAX_PALABRAS = 50;
 
+// Plantillas en la voz de Johan (el león habla como él: cercano, en primera persona, desde su experiencia).
 const PLANTILLAS = {
   'agenda y citas': {
     titular: '¿Tu agenda depende de que contestes a tiempo?',
-    texto: 'Cada cita que llega por WhatsApp mientras atiendes es una cita en riesgo. Mi agente responde, ofrece los horarios libres y deja la cita agendada, aunque tú estés ocupado.'
+    texto: 'Mientras atiendes, te escriben para pedir cita y nadie contesta. Eso lo viví con negocios que acompaño. Por eso armé un agente que responde, muestra los horarios libres y deja la cita lista.'
   },
   'contestar WhatsApp': {
     titular: '¿Cuántas citas pierdes por contestar tarde?',
-    texto: 'Si contestas el WhatsApp a las nueve de la noche, ese cliente ya agendó con otro. Mi agente responde al instante, de día y de noche, y agenda por ti.'
+    texto: 'Si contestas el WhatsApp a las nueve de la noche, ese cliente ya agendó con otro. Yo mismo te instalo un agente que responde al instante, de día y de noche.'
   },
   'clientes que faltan': {
     titular: 'El cliente que no llega también cuesta',
-    texto: 'Un cupo vacío es plata que no vuelve. Mi agente le recuerda la cita a tu cliente un día antes y si no puede venir, le ofrece otro horario.'
+    texto: 'Un cupo vacío es plata que no vuelve. Mi agente le recuerda la cita a tu cliente el día antes, y si no puede venir, le ofrece otro horario. Tú solo atiendes.'
   },
   'trabajar solo': {
     titular: '¿Atiendes, cobras y contestas tú solo?',
-    texto: 'No necesitas una recepcionista para no perder clientes. Mi agente contesta el WhatsApp y agenda mientras tú te enfocas en atender.'
+    texto: 'Yo también trabajo solo, y sé lo que es no dar abasto. No necesitas una recepcionista: mi agente contesta el WhatsApp y agenda mientras tú te enfocas en tu cliente.'
   },
   'día a día del negocio': {
     titular: 'Así se ve un día sin perseguir mensajes',
-    texto: 'Abres el negocio y las citas del día ya están confirmadas. Eso hace mi agente de WhatsApp: contesta, agenda y recuerda, para que tú solo atiendas.'
+    texto: 'Desde donde esté, incluso viajando, el negocio sigue agendando. Abres en la mañana y las citas ya están confirmadas. Eso hace el agente que instalo en tu WhatsApp.'
   }
 };
 const PLANTILLA_BASE = {
   titular: '¿Tu negocio vive pegado al WhatsApp?',
-  texto: 'Mi agente de WhatsApp contesta a tus clientes, les muestra los horarios libres y deja la cita agendada, de día y de noche.'
+  texto: 'Llevo más de quince años en tecnología y hoy ayudo a negocios pequeños a no perder clientes. Mi agente contesta, muestra los horarios libres y agenda la cita por ti.'
 };
 
 function palabras(texto) {
@@ -63,13 +65,14 @@ async function guionSimulado(viral) {
   return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null };
 }
 
-function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini } = {}) {
+function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personalidad = cargarPersonalidad() } = {}) {
   return async function escribir(viral) {
     const { GoogleGenerativeAI } = Gemini ? { GoogleGenerativeAI: Gemini } : require('@google/generative-ai');
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: geminiModel(), generationConfig: { responseMimeType: 'application/json' } });
     const e = (viral && viral.explicacion) || {};
-    const prompt = 'Escribe el guion de un video vertical corto para vender un agente de WhatsApp que contesta y agenda citas '
-      + 'a negocios pequeños de Colombia (pilates, uñas, barberías). Lo dice un personaje amable en primera persona ("mi agente"). '
+    const prompt = `${personalidad.texto} `
+      + 'Escribe el guion de un video vertical corto para vender el agente de WhatsApp que contesta y agenda citas '
+      + 'a negocios pequeños de Colombia (pilates, uñas, barberías). Lo dices tú, en primera persona y con tu forma de ser. '
       + 'Toma la idea de este video que pegó, sin copiar sus palabras. Responde SOLO JSON con titular (máximo 8 palabras, pregunta o frase '
       + `que enganche) y texto (máximo 40 palabras, español de Colombia). No pongas cifras ni prometas resultados. `
       + `Idea: ${JSON.stringify({ gancho: e.gancho, tema: e.tema, formato: e.formato, comoAdaptarlo: e.comoAdaptarlo })}`;
