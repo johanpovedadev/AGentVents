@@ -37,13 +37,15 @@ function fakeGemini(respuesta, capturar = {}) {
 
 test('geminiGuionista (simulado): pide JSON sin cifras y valida la respuesta', async () => {
   const cap = {};
-  const escribir = g.geminiGuionista({ apiKey: 'k', Gemini: fakeGemini(JSON.stringify({ titular: '¿Contestas tarde?', texto: 'Mi agente contesta por ti.' }), cap) });
+  const escribir = g.geminiGuionista({ apiKey: 'k', personalidad: { texto: 'Eres el León de Lion, clon de Johan.' }, Gemini: fakeGemini(JSON.stringify({ titular: '¿Contestas tarde?', texto: 'Mi agente contesta por ti.' }), cap) });
   const r = await escribir(viral('contestar WhatsApp'));
   assert.equal(r.fuente, 'gemini');
   assert.equal(r.tema, 'contestar WhatsApp');
   assert.match(r.texto, /GUÍA/);
   assert.equal(cap.key, 'k');
   assert.match(cap.prompt, /No pongas cifras/);
+  assert.match(cap.prompt, /^Eres el León de Lion, clon de Johan\./, 'la personalidad va primero');
+  assert.match(cap.prompt, /con tu forma de ser/);
   assert.equal(cap.cfg.generationConfig.responseMimeType, 'application/json');
   const sinExplicacion = await escribir({});
   assert.equal(sinExplicacion.tema, null);

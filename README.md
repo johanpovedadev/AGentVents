@@ -90,13 +90,21 @@ pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --a
 
 Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
 
+**Dónde poner tu material (en el PC, dentro de AGentVents; git lo ignora):**
+
+```
+data/archivo/viajes/        videos y fotos de viajes: el fondo de los videos (carpeta por defecto)
+data/archivo/yo/            videos tuyos hablando a cámara y fotos tuyas: el avatar de los lunes
+data/archivo/personalidad.md  opcional: cómo eres y cómo hablas; el león habla así (si no está, usa la base)
+```
+
 **Video del día de una sola vez** (virales → guion → video):
 
 ```bash
 pnpm video-del-dia -- --tenant 1 --carpeta "D:/Viajes" --buscar "agendar citas" --hashtag pilates --telegram
 ```
 
-Toma el viral que más se salió de lo normal, escribe un guion propio sobre esa idea (plantilla sin IA, o Gemini con `ALLOW_REAL_AI=1`; si la IA pone cifras se usa la plantilla) y arma el video con el formato del día. Si TikTok está apagado o no hay virales, sigue con un guion base y lo avisa. Te llega a Telegram con el titular, el texto y de qué video salió la idea. Si va con voz simulada, el mensaje te dice que grabes el texto. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
+Toma el viral que más se salió de lo normal, escribe un guion propio sobre esa idea (plantilla sin IA, o Gemini con `ALLOW_REAL_AI=1`; si la IA pone cifras se usa la plantilla) y arma el video con el formato del día. Si TikTok está apagado o no hay virales, sigue con un guion base y lo avisa. Te llega a Telegram con el titular, el texto y de qué video salió la idea. La voz del león es Google Cloud Text-to-Speech: con `VIDEO_VOZ=google`, `GOOGLE_TTS_API_KEY` y `ALLOW_REAL_AI=1` en el `.env` lee el guion con `es-US-Chirp3-HD-Charon` (se cambia con `GOOGLE_TTS_VOZ`). Sin eso, el video sale sin voz y el mensaje te lo dice. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
 
 ## Automatizaciones (GitHub Actions)
 
