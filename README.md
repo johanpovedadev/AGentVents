@@ -69,6 +69,25 @@ no oficiales vinculados al número) y deja un JSON en `data/chats_entrantes/` (g
 prospecto por teléfono (sin duplicar), guarda los mensajes y el próximo seguimiento, mueve el archivo a
 `procesados/` y avisa por Telegram. Formato en `services/whatsappChatImporter.js`.
 
+## Videos virales de TikTok y video diario (dic 2026)
+
+**Buscar virales del nicho** (ADR-009). Hoy viene apagado; para probar con datos falsos:
+
+```bash
+TIKTOK_SOURCE=simulado pnpm virales -- --tenant 1 --buscar "agendar citas" --hashtag pilates --top 5
+```
+
+Devuelve los videos que sacan 2× o más su normal, con vistas, likes, guardados, y una explicación: gancho, tema, formato y cómo adaptarlo a tu negocio. `--telegram` lo manda a Telegram. Con Apify aprobado (`TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1`) usa datos reales y guarda los ganadores en `social.viral_video`.
+
+**Armar el video del día** (ADR-010). Necesita FFmpeg en el PC:
+
+```bash
+pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "¿Cuántas citas pierdes por contestar tarde?" --texto "Si contestas el WhatsApp a las 9 de la noche, ese cliente ya agendó con otro." --sin-base
+pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --audio mi_voz.m4a
+```
+
+Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

@@ -57,3 +57,21 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 **Decisión:** opción 2. Usa la misma infraestructura de ADR-004, solo APIs oficiales (ADR-005) y no necesita servidor. Los mensajes se guardan en `social.message` (idempotente por id de Meta). Si el tenant tiene licencia `CRM`, cada conversación nueva crea o actualiza un prospecto en Lion Platform, identificado por la etiqueta `ig:<id>` o `fb:<id>`. Telegram solo avisa cuando llegan mensajes nuevos sin responder o algo falla.
 
 **Consecuencia:** hasta 2 horas de demora. Igual que ADR-006, por ahora solo funciona para la página y cuenta conectadas de Johan. Cuando el servidor 24/7 esté listo se puede pasar a webhook sin cambiar la tabla ni el paso al CRM.
+
+## ADR-009: Videos virales de TikTok apagados por defecto; Apify solo con aprobación
+
+**Contexto:** Johan, 18 dic 2026: quiere un agente que encuentre los videos que se están volviendo virales en su nicho (agendas, citas, negocios locales) con sus números y por qué pegaron, para hacer su video diario. ADR-005 dice que TikTok queda fuera porque su Research API prohíbe uso comercial y la otra opción es scraping, que necesita una decisión explícita.
+
+**Opciones:** (1) no tener TikTok; (2) Apify (actor `clockworks~tiktok-scraper`, unos USD 0,20 por cada 1.000 videos) que lee datos públicos; (3) otro servicio pagado.
+
+**Decisión:** el conector `services/social/connectors/tiktok.js` existe con tres modos y arranca **apagado**. `simulado` usa datos falsos para probar todo sin gastar y nunca guarda en la base. `apify` solo corre si están `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1` (Johan) y `APIFY_TOKEN`. Mientras falte algo, el recolector y el registro de cuentas saltan TikTok y dicen por qué. El "por qué pegó" lo escribe Gemini solo con `ALLOW_REAL_AI=1`; si no, una regla simple. La IA nunca pone cifras: los números salen del conector y lo que falte es `null`.
+
+**Consecuencia:** ADR-005 sigue vigente hasta que Johan apruebe Apify. Los ganadores (2× o más sobre la mediana del autor, o del lote si el autor tiene menos de 3 videos) se guardan en `social.viral_video`, idempotente por tenant + red + id.
+
+## ADR-010: El video diario se arma en el PC con FFmpeg y nunca se publica solo
+
+**Contexto:** Johan quiere al menos un video diario usando su archivo de videos y fotos de viajes, con su voz o una voz clonada.
+
+**Decisión:** `services/video/producer.js` elige 3 a 5 tomas del archivo (videos primero, semilla para repetir el mismo resultado), arma un vertical 1080x1920 con titular arriba y subtítulos abajo, y lo deja en `data/videos/` (git lo ignora) con un registro en `social.video_job` en estado `esperando_aprobacion`. La voz puede ser `simulada` (silencio, para probar), `grabada` (un audio de Johan; con `WHISPER_CMD` saca los subtítulos de su voz) o `clonada` (ElevenLabs, solo con `ALLOW_REAL_AI=1` y llaves en `.env`). Publicar sigue pasando por la bandeja con aprobación.
+
+**Consecuencia:** el PC necesita FFmpeg. No hay servidor nuevo ni puerto nuevo.

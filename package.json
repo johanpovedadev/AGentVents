@@ -10,7 +10,9 @@
     "collect": "node scripts/collectSocial.js",
     "heladerias": "node scripts/buscarHeladerias.js",
     "inbox": "node scripts/collectMessages.js",
-    "add-account": "node scripts/addAccount.js"
+    "add-account": "node scripts/addAccount.js",
+    "virales": "node scripts/buscarVirales.js",
+    "video": "node scripts/armarVideo.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

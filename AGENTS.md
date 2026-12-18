@@ -41,7 +41,9 @@ services/
   metaPublisher.js       publicar en Facebook/Instagram
   notifier.js            Telegram
   social/
-    connectors/          instagram.js, youtube.js (misma interfaz: fetchAccount)
+    connectors/          instagram.js, youtube.js, tiktok.js (misma interfaz: fetchAccount)
+    connectors/tiktokSimulado.js  datos falsos de TikTok para probar sin gastar
+    viralFinder.js       buscador de videos virales de TikTok + por qué pegaron (ADR-009)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
     collector.js         recolector diario
     inboxCollector.js    escucha de mensajes (Instagram Direct y Messenger) → social.message y Lion Platform
@@ -49,8 +51,16 @@ services/
     accountService.js    registrar cuentas
     socialReportService.js
     db.js                Postgres (Neon)
+  video/                 armado del video diario (ADR-010)
+    archive.js           lista y elige clips del archivo de viajes
+    plan.js              tomas, tiempos y subtítulos
+    ffmpeg.js            arma el comando de FFmpeg (vertical 1080x1920)
+    voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
+    whisper.js           subtítulos desde la voz grabada (opcional)
+    producer.js          une todo; nunca publica
+  cliArgs.js             lector de argumentos de los scripts
 migrations/              SQL del esquema social
-scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount
+scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo
 ```
 
 ## Agregar una red nueva
