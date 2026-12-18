@@ -5,7 +5,7 @@ que enamore, que enganche"*, y saber *"quiénes son los que hacen personajes que
 famosos, como las mascotas de equipo"*.
 
 La ficha vive en código en `services/branding/ficha.js` y se ve con `pnpm marca`. Este documento explica de dónde
-sale cada decisión. Decisión técnica: ADR-011.
+sale cada decisión. Decisión técnica: ADR-012.
 
 ## 1. Qué hace famoso a un personaje (lo que se aprendió)
 

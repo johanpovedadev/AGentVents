@@ -57,7 +57,11 @@ services/
     formato.js           avatar un día por semana, el león los demás
     guion.js             guion propio a partir de un viral (sin cifras inventadas)
     personalidad.js      el león habla como Johan (base o data/archivo/personalidad.md)
-    videoDelDia.js       virales → guion → video, para tu ✅
+    videoDelDia.js       virales → guion → video → bandeja de Jarvis, para tu ✅
+    pruebaSocial.js      números reales del agente en el estudio de pilates (los únicos que puede decir un guion)
+    bandeja.js           publicador: deja el video en /publicar con su texto
+    jobs.js              estados del video en social.video_job (publicado, medido)
+    analista.js          analista semanal: qué ganó, qué perdió y los 7 videos siguientes
     ffmpeg.js            arma el comando de FFmpeg (vertical 1080x1920)
     voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
     whisper.js           subtítulos desde la voz grabada (opcional)
@@ -69,7 +73,7 @@ services/
 migrations/              SQL del esquema social
 assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
-scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia
+scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal
 ```
 
 ## Agregar una red nueva

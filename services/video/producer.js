@@ -12,7 +12,7 @@ const formatos = require('./formato');
 /**
  * Productor de video (agente 3 del plan de contenido, dic 2026).
  *
- * En fácil: le das el texto del día (o tu audio grabado) y la carpeta de tus viajes. El agente escoge 3 a 5 tomas,
+ * En fácil: le das el texto del día (o tu audio grabado) y la carpeta de tus viajes. El agente cambia de toma cada 3 segundos,
  * las corta, las pone en vertical, les pega la voz, los subtítulos grandes abajo y un titular arriba, y te deja el
  * video listo en una carpeta. NO publica nada: el video queda "esperando tu ✅".
  *
@@ -47,9 +47,9 @@ function nombreSalida(titular, date) {
 async function guardarEnCola(db, job) {
   if (!db) return null;
   const [row] = await db.query(
-    `INSERT INTO social.video_job (tenant_id, estado, formato, titular, texto, voz, archivo, duracion_s, clips)
-     VALUES ($1, 'esperando_aprobacion', $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [job.tenantId, job.formato, job.titular, job.texto, job.voz, job.archivo, job.duracionS, JSON.stringify(job.clips)]
+    `INSERT INTO social.video_job (tenant_id, estado, formato, titular, texto, voz, archivo, duracion_s, clips, tema, viral_permalink)
+     VALUES ($1, 'esperando_aprobacion', $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+    [job.tenantId, job.formato, job.titular, job.texto, job.voz, job.archivo, job.duracionS, JSON.stringify(job.clips), job.tema || null, job.viralPermalink || null]
   );
   return row.id;
 }
@@ -57,14 +57,16 @@ async function guardarEnCola(db, job) {
 /**
  * Arma un video. Opciones:
  *   tenantId, carpeta (archivo de viajes), texto, titular, voz ('simulada'|'grabada'|'clonada'), audio (si grabada),
- *   salidaDir (dónde dejar el .mp4), tomas (cuántas escoger, por defecto 5), semilla (para repetir la escogencia),
+ *   salidaDir (dónde dejar el .mp4), tomas (cuántos clips distintos escoger como máximo, por defecto 8),
+ *   segundosToma (cambio de toma cada 3 s por defecto), semilla (para repetir la escogencia),
  *   evitar (rutas usadas en videos recientes),
  *   formato ('auto' por defecto: avatar el día del avatar y león los demás; o 'personaje', 'avatar', 'viajes'),
  *   avatar (video del avatar de Johan, ya con su voz), diaAvatar ('lunes' por defecto), personaje ('leon').
  */
 async function produceVideo(opts = {}, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
-  const { tenantId, carpeta, texto, titular, voz = 'simulada', audio, salidaDir, tomas = 5, evitar = [] } = opts;
+  const { tenantId, carpeta, texto, titular, voz = 'simulada', audio, salidaDir, tomas = 8, evitar = [] } = opts;
+  const segundosToma = plan.segundosPorToma(opts.segundosToma);
   if (!tenantId) return { success: false, error: 'Falta el tenant.' };
   const license = await d.requireProduct(tenantId, licenseService.PRODUCTS.SOCIAL);
   if (!license.success) return license;
@@ -87,11 +89,15 @@ async function produceVideo(opts = {}, deps = {}) {
     // En el avatar la voz ya viene dentro del video del avatar.
     const vozPedida = esAvatar ? { voz: 'grabada', texto, audio: opts.avatar, dir: trabajo } : { voz, texto, audio, dir: trabajo };
     const vozLista = await prepareVoice(vozPedida, d);
-    const escogidas = esAvatar ? material : archive.pickClips(material, { count: tomas, seed: semilla, avoid: evitar });
+    const necesarias = Math.min(tomas, plan.tomasPara(vozLista.durationS, segundosToma));
+    const escogidas = esAvatar ? material : archive.pickClips(material, { count: necesarias, seed: semilla, avoid: evitar });
     for (const clip of escogidas) {
       if (clip.tipo === 'video') clip.durationS = await d.probe(clip.path);
     }
-    const tomasPlan = plan.buildPlan({ clips: escogidas, durationS: vozLista.durationS });
+    // El avatar habla con su propia voz: va de corrido, sin cortes, para que la boca coincida con el audio.
+    const tomasPlan = esAvatar
+      ? [{ path: opts.avatar, tipo: 'video', start: 0, duration: vozLista.durationS, loop: false }]
+      : plan.buildPlan({ clips: escogidas, durationS: vozLista.durationS, segundosToma });
 
     let srtPath = vozLista.voz === 'grabada' ? await transcribeToSrt(vozLista.path, trabajo, { env: d.env, run: d.run, fs: d.fs }) : null;
     const cues = plan.cuesFromText(texto, vozLista.durationS);
@@ -115,7 +121,7 @@ async function produceVideo(opts = {}, deps = {}) {
     await d.run(args);
 
     const clips = tomasPlan.map((t) => ({ path: t.path, tipo: t.tipo, inicio: t.start, duracion: t.duration }));
-    const jobId = await guardarEnCola(d.db, { tenantId, formato: elegido.formato, titular, texto, voz: vozLista.voz, archivo, duracionS: vozLista.durationS, clips });
+    const jobId = await guardarEnCola(d.db, { tenantId, formato: elegido.formato, tema: opts.tema, viralPermalink: opts.viralPermalink, titular, texto, voz: vozLista.voz, archivo, duracionS: vozLista.durationS, clips });
     return { success: true, data: { formato: elegido.formato, aviso: elegido.aviso, archivo, duracionS: vozLista.durationS, voz: vozLista.voz, clips, jobId, subtitulos: Boolean(srtPath) } };
   } catch (error) {
     return { success: false, error: error.message };

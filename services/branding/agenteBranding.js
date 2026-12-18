@@ -41,7 +41,7 @@ function promptDeMarca(ficha, avatar = null) {
 }
 
 // Palabras que muestran que habla él (con tildes, por eso no sirve \b).
-const PRIMERA_PERSONA = /(^|[^\p{L}])(yo|me|mi|mis|conmigo|armé|instalo|acompaño|viví|llevo|tengo)(?![\p{L}])/iu;
+const PRIMERA_PERSONA = /(^|[^\p{L}])(yo|me|mi|mis|conmigo|armé|instalé|instalo|acompaño|viví|vi|llevo|tengo|trabajo|soy|estoy|conozco|muestro)(?![\p{L}])/iu;
 
 /** Revisa un guion contra la ficha. Devuelve { ok, problemas: [texto] }. */
 function revisarGuion(guion, ficha) {

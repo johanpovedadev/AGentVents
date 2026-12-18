@@ -11,7 +11,7 @@ const nodeFs = require('node:fs');
  *
  * Técnico: objeto base congelado + `cargarFicha`, que mezcla por encima un JSON opcional (BRANDING_FICHA o
  * data/archivo/ficha-personaje.json). Las reglas de "nunca" son expresiones regulares en texto para que también se
- * puedan cambiar desde el JSON. Investigación y fuentes: docs/marca/personaje-leon.md (ADR-011).
+ * puedan cambiar desde el JSON. Investigación y fuentes: docs/marca/personaje-leon.md (ADR-012).
  */
 
 const FICHA_BASE = Object.freeze({

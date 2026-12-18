@@ -2,6 +2,7 @@ const viralFinder = require('../social/viralFinder');
 const producer = require('./producer');
 const { escribirGuion } = require('./guion');
 const { agenteBranding } = require('../branding/agenteBranding');
+const { enviarABandeja } = require('./bandeja');
 
 /**
  * Video del día: une los dos agentes. Busca lo que se está volviendo viral en tu nicho, escribe un guion propio
@@ -13,7 +14,7 @@ const { agenteBranding } = require('../branding/agenteBranding');
  *
  * Técnico: orquestador con dependencias inyectadas (buscador, guionista, productor) para probar sin TikTok, sin
  * IA y sin FFmpeg. Si no hay virales (o TikTok está apagado), sigue con un guion base y lo avisa: el video del
- * día no se cae por eso.
+ * día no se cae por eso. Al final lo deja en la bandeja de Jarvis (/publicar) para tu ✅; con --sin-bandeja no.
  */
 
 async function videoDelDia(opts = {}, deps = {}) {
@@ -21,6 +22,7 @@ async function videoDelDia(opts = {}, deps = {}) {
     findVirals: viralFinder.findVirals,
     produceVideo: producer.produceVideo,
     escribirGuion,
+    enviarABandeja,
     ...deps
   };
   // El agente de branding se carga aquí para que cada video lea la ficha del personaje del día.
@@ -58,17 +60,28 @@ async function videoDelDia(opts = {}, deps = {}) {
     avatar: opts.avatar,
     diaAvatar: opts.diaAvatar,
     evitar: opts.evitar,
+    segundosToma: opts.segundosToma,
+    tema: guion.tema || null,
+    viralPermalink: viral && viral.permalink ? viral.permalink : null,
     personaje: opts.personaje || guion.personajeCarpeta
   }, d.videoDeps || {});
   if (!video.success) return { success: false, error: video.error, data: { viral, guion, avisos } };
   if (video.data.aviso) avisos.push(video.data.aviso);
-  return { success: true, data: { viral, guion, video: video.data, avisos } };
+  let enBandeja = null;
+  if (opts.bandeja !== false) {
+    try {
+      enBandeja = d.enviarABandeja({ archivo: video.data.archivo, titular: guion.titular, texto: guion.texto, hashtags, jobId: video.data.jobId });
+    } catch (error) {
+      avisos.push(`No pude dejarlo en la bandeja de Jarvis: ${error.message}`);
+    }
+  }
+  return { success: true, data: { viral, guion, video: video.data, enBandeja, avisos } };
 }
 
 /** Mensaje de Telegram para Johan. */
 function formatVideoDelDia(result) {
   if (!result.success) return `🎬 Video del día: no se pudo armar. ${result.error}`;
-  const { viral, guion, video, avisos } = result.data;
+  const { viral, guion, video, avisos, enBandeja } = result.data;
   const nombres = { personaje: 'con el león', avatar: 'con tu avatar', viajes: 'con tus viajes' };
   const lineas = [`🎬 Video del día ${nombres[video.formato] || ''} listo para revisar.`.replace('  ', ' ')];
   if (viral) {
@@ -82,7 +95,7 @@ function formatVideoDelDia(result) {
   }
   if (video.voz === 'simulada') lineas.push('Va sin voz: pon VIDEO_VOZ=google en el .env (voz del león) o grábalo con --voz grabada --audio.');
   for (const a of avisos) lineas.push(`⚠️ ${a}`);
-  lineas.push('Queda esperando tu ✅ antes de publicar.');
+  lineas.push(enBandeja ? `Está en /publicar como ${enBandeja}: con ✅ sale como reel en Instagram y video en Facebook.` : 'Queda esperando tu ✅ antes de publicar.');
   return lineas.join('\n');
 }
 

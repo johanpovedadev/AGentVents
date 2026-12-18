@@ -6,10 +6,10 @@ const { videoDelDia, formatVideoDelDia } = require('../services/video/videoDelDi
 /**
  * Video del día (virales → guion → video). Uso:
  *   node scripts/videoDelDia.js --tenant 1 --carpeta "D:/Viajes" --buscar "agendar citas" --hashtag pilates \
- *     [--formato auto] [--avatar mi_avatar.mp4] [--voz google | --voz grabada --audio voz.m4a] [--sin-base] [--telegram]
+ *     [--formato auto] [--avatar mi_avatar.mp4] [--voz google | --voz grabada --audio voz.m4a] [--sin-base] [--sin-bandeja] [--telegram]
  *
  * Variables por defecto: SOCIAL_TENANT_ID, VIDEO_ARCHIVO_DIR, VIDEO_BUSQUEDAS, VIDEO_HASHTAGS, VIDEO_AVATAR.
- * No publica: deja el video y lo manda a Telegram para tu ✅.
+ * No publica: deja el video en la bandeja de Jarvis (/publicar) y avisa por Telegram para tu ✅.
  */
 async function main() {
   const a = parseArgs(process.argv.slice(2));
@@ -23,7 +23,9 @@ async function main() {
     diaAvatar: a['dia-avatar'] || process.env.VIDEO_DIA_AVATAR,
     voz: a.voz || process.env.VIDEO_VOZ || 'simulada',
     audio: a.audio,
-    salidaDir: a.salida || process.env.VIDEO_SALIDA_DIR
+    salidaDir: a.salida || process.env.VIDEO_SALIDA_DIR,
+    bandeja: !a['sin-bandeja'],
+    segundosToma: a['segundos-toma'] || process.env.VIDEO_SEGUNDOS_TOMA
   }, { videoDeps: a['sin-base'] ? {} : { db: require('../services/social/db') } });
   const text = formatVideoDelDia(result);
   console.log(text);

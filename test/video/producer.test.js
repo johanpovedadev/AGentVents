@@ -42,7 +42,8 @@ test('produceVideo con FFmpeg simulado: arma, deja en la cola esperando ✅ y li
   assert.equal(r.success, true, r.error);
   assert.equal(r.data.voz, 'simulada');
   assert.equal(r.data.archivo, path.join(salidaDir, '2026-12-18_citas-perdidas.mp4'));
-  assert.equal(r.data.clips.length, 3);
+  assert.equal(r.data.clips.length, 2, 'unos 5 s de voz: una toma cada 3 s');
+  assert.ok(r.data.clips.every((c) => c.duracion <= 3));
   assert.equal(r.data.subtitulos, true);
   assert.equal(corridas.length, 2, 'una para la voz simulada y otra para el video');
   const filtro = corridas[1][corridas[1].indexOf('-filter_complex') + 1];

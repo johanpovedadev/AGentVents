@@ -84,7 +84,19 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 
 **Consecuencia:** el PC necesita FFmpeg. No hay servidor nuevo ni puerto nuevo.
 
-## ADR-011: Agente de branding con la ficha del personaje del león
+## ADR-011: Publicador y analista del video diario; toma cada 3 segundos y prueba social real
+
+**Contexto:** el plan de contenido define cinco agentes (buscador de virales, base de estadísticas, productor, publicador y analista). Johan, 18 dic 2026: "terminemos lo que faltó de los agentes de redes"; "que cualquier video cambie de toma cada 3 segundos para que la gente no se aburra"; y compartió el informe real del agente del estudio de pilates para usarlo en los guiones.
+
+**Decisión:**
+- **Publicador:** `videoDelDia` deja el video en la bandeja de Jarvis (`data/publicar/pendientes`) con su texto y un `.job` con el id de `social.video_job`. Con ✅ sale como reel en Instagram y video en Facebook (ya existía en `metaPublisher`), y `publishQueued` registra la publicación y los ids de cada red (migración 005). Nada se publica solo. TikTok queda fuera hasta que TikTok apruebe la app (sin eso sus videos salen privados).
+- **Analista:** `scripts/analistaSemanal.js` cruza cada video publicado con su última foto de métricas, los mensajes con "GUÍA" de las 48 h siguientes y, para la cuenta propia, los prospectos nuevos de Lion Platform en esas 48 h. Gana el que trajo conversaciones, no el de más vistas. Propone los 7 videos siguientes con la semana tipo del plan (avatar el lunes, león los demás) y marca como "medidos" los de hace más de 7 días.
+- **Toma cada 3 segundos** (`VIDEO_SEGUNDOS_TOMA`, `--segundos-toma`). Si hay menos clips que tomas, se repite el clip con otro pedazo del video. El avatar va de corrido, sin cortes, porque trae su propia voz.
+- **Prueba social:** `pruebaSocial.js` guarda los números del informe del 18 dic 2026 (96 mensajes en 15 chats en 7 días; 41 en 10 chats en un día). Son los únicos números que un guion puede traer (lista blanca). Sin teléfonos de clientes y sin el nombre del estudio hasta que la dueña dé permiso: el guion dice "un estudio de pilates en Bogotá".
+
+**Consecuencia:** el analista depende de que el recolector diario mida la cuenta de Instagram y de que la escucha de mensajes (ADR-008) esté corriendo; si falta un dato, sale "sin datos aún" y no 0.
+
+## ADR-012: Agente de branding con la ficha del personaje del león
 
 **Contexto:** Johan, 18 dic 2026: "necesitamos un agente de branding, psicología, PNL y marketing para que diseñe un personaje que enamore, que enganche". Los personajes de marca que funcionan (Juan Valdez, Phillie Phanatic, Duo de Duolingo) tienen algo en común: se ven y hablan igual durante años. Si cada guion de la IA inventa su propio tono, el león nunca se vuelve "alguien". Investigación y fuentes en `docs/marca/personaje-leon.md`.
 

@@ -7,7 +7,7 @@ const { produceVideo, formatResult } = require('../services/video/producer');
  * Productor de video. Uso:
  *   node scripts/armarVideo.js --tenant 1 --carpeta "D:/Viajes" --titular "¿Cuántas citas pierdes?" \
  *     --texto "Si contestas tarde el WhatsApp..." [--voz simulada|grabada|clonada|google] [--audio nota.m4a] \
- *     [--salida data/videos] [--tomas 5] [--evitar ruta1,ruta2] [--sin-base] [--telegram]
+ *     [--salida data/videos] [--tomas 8] [--segundos-toma 3] [--evitar ruta1,ruta2] [--sin-base] [--telegram]
  *     [--formato auto|personaje|avatar|viajes] [--avatar video_avatar.mp4] [--dia-avatar lunes] [--personaje leon]
  *
  * Formato (decisión de Johan, 18 dic 2026): "auto" saca el video con su avatar el día del avatar (lunes por
@@ -26,7 +26,8 @@ async function main() {
     voz: a.voz || process.env.VIDEO_VOZ || 'simulada',
     audio: a.audio,
     salidaDir: a.salida || process.env.VIDEO_SALIDA_DIR,
-    tomas: Number(a.tomas || 5),
+    tomas: Number(a.tomas || 8),
+    segundosToma: a['segundos-toma'] || process.env.VIDEO_SEGUNDOS_TOMA,
     evitar: list(a.evitar),
     semilla: a.semilla,
     formato: a.formato || 'auto',

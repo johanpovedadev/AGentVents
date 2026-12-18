@@ -13,6 +13,10 @@ function publicUrl(file, env = process.env) {
   return base ? `${base}/${encodeURIComponent(file)}` : null;
 }
 
+function idDe(resultado) {
+  return resultado && resultado.success && resultado.data && resultado.data.id ? String(resultado.data.id) : null;
+}
+
 async function publishQueued(name, redesPedidas, { d = queue.dirs(), deps = {} } = {}) {
   const meta = deps.metaPublisher || metaPublisher;
   const linkedin = deps.publishToLinkedIn || publishToLinkedIn;
@@ -40,7 +44,17 @@ async function publishQueued(name, redesPedidas, { d = queue.dirs(), deps = {} }
     }
   }
   const todoBien = Object.values(resultados).every((r) => r && r.success);
-  if (todoBien) queue.markPublished(item.archivo, d);
+  if (todoBien) {
+    queue.markPublished(item.archivo, d);
+    if (item.jobId) {
+      const registrar = deps.registrarPublicacion || require('../video/jobs').registrarPublicacion;
+      try {
+        await registrar({ jobId: item.jobId, igMediaId: idDe(resultados.instagram), fbPostId: idDe(resultados.facebook) });
+      } catch (error) {
+        return { success: true, archivo: item.archivo, resultados, aviso: `Publicado, pero no se pudo registrar para el analista: ${error.message}` };
+      }
+    }
+  }
   return { success: todoBien, archivo: item.archivo, resultados };
 }
 

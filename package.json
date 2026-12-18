@@ -14,7 +14,8 @@
     "virales": "node scripts/buscarVirales.js",
     "video": "node scripts/armarVideo.js",
     "video-del-dia": "node scripts/videoDelDia.js",
-    "marca": "node scripts/verFicha.js"
+    "marca": "node scripts/verFicha.js",
+    "analista": "node scripts/analistaSemanal.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
