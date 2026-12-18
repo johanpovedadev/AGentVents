@@ -4,7 +4,8 @@ const { geminiModel } = require('../aiModel');
 
 /**
  * Buscador de virales (agente 1 del plan de contenido, dic 2026). Fuentes: YouTube Shorts (gratis, API oficial,
- * por defecto; ADR-013) y TikTok (Apify, de pago; ADR-009).
+ * por defecto; ADR-013), reels de cuentas de Instagram por Business Discovery (gratis; ADR-014) y TikTok (Apify, de
+ * pago; ADR-009).
  *
  * En fácil: busca en YouTube o en TikTok videos del nicho (pilates, uñas, WhatsApp para negocios...), mira cuáles sacaron
  * muchas más vistas de lo normal PARA SU PROPIO AUTOR y te explica en una línea por qué pegaron: el gancho, el
@@ -20,7 +21,7 @@ const { geminiModel } = require('../aiModel');
  */
 
 const MIN_AUTHOR_SAMPLE = 3;
-const FUENTES = ['youtube', 'tiktok'];
+const FUENTES = ['youtube', 'instagram', 'tiktok'];
 const DEFAULT_TOP = 5;
 
 function isNumber(v) {
@@ -116,6 +117,7 @@ function defaultDeps() {
     db: require('./db'),
     tiktok: require('./connectors/tiktok'),
     youtube: require('./connectors/youtubeVirales'),
+    instagram: require('./connectors/instagramVirales'),
     requireProduct: licenseService.requireProduct,
     explain: defaultExplainer()
   };
@@ -132,23 +134,24 @@ async function saveVirals(db, tenantId, platform, term, virals) {
          comments = EXCLUDED.comments, shares = EXCLUDED.shares, saves = EXCLUDED.saves, score = EXCLUDED.score,
          explicacion = EXCLUDED.explicacion, last_seen = now()`,
       [tenantId, v.platformMediaId, v.author && v.author.handle, v.author && v.author.followers, v.caption, v.permalink,
-        v.publishedAt, v.durationS, m.views, m.likes, m.comments, m.shares, m.saves, v.score, v.base, term, v.explicacion, platform]
+        v.publishedAt, v.durationS, m.views, m.likes, m.comments, m.shares, m.saves, v.score, v.base, String(term).slice(0, 300), v.explicacion, platform]
     );
   }
 }
 
-const NOMBRES = { youtube: 'YouTube', tiktok: 'TikTok' };
+const NOMBRES = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok' };
 
 /**
  * Busca, puntúa, explica y guarda los virales de un tenant.
- * `fuente`: 'youtube' (gratis, por defecto) o 'tiktok' (Apify). También se elige con VIRALES_FUENTE.
+ * `fuente`: 'youtube' (gratis, por defecto), 'instagram' (gratis, necesita `cuentas`) o 'tiktok' (Apify).
+ * También se elige con VIRALES_FUENTE.
  * Con la fuente en modo simulado nunca escribe en la base (son datos inventados).
  */
-async function findVirals({ tenantId, terms = [], hashtags = [], top = DEFAULT_TOP, perTerm, fuente } = {}, deps = {}) {
+async function findVirals({ tenantId, terms = [], hashtags = [], cuentas = [], top = DEFAULT_TOP, perTerm, fuente } = {}, deps = {}) {
   const all = { ...defaultDeps(), ...deps };
   const { db, requireProduct, explain } = all;
   const plataforma = String(fuente || process.env.VIRALES_FUENTE || 'youtube').trim().toLowerCase();
-  if (!FUENTES.includes(plataforma)) return { success: false, error: `Fuente de virales desconocida: ${plataforma}. Usa youtube o tiktok.` };
+  if (!FUENTES.includes(plataforma)) return { success: false, error: `Fuente de virales desconocida: ${plataforma}. Usa youtube, instagram o tiktok.` };
   const conector = all[plataforma];
   const nombre = NOMBRES[plataforma];
   if (!tenantId) return { success: false, error: 'Falta el tenant.' };
@@ -160,7 +163,7 @@ async function findVirals({ tenantId, terms = [], hashtags = [], top = DEFAULT_T
 
   let videos;
   try {
-    videos = await conector.searchVideos({ terms, hashtags, perTerm });
+    videos = await conector.searchVideos({ terms, hashtags, cuentas, perTerm });
   } catch (error) {
     return { success: false, error: `No se pudo buscar en ${nombre}: ${error.message}` };
   }
@@ -175,10 +178,11 @@ async function findVirals({ tenantId, terms = [], hashtags = [], top = DEFAULT_T
     }
   }
 
-  const term = [...terms, ...hashtags.map((h) => `#${String(h).replace(/^#/, '')}`)].join(', ');
+  const avisos = (videos && Array.isArray(videos.avisos)) ? videos.avisos : [];
+  const term = [...terms, ...hashtags.map((h) => `#${String(h).replace(/^#/, '')}`), ...cuentas.map((c) => `@${String(c).replace(/^@/, '')}`)].join(', ');
   if (!simulado && winners.length > 0) await saveVirals(db, tenantId, plataforma, term, winners);
 
-  return { success: true, data: { simulado, plataforma, buscados: scored.length, ganadores: winners, busqueda: term } };
+  return { success: true, data: { simulado, plataforma, buscados: scored.length, ganadores: winners, busqueda: term, avisos } };
 }
 
 function fmt(n) {
@@ -189,7 +193,8 @@ function fmt(n) {
 function formatVirals(result) {
   const d = result.data;
   const head = `🔥 Virales de ${NOMBRES[d.plataforma] || 'TikTok'}${d.simulado ? ' (SIMULADO, datos de prueba)' : ''} — "${d.busqueda}": ${d.ganadores.length} de ${d.buscados} videos rinden 2× o más.`;
-  if (d.ganadores.length === 0) return `${head}\nNinguno se salió de lo normal esta vez.`;
+  const pie = (d.avisos || []).length ? `\n⚠️ No se pudieron leer: ${d.avisos.join('; ')}` : '';
+  if (d.ganadores.length === 0) return `${head}\nNinguno se salió de lo normal esta vez.${pie}`;
   const lines = d.ganadores.map((v, i) => {
     const e = v.explicacion || {};
     return [
@@ -199,7 +204,7 @@ function formatVirals(result) {
       v.permalink ? `   ${v.permalink}` : null
     ].filter(Boolean).join('\n');
   });
-  return [head, ...lines].join('\n');
+  return [head, ...lines].join('\n') + pie;
 }
 
 module.exports = { findVirals, scoreVideos, explainSimulated, geminiExplainer, defaultExplainer, formatVirals };

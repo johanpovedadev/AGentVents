@@ -78,6 +78,15 @@ pnpm virales -- --tenant 1 --buscar "agendar citas whatsapp,clientes que no lleg
 YOUTUBE_VIRALES=simulado pnpm virales -- --tenant 1 --buscar "agendar citas" --top 5   # sin red, datos de prueba
 ```
 
+**Reels de Instagram, gratis** (ADR-014): dale cuentas Business o Creator de referencia y trae sus reels con vistas, likes y comentarios, comparados contra lo normal de cada cuenta. Usa el token de Instagram del `.env`:
+
+```bash
+pnpm virales -- --tenant 1 --fuente instagram --cuentas curiosfer,darnellcaseoficial --top 5
+IG_VIRALES=simulado pnpm virales -- --tenant 1 --fuente instagram --cuentas estudio_pilates_demo   # sin red
+```
+
+Para mirar a mano, también gratis: TikTok Creative Center (tendencias por país, con cuenta gratis de TikTok for Business) y la Biblioteca de anuncios de Meta (anuncios activos de la competencia).
+
 TikTok con Apify sigue disponible y es de pago (ADR-009): `--fuente tiktok`; para probar con datos falsos:
 
 ```bash

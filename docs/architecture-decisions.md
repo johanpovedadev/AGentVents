@@ -125,3 +125,17 @@ La PNL se trata como lo que el público entiende por ella: tiene poca evidencia 
 
 **Consecuencias:** cero costo y sin riesgo con los términos de las redes. YouTube Shorts no es TikTok: el público y los formatos se parecen pero no son iguales, así que de vez en cuando conviene comparar con TikTok usando el crédito gratis de Apify.
 
+## ADR-014: Virales de Instagram gratis por Business Discovery; lo demás de Instagram y TikTok, manual
+
+**Contexto:** Johan pidió (18 dic 2026) más opciones gratis para Instagram y TikTok. Revisadas en fuentes oficiales:
+- **Instagram Business Discovery** (https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/business_discovery): con nuestra cuenta de empresa se leen los datos públicos de otra cuenta Business o Creator: seguidores y sus publicaciones con likes, comentarios y `view_count`, que según la referencia de IG Media (https://developers.facebook.com/docs/instagram-platform/reference/instagram-media) solo existe en Business Discovery. No sirve para cuentas personales ni con restricción de edad. Gratis y dentro de las reglas de Meta.
+- **Instagram por hashtag:** sin vistas ni autor (ver ADR-013).
+- **Biblioteca de anuncios de Meta:** la web muestra los anuncios activos de cualquier anunciante, útil para ver a la competencia a mano. La API (`ads_archive`, https://developers.facebook.com/docs/graph-api/reference/ads_archive/) solo devuelve anuncios que llegaron a la Unión Europea o que son políticos o sociales, así que no sirve para anuncios comerciales de Colombia.
+- **TikTok Creative Center** (https://ads.tiktok.com/business/creativecenter/): tendencias de hashtags y videos por país y por industria. Sin cuenta solo muestra los 3 primeros; con una cuenta gratis de TikTok for Business se ve el ranking completo. No tiene API pública: es para mirarlo a mano.
+- **TikTok Display API** (https://developers.tiktok.com/doc/display-api-overview/): lee el perfil y los videos públicos de quien autoriza la app (Login Kit + producto aprobado). Sirve para medir los videos propios de Johan, no para buscar virales de otros.
+- **TikTok Research API:** solo investigadores sin ánimo de lucro (ADR-013).
+
+**Decisión:** nueva fuente `instagram` del buscador (`services/social/connectors/instagramVirales.js`): recibe una lista de cuentas (`--cuentas`, o `VIRALES_IG_CUENTAS`), trae hasta 50 videos o reels recientes de cada una por Business Discovery con `view_count`, y el buscador compara cada reel contra la mediana de su propia cuenta. Las cuentas que no se pueden leer se saltan y se avisan en el mensaje. Modo `IG_VIRALES=simulado` sin red. Creative Center y la Biblioteca de anuncios quedan como revisión manual; la Display API de TikTok queda para el analista de los videos propios cuando Johan quiera pedir la aprobación.
+
+**Consecuencias:** cero costo. Solo funciona con cuentas profesionales, y la lista de cuentas la mantiene Johan.
+
