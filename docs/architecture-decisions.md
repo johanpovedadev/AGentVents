@@ -66,7 +66,9 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 
 **Decisión:** el conector `services/social/connectors/tiktok.js` existe con tres modos y arranca **apagado**. `simulado` usa datos falsos para probar todo sin gastar y nunca guarda en la base. `apify` solo corre si están `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1` (Johan) y `APIFY_TOKEN`. Mientras falte algo, el recolector y el registro de cuentas saltan TikTok y dicen por qué. El "por qué pegó" lo escribe Gemini solo con `ALLOW_REAL_AI=1`; si no, una regla simple. La IA nunca pone cifras: los números salen del conector y lo que falte es `null`.
 
-**Consecuencia:** ADR-005 sigue vigente hasta que Johan apruebe Apify. Los ganadores (2× o más sobre la mediana del autor, o del lote si el autor tiene menos de 3 videos) se guardan en `social.viral_video`, idempotente por tenant + red + id.
+**Aprobación:** Johan aprobó Apify para TikTok el 18 dic 2026 (unos USD 0,20 por cada 1.000 videos, en su cuenta). Se enciende en el `.env` del PC con `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1` y su `APIFY_TOKEN`; el código sigue arrancando apagado en cualquier otra máquina.
+
+**Consecuencia:** para TikTok, esta decisión reemplaza la exclusión de ADR-005; Instagram y YouTube siguen solo con APIs oficiales. Los ganadores (2× o más sobre la mediana del autor, o del lote si el autor tiene menos de 3 videos) se guardan en `social.viral_video`, idempotente por tenant + red + id.
 
 ## ADR-010: El video diario se arma en el PC con FFmpeg y nunca se publica solo
 
