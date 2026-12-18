@@ -141,3 +141,17 @@ La PNL se trata como lo que el público entiende por ella: tiene poca evidencia 
 
 **Consecuencias:** cero costo. Solo funciona con cuentas profesionales, y la lista de cuentas la mantiene Johan.
 
+
+## ADR-015: El video del día se arma en GitHub Actions, sin el PC prendido
+
+**Contexto:** Johan, 18 dic 2026, aprobó armar el video diario en la nube para no depender de su PC. El repo AGentVents es **público**.
+
+**Opciones:** (1) PC con PM2 (depende de que esté prendido); (2) servidor 24/7; (3) GitHub Actions (elegida).
+
+**Decisión:** `.github/workflows/video-diario.yml` corre a las 09:17 de Bogotá (`timezone: America/Bogota`, después de sus horas de descanso, que van hasta las 8) y con "Run workflow". Instala FFmpeg y `fonts-liberation` (parecida a Arial), baja el código y el **archivo privado** de Johan desde otro repo privado (`ARCHIVO_REPO`, leído con un token de solo lectura `ARCHIVO_TOKEN`) a `data/archivo`, y corre `scripts/videoDelDia.js --nube`: virales (YouTube por defecto, gratis) → guion con la voz y los métodos de Lion → video con toma cada 3 s y voz de Google (si hay `GOOGLE_TTS_API_KEY`). El video se manda a Telegram con `sendVideo` (`services/video/nube.js`) y no se publica nada.
+
+**Por qué así, siendo el repo público:** sus fotos no pueden vivir en este repo, y en un repo público cualquiera puede ver el registro de las corridas y bajar los artefactos. Por eso: el material va en un repo privado aparte; no se suben artefactos; el registro solo dice "listo" con duración, formato y voz, sin nombres de archivos ni guion (el detalle va a Telegram); los secretos van en GitHub y nunca en el código.
+
+**Costo:** los ejecutores estándar de GitHub son gratis en repos públicos (documentación oficial de facturación de Actions). Una corrida tarda unos 3 a 5 minutos (instalar, armar y enviar), unos 90 a 150 minutos al mes. Si el repo pasara a privado, el plan gratis incluye 12 USD al mes de cómputo, unos 2.000 minutos de Linux (cálculo propio con la tarifa de 0,006 USD por minuto).
+
+**Consecuencias:** el flujo programado solo corre desde `main` (Johan pasa develop → main). En repos públicos GitHub apaga los flujos programados tras 60 días sin actividad en el repo; si pasa, se vuelve a encender en la pestaña Actions. Publicar sigue siendo de Johan: el video llega a Telegram y él lo sube, primero como borrador.
