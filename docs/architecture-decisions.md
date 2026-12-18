@@ -109,3 +109,17 @@ La PNL se trata como lo que el público entiende por ella: tiene poca evidencia 
 **Nombre y enfoque (Johan, 18 dic 2026):** se llama **Lion**, como sus redes Ruta de Viaje Lion, y es un león viajero. "Más que glamour... nos tenemos que centrar en el avatar objetivo; lo importante es que ese león venda": la ficha guarda los avatares de cliente (citas, pedidos, turismo, automatizaciones) y una rotación por día; el agente le dice a la IA a qué cliente le habla el video de hoy. Las automatizaciones no entran a la rotación: se ofrecen a quien ya compró.
 
 **Consecuencia:** sin IA nueva, sin gasto y sin puerto. Las pruebas usan IA simulada. Cambiar al personaje (nombre, frases, dibujo) es editar un JSON, no código. `pnpm marca` muestra la ficha.
+
+## ADR-013: Virales gratis con YouTube Shorts (API oficial) como fuente por defecto
+
+**Contexto:** el 18 dic 2026 se revisó el precio de Apify para TikTok (USD 3,70 por cada 1.000 resultados en el plan gratis, no USD 0,20) y Johan pidió una opción gratis. Las alternativas revisadas en fuentes oficiales:
+- **TikTok Research API:** solo para investigadores independientes o académicos sin ánimo de lucro, con solicitud aprobada (https://developers.tiktok.com/doc/about-research-api/). Un negocio no califica.
+- **Librerías de código abierto que leen TikTok o Instagram sin API** (scraping): gratis, pero van contra los términos de esas redes, se rompen cuando cambian la página y chocan con la regla 3 de AGENTS.md. Descartadas.
+- **Instagram Graph API, búsqueda por hashtag:** oficial y gratis, pero no da vistas ni el autor del video (solo likes y comentarios), máximo 30 hashtags distintos cada 7 días, y pide la función Instagram Public Content Access (https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-hashtag/top-media). Queda para después.
+- **Apify plan gratis:** USD 5 de crédito al mes sin tarjeta; al acabarse se pausa sin cobrar (https://apify.com/pricing). Alcanza para unos 1.350 videos de TikTok al mes. Sigue disponible con `--fuente tiktok`.
+- **YouTube Data API v3:** oficial, gratis con la `YOUTUBE_API_KEY` que ya usa el recolector, con cuota diaria (unas 100 búsquedas al día; https://developers.google.com/youtube/v3/determine_quota_cost). Da vistas, likes, comentarios y suscriptores del canal.
+
+**Decisión:** el buscador de virales usa YouTube Shorts por defecto (`services/social/connectors/youtubeVirales.js`): `search.list` con `videoDuration=short`, `order=viewCount`, región CO e idioma es de los últimos 90 días, luego `videos.list` y `channels.list` en grupos de 50. Misma interfaz que el conector de TikTok, así que `viralFinder` solo elige la fuente (`--fuente`, `VIRALES_FUENTE`; por defecto `youtube`) y guarda la plataforma en `social.viral_video.platform`. Modo `YOUTUBE_VIRALES=simulado` para probar sin red. TikTok con Apify queda igual (ADR-009) y no se activa solo.
+
+**Consecuencias:** cero costo y sin riesgo con los términos de las redes. YouTube Shorts no es TikTok: el público y los formatos se parecen pero no son iguales, así que de vez en cuando conviene comparar con TikTok usando el crédito gratis de Apify.
+

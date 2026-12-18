@@ -79,21 +79,21 @@ test('explicación con Gemini: usa un cliente inyectado (nunca tokens reales en 
 
 test('findVirals: exige tenant y licencia SOCIAL (falla cerrado)', async () => {
   assert.match((await findVirals({}, { requireProduct: licensed })).error, /Falta el tenant/);
-  const sinLicencia = await findVirals({ tenantId: 2, terms: ['x'] }, { requireProduct: async () => ({ success: false, error: 'sin SOCIAL' }), tiktok: tiktokFake() });
+  const sinLicencia = await findVirals({ tenantId: 2, terms: ['x'], fuente: 'tiktok' }, { requireProduct: async () => ({ success: false, error: 'sin SOCIAL' }), tiktok: tiktokFake() });
   assert.equal(sinLicencia.error, 'sin SOCIAL');
 });
 
 test('findVirals: TikTok apagado no busca; error de búsqueda se explica', async () => {
-  const apagado = await findVirals({ tenantId: 1, terms: ['x'] }, { requireProduct: licensed, tiktok: tiktokFake({ mode: 'apagado', enabled: false }) });
+  const apagado = await findVirals({ tenantId: 1, terms: ['x'], fuente: 'tiktok' }, { requireProduct: licensed, tiktok: tiktokFake({ mode: 'apagado', enabled: false }) });
   assert.equal(apagado.error, 'TikTok está apagado.');
-  const falla = await findVirals({ tenantId: 1, terms: ['x'] }, { requireProduct: licensed, tiktok: tiktokFake({ error: 'sin saldo' }) });
+  const falla = await findVirals({ tenantId: 1, terms: ['x'], fuente: 'tiktok' }, { requireProduct: licensed, tiktok: tiktokFake({ error: 'sin saldo' }) });
   assert.match(falla.error, /No se pudo buscar en TikTok: sin saldo/);
 });
 
 test('findVirals real: guarda solo los ganadores con tenant_id y explicación', async () => {
   const db = createFakeDb();
   const videos = [video('a1', 'ana', 1000), video('a2', 'ana', 1100), video('a3', 'ana', 1200), video('a4', 'ana', 8000)];
-  const result = await findVirals({ tenantId: 7, terms: ['citas'], hashtags: ['#pilates'], top: 3 }, { db, requireProduct: licensed, tiktok: tiktokFake({ videos }), explain: explainSimulated });
+  const result = await findVirals({ tenantId: 7, terms: ['citas'], hashtags: ['#pilates'], top: 3, fuente: 'tiktok' }, { db, requireProduct: licensed, tiktok: tiktokFake({ videos }), explain: explainSimulated });
   assert.equal(result.success, true);
   assert.equal(result.data.ganadores.length, 1);
   assert.equal(result.data.busqueda, 'citas, #pilates');
@@ -102,12 +102,13 @@ test('findVirals real: guarda solo los ganadores con tenant_id y explicación', 
   assert.equal(inserts[0].params[0], 7, 'tenant_id primero');
   assert.equal(inserts[0].params[1], 'a4');
   assert.equal(inserts[0].params[16].fuente, 'simulada');
+  assert.equal(inserts[0].params[17], 'tiktok', 'guarda la plataforma');
 });
 
 test('findVirals simulado: nunca escribe en la base; si la IA falla usa reglas y lo avisa', async () => {
   const db = createFakeDb();
   const videos = [video('a1', 'ana', 1000), video('a2', 'ana', 1000), video('a3', 'ana', 1000), video('a4', 'ana', 5000), video('a5', 'ana', 4000)];
-  const result = await findVirals({ tenantId: 1, hashtags: ['uñas'], top: 0 }, {
+  const result = await findVirals({ tenantId: 1, hashtags: ['uñas'], top: 0, fuente: 'tiktok' }, {
     db, requireProduct: licensed, tiktok: tiktokFake({ mode: 'simulado', enabled: false, videos }), explain: async () => { throw new Error('cuota'); }
   });
   assert.equal(result.data.simulado, true);
@@ -126,4 +127,38 @@ test('formatVirals: sin ganadores y datos faltantes', () => {
   const raro = formatVirals({ data: { simulado: false, buscados: 1, busqueda: 'x', ganadores: [{ author: null, metrics: { views: null }, score: 3, base: 'lote', permalink: null }] } });
   assert.match(raro, /@\? · s\/d vistas · 3× lo normal de su búsqueda/);
   assert.match(raro, /Gancho: s\/d/);
+});
+
+test('findVirals con YouTube: fuente gratis por defecto, guarda platform youtube y lo dice en el texto', async () => {
+  const db = createFakeDb();
+  const videos = [video('y1', 'canal', 1000), video('y2', 'canal', 1000), video('y3', 'canal', 1000), video('y4', 'canal', 9000)];
+  const antes = process.env.VIRALES_FUENTE;
+  delete process.env.VIRALES_FUENTE;
+  try {
+    const result = await findVirals({ tenantId: 3, terms: ['agendar citas'] }, {
+      db, requireProduct: licensed, youtube: tiktokFake({ mode: 'api', videos }), tiktok: tiktokFake({ error: 'no debía usarse' }), explain: explainSimulated
+    });
+    assert.equal(result.success, true);
+    assert.equal(result.data.plataforma, 'youtube');
+    const insert = db.calls.find((c) => /INSERT INTO social\.viral_video/.test(c.sql));
+    assert.equal(insert.params[17], 'youtube');
+    assert.match(formatVirals(result), /Virales de YouTube/);
+  } finally {
+    if (antes === undefined) delete process.env.VIRALES_FUENTE; else process.env.VIRALES_FUENTE = antes;
+  }
+});
+
+test('findVirals: VIRALES_FUENTE elige la fuente; una fuente desconocida se rechaza; el error nombra la red', async () => {
+  const antes = process.env.VIRALES_FUENTE;
+  process.env.VIRALES_FUENTE = 'tiktok';
+  try {
+    const r = await findVirals({ tenantId: 1, terms: ['x'] }, { requireProduct: licensed, tiktok: tiktokFake({ mode: 'apagado', enabled: false }) });
+    assert.equal(r.error, 'TikTok está apagado.');
+  } finally {
+    if (antes === undefined) delete process.env.VIRALES_FUENTE; else process.env.VIRALES_FUENTE = antes;
+  }
+  const rara = await findVirals({ tenantId: 1, terms: ['x'], fuente: 'myspace' }, { requireProduct: licensed });
+  assert.match(rara.error, /Fuente de virales desconocida: myspace/);
+  const falla = await findVirals({ tenantId: 1, terms: ['x'], fuente: 'youtube' }, { requireProduct: licensed, youtube: tiktokFake({ error: 'cuota agotada' }) });
+  assert.match(falla.error, /No se pudo buscar en YouTube: cuota agotada/);
 });

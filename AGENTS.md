@@ -43,7 +43,8 @@ services/
   social/
     connectors/          instagram.js, youtube.js, tiktok.js (misma interfaz: fetchAccount)
     connectors/tiktokSimulado.js  datos falsos de TikTok para probar sin gastar
-    viralFinder.js       buscador de videos virales de TikTok + por qué pegaron (ADR-009)
+    viralFinder.js       buscador de videos virales (YouTube Shorts gratis o TikTok) + por qué pegaron (ADR-009, ADR-013)
+    connectors/youtubeVirales.js  Shorts más vistos del nicho por la YouTube Data API (gratis)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
     collector.js         recolector diario
     inboxCollector.js    escucha de mensajes (Instagram Direct y Messenger) → social.message y Lion Platform

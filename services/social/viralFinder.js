@@ -3,9 +3,10 @@ const { median, outlierScore, classify } = require('./analytics');
 const { geminiModel } = require('../aiModel');
 
 /**
- * Buscador de virales de TikTok (agente 1 del plan de contenido, dic 2026).
+ * Buscador de virales (agente 1 del plan de contenido, dic 2026). Fuentes: YouTube Shorts (gratis, API oficial,
+ * por defecto; ADR-013) y TikTok (Apify, de pago; ADR-009).
  *
- * En fácil: busca en TikTok videos del nicho (pilates, uñas, WhatsApp para negocios...), mira cuáles sacaron
+ * En fácil: busca en YouTube o en TikTok videos del nicho (pilates, uñas, WhatsApp para negocios...), mira cuáles sacaron
  * muchas más vistas de lo normal PARA SU PROPIO AUTOR y te explica en una línea por qué pegaron: el gancho, el
  * tema y el formato, y cómo copiar la idea para tu agente de citas. No hace guiones.
  *
@@ -19,6 +20,7 @@ const { geminiModel } = require('../aiModel');
  */
 
 const MIN_AUTHOR_SAMPLE = 3;
+const FUENTES = ['youtube', 'tiktok'];
 const DEFAULT_TOP = 5;
 
 function isNumber(v) {
@@ -95,7 +97,7 @@ function geminiExplainer({ apiKey = process.env.GEMINI_API_KEY, Gemini } = {}) {
     const { GoogleGenerativeAI } = Gemini ? { GoogleGenerativeAI: Gemini } : require('@google/generative-ai');
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: geminiModel(), generationConfig: { responseMimeType: 'application/json' } });
     const prompt = 'Eres analista de contenido para un negocio que vende un agente de WhatsApp que agenda citas a negocios pequeños en Colombia '
-      + '(estudios de pilates, uñas, barberías). Lee el texto de este video de TikTok que tuvo muchas más vistas de lo normal y responde SOLO JSON '
+      + '(estudios de pilates, uñas, barberías). Lee el texto de este video corto que tuvo muchas más vistas de lo normal y responde SOLO JSON '
       + 'con las llaves gancho (la frase que engancha), tema, formato y comoAdaptarlo (una idea de video para ese negocio, en una frase). '
       + `No pongas cifras. Texto: ${JSON.stringify(String(video.caption || '').slice(0, 600))}`;
     const result = await model.generateContent(prompt);
@@ -113,45 +115,54 @@ function defaultDeps() {
   return {
     db: require('./db'),
     tiktok: require('./connectors/tiktok'),
+    youtube: require('./connectors/youtubeVirales'),
     requireProduct: licenseService.requireProduct,
     explain: defaultExplainer()
   };
 }
 
-async function saveVirals(db, tenantId, term, virals) {
+async function saveVirals(db, tenantId, platform, term, virals) {
   for (const v of virals) {
     const m = v.metrics;
     await db.query(
       `INSERT INTO social.viral_video (tenant_id, platform, platform_media_id, author_handle, author_followers, caption, permalink,
          published_at, duration_s, views, likes, comments, shares, saves, score, base, search_terms, explicacion)
-       VALUES ($1, 'tiktok', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+       VALUES ($1, $18, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
        ON CONFLICT (tenant_id, platform, platform_media_id) DO UPDATE SET views = EXCLUDED.views, likes = EXCLUDED.likes,
          comments = EXCLUDED.comments, shares = EXCLUDED.shares, saves = EXCLUDED.saves, score = EXCLUDED.score,
          explicacion = EXCLUDED.explicacion, last_seen = now()`,
       [tenantId, v.platformMediaId, v.author && v.author.handle, v.author && v.author.followers, v.caption, v.permalink,
-        v.publishedAt, v.durationS, m.views, m.likes, m.comments, m.shares, m.saves, v.score, v.base, term, v.explicacion]
+        v.publishedAt, v.durationS, m.views, m.likes, m.comments, m.shares, m.saves, v.score, v.base, term, v.explicacion, platform]
     );
   }
 }
 
+const NOMBRES = { youtube: 'YouTube', tiktok: 'TikTok' };
+
 /**
  * Busca, puntúa, explica y guarda los virales de un tenant.
- * Con TikTok en modo simulado nunca escribe en la base (son datos inventados).
+ * `fuente`: 'youtube' (gratis, por defecto) o 'tiktok' (Apify). También se elige con VIRALES_FUENTE.
+ * Con la fuente en modo simulado nunca escribe en la base (son datos inventados).
  */
-async function findVirals({ tenantId, terms = [], hashtags = [], top = DEFAULT_TOP, perTerm } = {}, deps = {}) {
-  const { db, tiktok, requireProduct, explain } = { ...defaultDeps(), ...deps };
+async function findVirals({ tenantId, terms = [], hashtags = [], top = DEFAULT_TOP, perTerm, fuente } = {}, deps = {}) {
+  const all = { ...defaultDeps(), ...deps };
+  const { db, requireProduct, explain } = all;
+  const plataforma = String(fuente || process.env.VIRALES_FUENTE || 'youtube').trim().toLowerCase();
+  if (!FUENTES.includes(plataforma)) return { success: false, error: `Fuente de virales desconocida: ${plataforma}. Usa youtube o tiktok.` };
+  const conector = all[plataforma];
+  const nombre = NOMBRES[plataforma];
   if (!tenantId) return { success: false, error: 'Falta el tenant.' };
   const license = await requireProduct(tenantId, licenseService.PRODUCTS.SOCIAL);
   if (!license.success) return license;
 
-  const simulado = tiktok.mode() === 'simulado';
-  if (!simulado && !tiktok.enabled()) return { success: false, error: tiktok.disabledReason() };
+  const simulado = conector.mode() === 'simulado';
+  if (!simulado && !conector.enabled()) return { success: false, error: conector.disabledReason() };
 
   let videos;
   try {
-    videos = await tiktok.searchVideos({ terms, hashtags, perTerm });
+    videos = await conector.searchVideos({ terms, hashtags, perTerm });
   } catch (error) {
-    return { success: false, error: `No se pudo buscar en TikTok: ${error.message}` };
+    return { success: false, error: `No se pudo buscar en ${nombre}: ${error.message}` };
   }
 
   const scored = scoreVideos(videos);
@@ -165,9 +176,9 @@ async function findVirals({ tenantId, terms = [], hashtags = [], top = DEFAULT_T
   }
 
   const term = [...terms, ...hashtags.map((h) => `#${String(h).replace(/^#/, '')}`)].join(', ');
-  if (!simulado && winners.length > 0) await saveVirals(db, tenantId, term, winners);
+  if (!simulado && winners.length > 0) await saveVirals(db, tenantId, plataforma, term, winners);
 
-  return { success: true, data: { simulado, buscados: scored.length, ganadores: winners, busqueda: term } };
+  return { success: true, data: { simulado, plataforma, buscados: scored.length, ganadores: winners, busqueda: term } };
 }
 
 function fmt(n) {
@@ -177,7 +188,7 @@ function fmt(n) {
 /** Texto para Telegram. */
 function formatVirals(result) {
   const d = result.data;
-  const head = `🔥 Virales de TikTok${d.simulado ? ' (SIMULADO, datos de prueba)' : ''} — "${d.busqueda}": ${d.ganadores.length} de ${d.buscados} videos rinden 2× o más.`;
+  const head = `🔥 Virales de ${NOMBRES[d.plataforma] || 'TikTok'}${d.simulado ? ' (SIMULADO, datos de prueba)' : ''} — "${d.busqueda}": ${d.ganadores.length} de ${d.buscados} videos rinden 2× o más.`;
   if (d.ganadores.length === 0) return `${head}\nNinguno se salió de lo normal esta vez.`;
   const lines = d.ganadores.map((v, i) => {
     const e = v.explicacion || {};
