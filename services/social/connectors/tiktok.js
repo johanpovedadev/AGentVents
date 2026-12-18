@@ -16,7 +16,9 @@ const simulado = require('./tiktokSimulado');
  *   - simulado: devuelve videos inventados y siempre iguales, para probar todo el flujo sin gastar ni un peso.
  *               Nunca se guardan en la base.
  *   - apify:    lee TikTok con el actor clockworks~tiktok-scraper. Solo corre si además TIKTOK_APIFY_APROBADO=1
- *               (la aprobación de Johan) y hay APIFY_TOKEN. Cuesta unos USD 0,20 por cada 1.000 videos leídos.
+ *               (la aprobación de Johan) y hay APIFY_TOKEN. Precio oficial revisado el 18 dic 2026 (página Pricing
+ *               del actor): USD 3,70 por cada 1.000 resultados en el plan gratis (USD 3,00 en Starter) más
+ *               USD 0,001 por arranque. El plan gratis trae USD 5 de crédito al mes. Ver ADR-009.
  *
  * Técnico: misma interfaz que los otros conectores (fetchAccount) más searchVideos para buscar por palabras o
  * hashtags del nicho. Los datos que TikTok no entrega quedan en null, nunca en 0.
