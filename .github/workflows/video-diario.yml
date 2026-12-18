@@ -1,0 +1,108 @@
+name: Video del día (en la nube)
+
+# El video del día sin el PC prendido (ADR-015): busca virales, escribe el guion con la voz y los métodos de Lion,
+# arma el video (toma cada 3 s) y se lo manda a Johan por Telegram (chat de Jarvis). NUNCA publica nada solo.
+# El repo es público: el registro de cada corrida solo dice "listo" o el error. Las fotos y videos de Johan viven en
+# un repo PRIVADO aparte (ARCHIVO_REPO) y no se suben como artefacto.
+
+on:
+  # Botón "Run workflow" para probarlo a mano desde la pestaña Actions.
+  workflow_dispatch:
+  # 09:17 en Bogotá, todos los días: después de sus horas de descanso (hasta las 8) y del resumen de la mañana.
+  # Minuto :17 y no :00 porque GitHub retrasa más las corridas programadas en punto.
+  schedule:
+    - cron: '17 9 * * *'
+      timezone: 'America/Bogota'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video-diario
+  cancel-in-progress: false
+
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Sin los secretos mínimos no se arma nada: aviso amarillo en el resumen, sin cruz roja diaria.
+      - name: Revisar secretos
+        id: secretos
+        env:
+          HERMES_BOT_TOKEN: ${{ secrets.HERMES_BOT_TOKEN }}
+          HERMES_CHAT_ID: ${{ secrets.HERMES_CHAT_ID }}
+          LION_PLATFORM_BASE_URL: ${{ secrets.LION_PLATFORM_BASE_URL }}
+          LION_EMAIL: ${{ secrets.LION_EMAIL }}
+          LION_PASSWORD: ${{ secrets.LION_PASSWORD }}
+          ARCHIVO_REPO: ${{ secrets.ARCHIVO_REPO }}
+          ARCHIVO_TOKEN: ${{ secrets.ARCHIVO_TOKEN }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+        run: |
+          faltan=""
+          for v in HERMES_BOT_TOKEN HERMES_CHAT_ID LION_PLATFORM_BASE_URL LION_EMAIL LION_PASSWORD ARCHIVO_REPO ARCHIVO_TOKEN; do
+            [ -n "${!v}" ] || faltan="$faltan $v"
+          done
+          if [ -n "$faltan" ]; then
+            echo "::warning::Video del día en pausa: faltan los secretos$faltan (Settings > Secrets and variables > Actions)."
+            echo "### ⏸️ Video del día en pausa" >> "$GITHUB_STEP_SUMMARY"
+            echo "Faltan los secretos:$faltan" >> "$GITHUB_STEP_SUMMARY"
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+          [ -n "$GOOGLE_TTS_API_KEY" ] || echo "::warning::Sin GOOGLE_TTS_API_KEY el video sale sin voz."
+
+      - name: Descargar código
+        if: steps.secretos.outputs.listo == 'true'
+        uses: actions/checkout@v4
+
+      - name: Descargar tu archivo privado (fotos y videos)
+        if: steps.secretos.outputs.listo == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.ARCHIVO_REPO }}
+          token: ${{ secrets.ARCHIVO_TOKEN }}
+          path: data/archivo
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        if: steps.secretos.outputs.listo == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias, FFmpeg y letra parecida a Arial
+        if: steps.secretos.outputs.listo == 'true'
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation > /dev/null
+
+      - name: Armar el video y mandarlo a Telegram
+        if: steps.secretos.outputs.listo == 'true'
+        env:
+          SOCIAL_TENANT_ID: ${{ vars.SOCIAL_TENANT_ID || '1' }}
+          LION_PLATFORM_BASE_URL: ${{ secrets.LION_PLATFORM_BASE_URL }}
+          LION_EMAIL: ${{ secrets.LION_EMAIL }}
+          LION_PASSWORD: ${{ secrets.LION_PASSWORD }}
+          HERMES_BOT_TOKEN: ${{ secrets.HERMES_BOT_TOKEN }}
+          HERMES_CHAT_ID: ${{ secrets.HERMES_CHAT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          VIRALES_FUENTE: ${{ vars.VIRALES_FUENTE || 'youtube' }}
+          VIDEO_BUSQUEDAS: ${{ vars.VIDEO_BUSQUEDAS || 'agendar citas,clientes que no llegan' }}
+          VIDEO_HASHTAGS: ${{ vars.VIDEO_HASHTAGS || 'pilates,unas,barberia' }}
+          VIDEO_AVATAR: ${{ vars.VIDEO_AVATAR }}
+          VIDEO_SEGUNDOS_TOMA: ${{ vars.VIDEO_SEGUNDOS_TOMA || '3' }}
+          VIDEO_ARCHIVO_DIR: data/archivo/viajes
+          VIDEO_PERSONALIDAD: data/archivo/personalidad.md
+          VIDEO_SALIDA_DIR: ${{ runner.temp }}/videos
+        run: |
+          # La IA real (voz de Google y guion con Gemini) solo si hay llave; sin llave, voz en silencio y plantillas.
+          if [ -n "$GOOGLE_TTS_API_KEY" ] || [ -n "$GEMINI_API_KEY" ]; then export ALLOW_REAL_AI=1; fi
+          if [ -n "$GOOGLE_TTS_API_KEY" ]; then export VIDEO_VOZ=google; fi
+          node scripts/videoDelDia.js --nube

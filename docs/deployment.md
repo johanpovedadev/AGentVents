@@ -44,6 +44,19 @@ Todo el agente funciona hoy sin servidor propio: GitHub Actions lo corre por hor
 | `YOUTUBE_API_KEY` | YouTube |
 | `SOCIAL_TENANT_ID` | Tenant del informe semanal de redes |
 
+**Video del día en la nube** (`video-diario.yml`, ADR-015) usa además:
+
+| Secreto o variable | Para |
+|---|---|
+| `ARCHIVO_REPO` (secreto) | Repo **privado** con tus fotos y videos, por ejemplo `johanpovedadev/agentvents-archivo` |
+| `ARCHIVO_TOKEN` (secreto) | Token de GitHub de grano fino con solo **lectura de contenido** de ese repo |
+| `GOOGLE_TTS_API_KEY` (secreto) | Voz de Lion (Google Text-to-Speech). Sin ella, el video sale sin voz |
+| `GEMINI_API_KEY` (secreto, opcional) | Guion con IA; sin ella, plantillas |
+| `VIDEO_AVATAR` (variable, opcional) | Video tuyo para los lunes, dentro del archivo: `data/archivo/yo/lunes.mp4` |
+| `VIDEO_BUSQUEDAS`, `VIDEO_HASHTAGS`, `VIRALES_FUENTE`, `VIDEO_SEGUNDOS_TOMA`, `SOCIAL_TENANT_ID` (variables, opcionales) | Ajustes; si no están, valores por defecto |
+
+Corre todos los días a las 09:17 de Bogotá (o con "Run workflow") y solo cuando el archivo esté en `main`.
+
 Si faltan `DATABASE_URL` o los de Lion Platform, el recolector y la escucha **no fallan**: quedan en pausa con un aviso amarillo en el resumen de la corrida (antes fallaban todos los días).
 
 Secretos que ya no se usan y se pueden borrar: `HUBSPOT_ACCESS_TOKEN`, `SLACK_WEBHOOK_URL`.

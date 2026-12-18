@@ -108,6 +108,8 @@ Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
 
 **El video del día termina en tu bandeja de Jarvis** (`/publicar`): con ✅ sale como reel en Instagram y video en Facebook, y queda registrado para el analista. `--sin-bandeja` lo deja solo en `data/videos/`. Cambia de toma cada 3 segundos (`VIDEO_SEGUNDOS_TOMA`). Los guiones usan los números reales del estudio de pilates (96 mensajes en 15 chats en una semana), sin su nombre ni teléfonos.
 
+**Video del día en la nube (sin tu PC):** el flujo `video-diario.yml` de GitHub Actions lo arma todos los días a las 09:17 de Bogotá y te lo manda por Telegram. Tus fotos y videos van en un repo privado aparte (`ARCHIVO_REPO`), nunca en este repo público. Secretos y pasos en `docs/deployment.md` (ADR-015).
+
 **Analista semanal:**
 
 ```bash

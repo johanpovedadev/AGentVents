@@ -63,6 +63,7 @@ services/
     pruebaSocial.js      números reales del agente en el estudio de pilates (los únicos que puede decir un guion)
     bandeja.js           publicador: deja el video en /publicar con su texto
     jobs.js              estados del video en social.video_job (publicado, medido)
+    nube.js              video del día en GitHub Actions: manda el video a Telegram, registro sin datos privados
     analista.js          analista semanal: qué ganó, qué perdió y los 7 videos siguientes
     ffmpeg.js            arma el comando de FFmpeg (vertical 1080x1920)
     voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
