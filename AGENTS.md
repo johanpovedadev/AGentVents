@@ -54,12 +54,15 @@ services/
   video/                 armado del video diario (ADR-010)
     archive.js           lista y elige clips del archivo de viajes
     plan.js              tomas, tiempos y subtítulos
+    formato.js           avatar un día por semana, el león los demás
     ffmpeg.js            arma el comando de FFmpeg (vertical 1080x1920)
     voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
     whisper.js           subtítulos desde la voz grabada (opcional)
     producer.js          une todo; nunca publica
   cliArgs.js             lector de argumentos de los scripts
 migrations/              SQL del esquema social
+assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
+tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
 scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo
 ```
 

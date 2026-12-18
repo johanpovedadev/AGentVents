@@ -8,6 +8,10 @@ const { produceVideo, formatResult } = require('../services/video/producer');
  *   node scripts/armarVideo.js --tenant 1 --carpeta "D:/Viajes" --titular "¿Cuántas citas pierdes?" \
  *     --texto "Si contestas tarde el WhatsApp..." [--voz simulada|grabada|clonada] [--audio nota.m4a] \
  *     [--salida data/videos] [--tomas 5] [--evitar ruta1,ruta2] [--sin-base] [--telegram]
+ *     [--formato auto|personaje|avatar|viajes] [--avatar video_avatar.mp4] [--dia-avatar lunes] [--personaje leon]
+ *
+ * Formato (decisión de Johan, 18 dic 2026): "auto" saca el video con su avatar el día del avatar (lunes por
+ * defecto) y con el león los demás días. El avatar es un video suyo ya con su voz (grabado o de un servicio).
  *
  * Deja el .mp4 en la carpeta de salida y una fila en social.video_job en "esperando_aprobacion".
  * No publica nada. --sin-base arma el video sin escribir en la base (para probar en el PC).
@@ -24,7 +28,11 @@ async function main() {
     salidaDir: a.salida || process.env.VIDEO_SALIDA_DIR,
     tomas: Number(a.tomas || 5),
     evitar: list(a.evitar),
-    semilla: a.semilla
+    semilla: a.semilla,
+    formato: a.formato || 'auto',
+    avatar: a.avatar || process.env.VIDEO_AVATAR,
+    diaAvatar: a['dia-avatar'] || process.env.VIDEO_DIA_AVATAR,
+    personaje: a.personaje
   }, a['sin-base'] ? {} : { db: require('../services/social/db') });
   const text = formatResult(result);
   console.log(text);

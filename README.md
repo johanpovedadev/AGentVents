@@ -86,6 +86,8 @@ pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "¿Cuántas citas pierd
 pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --audio mi_voz.m4a
 ```
 
+**Formato:** con `--formato auto` (por defecto) el lunes sale el video con tu avatar (`--avatar mi_avatar.mp4`, ya con tu voz) y los demás días habla el león de Lion encima de tus tomas. También puedes forzar `--formato personaje`, `avatar` o `viajes` (sin personaje), y cambiar el día con `--dia-avatar jueves`. Si es lunes y no hay avatar, sale el león y te avisa.
+
 Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
 
 ## Automatizaciones (GitHub Actions)

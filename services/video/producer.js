@@ -7,6 +7,7 @@ const plan = require('./plan');
 const ffmpeg = require('./ffmpeg');
 const { prepareVoice } = require('./voice');
 const { transcribeToSrt } = require('./whisper');
+const formatos = require('./formato');
 
 /**
  * Productor de video (agente 3 del plan de contenido, dic 2026).
@@ -46,9 +47,9 @@ function nombreSalida(titular, date) {
 async function guardarEnCola(db, job) {
   if (!db) return null;
   const [row] = await db.query(
-    `INSERT INTO social.video_job (tenant_id, estado, titular, texto, voz, archivo, duracion_s, clips)
-     VALUES ($1, 'esperando_aprobacion', $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [job.tenantId, job.titular, job.texto, job.voz, job.archivo, job.duracionS, JSON.stringify(job.clips)]
+    `INSERT INTO social.video_job (tenant_id, estado, formato, titular, texto, voz, archivo, duracion_s, clips)
+     VALUES ($1, 'esperando_aprobacion', $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+    [job.tenantId, job.formato, job.titular, job.texto, job.voz, job.archivo, job.duracionS, JSON.stringify(job.clips)]
   );
   return row.id;
 }
@@ -57,7 +58,9 @@ async function guardarEnCola(db, job) {
  * Arma un video. Opciones:
  *   tenantId, carpeta (archivo de viajes), texto, titular, voz ('simulada'|'grabada'|'clonada'), audio (si grabada),
  *   salidaDir (dónde dejar el .mp4), tomas (cuántas escoger, por defecto 5), semilla (para repetir la escogencia),
- *   evitar (rutas usadas en videos recientes).
+ *   evitar (rutas usadas en videos recientes),
+ *   formato ('auto' por defecto: avatar el día del avatar y león los demás; o 'personaje', 'avatar', 'viajes'),
+ *   avatar (video del avatar de Johan, ya con su voz), diaAvatar ('lunes' por defecto), personaje ('leon').
  */
 async function produceVideo(opts = {}, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
@@ -67,24 +70,38 @@ async function produceVideo(opts = {}, deps = {}) {
   if (!license.success) return license;
 
   const date = d.now();
+  let elegido;
+  try {
+    elegido = formatos.resolverFormato({ formato: opts.formato, avatar: opts.avatar, date, diaAvatar: opts.diaAvatar });
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
   const semilla = opts.semilla || `${hoy(date)}-${titular || ''}`;
   const trabajo = d.fs.mkdtempSync(path.join(opts.tmpDir || os.tmpdir(), 'video-'));
   try {
-    const material = archive.listMedia(carpeta, { fs: d.fs });
+    const esAvatar = elegido.formato === 'avatar';
+    const material = esAvatar ? [{ path: opts.avatar, tipo: 'video' }] : archive.listMedia(carpeta, { fs: d.fs });
     if (material.length === 0) return { success: false, error: `La carpeta ${carpeta} no tiene videos ni fotos.` };
+    const poses = elegido.formato === 'personaje' ? formatos.posesDe(opts.personaje || 'leon', { fs: d.fs }) : null;
 
-    const vozLista = await prepareVoice({ voz, texto, audio, dir: trabajo }, d);
-    const escogidas = archive.pickClips(material, { count: tomas, seed: semilla, avoid: evitar });
+    // En el avatar la voz ya viene dentro del video del avatar.
+    const vozPedida = esAvatar ? { voz: 'grabada', texto, audio: opts.avatar, dir: trabajo } : { voz, texto, audio, dir: trabajo };
+    const vozLista = await prepareVoice(vozPedida, d);
+    const escogidas = esAvatar ? material : archive.pickClips(material, { count: tomas, seed: semilla, avoid: evitar });
     for (const clip of escogidas) {
       if (clip.tipo === 'video') clip.durationS = await d.probe(clip.path);
     }
     const tomasPlan = plan.buildPlan({ clips: escogidas, durationS: vozLista.durationS });
 
     let srtPath = vozLista.voz === 'grabada' ? await transcribeToSrt(vozLista.path, trabajo, { env: d.env, run: d.run, fs: d.fs }) : null;
-    if (!srtPath && String(texto || '').trim()) {
+    const cues = plan.cuesFromText(texto, vozLista.durationS);
+    if (!srtPath && cues.length) {
       srtPath = path.join(trabajo, 'subtitulos.srt');
-      d.fs.writeFileSync(srtPath, plan.toSrt(plan.cuesFromText(texto, vozLista.durationS)));
+      d.fs.writeFileSync(srtPath, plan.toSrt(cues));
     }
+    const personaje = poses
+      ? { ...poses, habla: cues.length ? cues.map((c) => ({ start: c.start, end: c.end })) : [{ start: 0, end: vozLista.durationS }] }
+      : null;
     let titularPath = null;
     if (String(titular || '').trim()) {
       titularPath = path.join(trabajo, 'titular.srt');
@@ -94,12 +111,12 @@ async function produceVideo(opts = {}, deps = {}) {
     const dirSalida = salidaDir || path.join(process.cwd(), 'data', 'videos');
     d.fs.mkdirSync(dirSalida, { recursive: true });
     const archivo = path.join(dirSalida, nombreSalida(titular, date));
-    const args = ffmpeg.buildArgs({ plan: tomasPlan, audioPath: vozLista.path, srtPath, titularSrtPath: titularPath, output: archivo, durationS: vozLista.durationS });
+    const args = ffmpeg.buildArgs({ plan: tomasPlan, audioPath: vozLista.path, srtPath, titularSrtPath: titularPath, output: archivo, durationS: vozLista.durationS, personaje });
     await d.run(args);
 
     const clips = tomasPlan.map((t) => ({ path: t.path, tipo: t.tipo, inicio: t.start, duracion: t.duration }));
-    const jobId = await guardarEnCola(d.db, { tenantId, titular, texto, voz: vozLista.voz, archivo, duracionS: vozLista.durationS, clips });
-    return { success: true, data: { archivo, duracionS: vozLista.durationS, voz: vozLista.voz, clips, jobId, subtitulos: Boolean(srtPath) } };
+    const jobId = await guardarEnCola(d.db, { tenantId, formato: elegido.formato, titular, texto, voz: vozLista.voz, archivo, duracionS: vozLista.durationS, clips });
+    return { success: true, data: { formato: elegido.formato, aviso: elegido.aviso, archivo, duracionS: vozLista.durationS, voz: vozLista.voz, clips, jobId, subtitulos: Boolean(srtPath) } };
   } catch (error) {
     return { success: false, error: error.message };
   } finally {
@@ -111,8 +128,10 @@ async function produceVideo(opts = {}, deps = {}) {
 function formatResult(result) {
   if (!result.success) return `🎬 No se pudo armar el video: ${result.error}`;
   const v = result.data;
+  const nombres = { personaje: 'con el león', avatar: 'con tu avatar', viajes: 'solo con tus viajes' };
   return [
-    `🎬 Video listo para revisar (${v.duracionS} s, voz ${v.voz}${v.subtitulos ? ', con subtítulos' : ''}).`,
+    `🎬 Video ${nombres[v.formato] || ''} listo para revisar (${v.duracionS} s, voz ${v.voz}${v.subtitulos ? ', con subtítulos' : ''}).`.replace('  ', ' '),
+    ...(v.aviso ? [`⚠️ ${v.aviso}`] : []),
     `Archivo: ${v.archivo}`,
     `Tomas: ${v.clips.map((c) => path.basename(c.path)).join(', ')}`,
     'Queda esperando tu ✅ antes de publicar.'

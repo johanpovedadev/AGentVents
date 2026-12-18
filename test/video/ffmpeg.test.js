@@ -58,3 +58,23 @@ test('probeDuration: número redondeado o null', async () => {
   assert.equal(await ffmpeg.probeDuration('a', { execFile: (_b, _a, cb) => cb(new Error('x'), '') }), null);
   assert.equal(await ffmpeg.probeDuration('a', { execFile: (_b, _a, cb) => cb(null, 'N/A') }), null);
 });
+
+test('buildArgs con personaje: dos imágenes en bucle, boca abierta solo mientras habla y subtítulos al medio', () => {
+  const { buildArgs, enableHabla } = require('../../services/video/ffmpeg');
+  const args = buildArgs({
+    plan: [{ path: 'a.mp4', tipo: 'video', start: 0, duration: 5, loop: false }],
+    audioPath: 'voz.m4a', srtPath: 'subs.srt', output: 'out.mp4',
+    personaje: { cerrada: 'c.png', abierta: 'o.png', habla: [{ start: 0, end: 2 }, { start: 2.5, end: 4 }] }
+  });
+  assert.deepEqual(args.slice(args.indexOf('c.png') - 3, args.indexOf('o.png') + 1), ['-loop', '1', '-i', 'c.png', '-loop', '1', '-i', 'o.png']);
+  const filtro = args[args.indexOf('-filter_complex') + 1];
+  assert.match(filtro, /\[2:v\]scale=620:620,format=rgba\[pc\]/);
+  assert.match(filtro, /\[3:v\]scale=620:620,format=rgba\[pa\]/);
+  assert.match(filtro, /\[cat\]\[pc\]overlay/);
+  assert.match(filtro, /enable='\(between\(t,0,2\)\+between\(t,2\.5,4\)\)\*lt\(mod\(t,0\.3\),0\.15\)'/);
+  assert.match(filtro, /\[p2\]subtitles='subs\.srt'.*Alignment=10/);
+  assert.equal(args[args.indexOf('-map') + 1], '[subs]');
+  assert.equal(args[args.lastIndexOf('-map') + 1], '1:a', 'el audio sigue siendo la voz');
+  assert.equal(enableHabla([]), '0');
+  assert.equal(enableHabla(undefined), '0');
+});

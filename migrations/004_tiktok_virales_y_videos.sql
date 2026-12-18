@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS social.video_job (
     tenant_id     BIGINT        NOT NULL,
     estado        VARCHAR(30)   NOT NULL DEFAULT 'idea'
                   CHECK (estado IN ('idea', 'armado', 'esperando_aprobacion', 'publicado', 'medido', 'error')),
+    -- personaje (el león), avatar (Johan, uno por semana) o viajes (solo tomas)
+    formato       VARCHAR(20)   CHECK (formato IN ('personaje', 'avatar', 'viajes')),
     titular       VARCHAR(200),
     texto         TEXT,
     voz           VARCHAR(20),

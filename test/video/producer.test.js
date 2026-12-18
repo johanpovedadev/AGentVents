@@ -8,7 +8,8 @@ const { produceVideo, formatResult, nombreSalida } = require('../../services/vid
 const { createFakeDb } = require('../social/fakeDb');
 
 const licensed = async () => ({ success: true });
-const NOW = () => new Date('2026-12-18T15:00:00Z');
+const NOW = () => new Date('2026-12-18T15:00:00Z'); // viernes: con 'auto' sale el león
+const LUNES = () => new Date('2026-12-21T15:00:00Z'); // día del avatar
 
 function archivo(files = ['a.mp4', 'b.mp4', 'c.jpg']) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'viajes-'));
@@ -105,4 +106,56 @@ test('de punta a punta con FFmpeg real: sale un MP4 vertical con audio', { skip:
   assert.ok(info.streams.some((s) => s.codec_type === 'audio'));
   fs.rmSync(carpeta, { recursive: true, force: true });
   fs.rmSync(salidaDir, { recursive: true, force: true });
+});
+
+test('produceVideo auto un viernes: sale con el león y lo guarda como formato personaje', async () => {
+  const carpeta = archivo();
+  const salidaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salida-'));
+  const db = createFakeDb();
+  const corridas = [];
+  const r = await produceVideo(
+    { tenantId: 1, carpeta, texto: 'Hola, soy el león de Lion.', titular: 'León', salidaDir },
+    { requireProduct: licensed, run: async (args) => corridas.push(args), probe: async () => 20, db, now: NOW, env: {} }
+  );
+  assert.equal(r.success, true, r.error);
+  assert.equal(r.data.formato, 'personaje');
+  const video = corridas[corridas.length - 1];
+  assert.ok(video.some((a) => /leon[\\/]cerrada\.png$/.test(a)), 'usa el león');
+  assert.match(video[video.indexOf('-filter_complex') + 1], /enable='\(between/);
+  const insert = db.calls.find((c) => /INSERT INTO social\.video_job/.test(c.sql));
+  assert.equal(insert.params[1], 'personaje');
+  assert.match(formatResult(r), /con el león/);
+});
+
+test('produceVideo auto el lunes con avatar: una sola toma, la voz sale del video del avatar', async () => {
+  const carpeta = archivo(['yo_avatar.mp4']);
+  const avatar = path.join(carpeta, 'yo_avatar.mp4');
+  const salidaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salida-'));
+  const corridas = [];
+  const r = await produceVideo(
+    { tenantId: 1, avatar, texto: 'Esta semana te cuento cómo no perder citas.', titular: 'Lunes', salidaDir },
+    { requireProduct: licensed, run: async (args) => corridas.push(args), probe: async () => 12, now: LUNES, env: {} }
+  );
+  assert.equal(r.success, true, r.error);
+  assert.equal(r.data.formato, 'avatar');
+  assert.equal(r.data.voz, 'grabada');
+  assert.deepEqual(r.data.clips.map((c) => c.path), [avatar]);
+  const video = corridas[corridas.length - 1];
+  assert.equal(video.filter((a) => a === avatar).length, 2, 'el avatar es la toma y también el audio');
+  assert.ok(!video.some((a) => /cerrada\.png$/.test(a)), 'sin león');
+  assert.match(formatResult(r), /con tu avatar/);
+});
+
+test('produceVideo: el lunes sin avatar sale el león con aviso; formato inválido o avatar forzado sin archivo dan error', async () => {
+  const carpeta = archivo();
+  const salidaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salida-'));
+  const deps = { requireProduct: licensed, run: async () => {}, probe: async () => 20, now: LUNES, env: {} };
+  const r = await produceVideo({ tenantId: 1, carpeta, texto: 'Hola', salidaDir }, deps);
+  assert.equal(r.data.formato, 'personaje');
+  assert.match(formatResult(r), /⚠️ Hoy tocaba el video con tu avatar/);
+  assert.match((await produceVideo({ tenantId: 1, carpeta, formato: 'avatar' }, deps)).error, /--avatar/);
+  assert.match((await produceVideo({ tenantId: 1, carpeta, formato: 'dibujo' }, deps)).error, /Formato no válido/);
+  const viajes = await produceVideo({ tenantId: 1, carpeta, texto: 'Hola', salidaDir, formato: 'viajes' }, deps);
+  assert.equal(viajes.data.formato, 'viajes');
+  assert.match(formatResult(viajes), /solo con tus viajes/);
 });

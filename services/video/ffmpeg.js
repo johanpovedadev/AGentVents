@@ -16,6 +16,10 @@ const H = 1920;
 const FPS = 30;
 
 const ESTILO_SUBS = 'FontName=Arial,FontSize=16,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV=70';
+// Con personaje los subtítulos van en la mitad de la pantalla (Alignment=10 en el estilo SSA viejo que usa libass
+// para SRT) para que no tapen al león, que va abajo.
+const ESTILO_SUBS_PERSONAJE = 'FontName=Arial,FontSize=16,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=10,MarginV=0';
+const PERSONAJE_TAM = 620;
 const ESTILO_TITULAR = 'FontName=Arial,FontSize=20,Bold=1,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=4,Shadow=0,Alignment=6,MarginV=30';
 
 /** Ruta segura dentro de un filtro de FFmpeg (en Windows "C:\x" rompe el filtro si no se escapa). */
@@ -38,8 +42,35 @@ function tomaFilter(toma, i) {
   return `${base},fps=${FPS},trim=duration=${toma.duration},setpts=PTS-STARTPTS,format=yuv420p[v${i}]`;
 }
 
-/** Argumentos de FFmpeg para el video completo. */
-function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS }) {
+/** Tramos en que el personaje "habla": abre y cierra la boca cada 0,15 s dentro de cada tramo. */
+function enableHabla(habla) {
+  const tramos = (habla || []).map((h) => `between(t,${h.start},${h.end})`);
+  if (tramos.length === 0) return '0';
+  return `(${tramos.join('+')})*lt(mod(t,0.3),0.15)`;
+}
+
+/**
+ * Filtros del personaje: la pose cerrada siempre, rebotando suave; la abierta encima solo mientras habla.
+ * Devuelve las entradas extra y los filtros, que se encadenan después de las tomas.
+ */
+function personajeFilters(personaje, firstIndex, from) {
+  const t = PERSONAJE_TAM;
+  const y = `H-h-40-12*abs(sin(t*2.2))`;
+  const x = '(W-w)/2';
+  return {
+    inputs: ['-loop', '1', '-i', personaje.cerrada, '-loop', '1', '-i', personaje.abierta],
+    filters: [
+      `[${firstIndex}:v]scale=${t}:${t},format=rgba[pc]`,
+      `[${firstIndex + 1}:v]scale=${t}:${t},format=rgba[pa]`,
+      `[${from}][pc]overlay=x='${x}':y='${y}':shortest=1[p1]`,
+      `[p1][pa]overlay=x='${x}':y='${y}':shortest=1:enable='${enableHabla(personaje.habla)}'[p2]`
+    ],
+    last: 'p2'
+  };
+}
+
+/** Argumentos de FFmpeg para el video completo. personaje = { cerrada, abierta, habla: [{start,end}] } opcional. */
+function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS, personaje }) {
   if (!plan || plan.length === 0) throw new Error('El plan no tiene tomas.');
   const args = ['-y', '-hide_banner', '-loglevel', 'error'];
   plan.forEach((t) => args.push(...inputArgs(t)));
@@ -49,8 +80,14 @@ function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS
   const filters = plan.map(tomaFilter);
   filters.push(`${plan.map((_, i) => `[v${i}]`).join('')}concat=n=${plan.length}:v=1:a=0[cat]`);
   let last = 'cat';
+  if (personaje) {
+    const p = personajeFilters(personaje, audioIndex + 1, last);
+    args.push(...p.inputs);
+    filters.push(...p.filters);
+    last = p.last;
+  }
   if (srtPath) {
-    filters.push(`[${last}]subtitles='${escapeFilterPath(srtPath)}':force_style='${ESTILO_SUBS}'[subs]`);
+    filters.push(`[${last}]subtitles='${escapeFilterPath(srtPath)}':force_style='${personaje ? ESTILO_SUBS_PERSONAJE : ESTILO_SUBS}'[subs]`);
     last = 'subs';
   }
   if (titularSrtPath) {
@@ -87,4 +124,4 @@ function probeDuration(file, { bin = process.env.FFPROBE_PATH || 'ffprobe', exec
   });
 }
 
-module.exports = { buildArgs, run, probeDuration, escapeFilterPath, W, H, FPS };
+module.exports = { buildArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM };
