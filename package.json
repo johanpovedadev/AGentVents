@@ -13,7 +13,8 @@
     "add-account": "node scripts/addAccount.js",
     "virales": "node scripts/buscarVirales.js",
     "video": "node scripts/armarVideo.js",
-    "video-del-dia": "node scripts/videoDelDia.js"
+    "video-del-dia": "node scripts/videoDelDia.js",
+    "analista": "node scripts/analistaSemanal.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

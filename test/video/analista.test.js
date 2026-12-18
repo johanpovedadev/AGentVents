@@ -1,0 +1,100 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const a = require('../../services/video/analista');
+const { createFakeDb } = require('../social/fakeDb');
+
+const licensed = async () => ({ success: true });
+const now = () => new Date('2026-12-25T12:00:00Z');
+
+const filas = [
+  { id: 1, titular: '¿Cuántas citas pierdes?', tema: 'contestar WhatsApp', formato: 'personaje', publicado_at: '2026-12-19T15:00:00Z', views: '1200', likes: '80', saves: '10', shares: '4', chats_guia: '3' },
+  { id: 2, titular: 'El cliente que no llega', tema: 'clientes que faltan', formato: 'personaje', publicado_at: '2026-12-20T15:00:00Z', views: '3000', likes: '90', saves: null, shares: null, chats_guia: '0' },
+  { id: 3, titular: 'Lunes con avatar', tema: null, formato: 'avatar', publicado_at: '2026-12-22T15:00:00Z', views: null, likes: null, saves: null, shares: null, chats_guia: '0' }
+];
+
+function db() {
+  return createFakeDb([
+    [/FROM social\.video_job j/, filas],
+    [/FROM social\.viral_video/, [{ tema: 'agenda y citas', videos: '4' }, { tema: 'contestar WhatsApp', videos: '2' }]]
+  ]);
+}
+
+test('analisisSemanal: exige tenant y licencia', async () => {
+  assert.match((await a.analisisSemanal({})).error, /Falta el tenant/);
+  const r = await a.analisisSemanal({ tenantId: 2 }, { requireProduct: async () => ({ success: false, error: 'sin SOCIAL' }) });
+  assert.equal(r.error, 'sin SOCIAL');
+});
+
+test('analisisSemanal: gana el que trajo chats, no el de más vistas; datos faltantes quedan null', async () => {
+  const base = db();
+  let medidosCon;
+  const prospectos = [
+    { createdAt: '2026-12-19T20:00:00Z' },
+    { createdAt: '2026-12-21T16:00:00Z' },
+    { createdAt: 'nada' },
+    { createdAt: '2026-12-10T10:00:00Z' }
+  ];
+  const r = await a.analisisSemanal({ tenantId: 1 }, {
+    db: base, requireProduct: licensed, now,
+    listProspects: async () => ({ success: true, data: prospectos }),
+    marcarMedidos: async (t, o) => { medidosCon = [t, o.db === base]; return [{ id: 9 }]; }
+  });
+  assert.equal(r.success, true);
+  const v = r.data;
+  assert.equal(v.ganador.id, 1, '3 GUÍA + 1 prospecto le gana a 3.000 vistas sin chats');
+  assert.equal(v.ganador.prospectos, 1);
+  assert.equal(v.perdedor.id, 3);
+  assert.equal(v.perdedor.views, null, 'sin vistas medidas: null, nunca 0');
+  assert.equal(v.perdedor.vsMediana, null);
+  assert.equal(v.medianaVistas, 2100);
+  assert.equal(v.videos.find((x) => x.id === 2).vsMediana, 1.43);
+  assert.equal(v.videos.find((x) => x.id === 2).prospectos, 1);
+  assert.deepEqual(v.temasVirales, ['agenda y citas', 'contestar WhatsApp']);
+  assert.equal(v.semana.length, 7);
+  assert.deepEqual(v.semana.slice(0, 3).map((s) => s.tema), ['contestar WhatsApp', 'clientes que faltan', 'agenda y citas']);
+  assert.equal(v.semana[0].formato, 'avatar');
+  assert.equal(v.semana[1].formato, 'león');
+  assert.equal(v.medidos, 1);
+  assert.deepEqual(medidosCon, [1, true]);
+  const [sql, params] = [base.calls[0].sql, base.calls[0].params];
+  assert.match(sql, /ILIKE '%gu_a%'/);
+  assert.match(sql, /interval '48 hours'/);
+  assert.deepEqual(params, [1, '2026-12-18T12:00:00.000Z']);
+  assert.equal(base.calls[1].params[1], '2026-12-11T12:00:00.000Z');
+
+  const msg = a.formatAnalisis(r);
+  assert.match(msg, /3 videos del día publicados/);
+  assert.match(msg, /🏆 Ganó: "¿Cuántas citas pierdes\?" \(1\.200 vistas, 3 GUÍA por DM, 1 prospectos nuevos\)/);
+  assert.match(msg, /📉 Perdió: "Lunes con avatar" \(vistas: sin datos aún, 0 GUÍA por DM, 0 prospectos nuevos\)/);
+  assert.match(msg, /🔥 Temas que más pegan en TikTok: agenda y citas, contestar WhatsApp\./);
+  assert.match(msg, /• Lunes \(avatar\) Alcance: un error común en WhatsApp: "/);
+  assert.match(msg, /⚠️ Algunos videos todavía no tienen vistas/);
+});
+
+test('analisisSemanal: sin videos, sin CRM y con CRM caído sigue y lo avisa', async () => {
+  const vacio = createFakeDb();
+  const r = await a.analisisSemanal({ tenantId: 1 }, { db: vacio, requireProduct: licensed, now, listProspects: async () => ({ success: false, error: 'Lion apagado' }), marcarMedidos: async () => [] });
+  assert.equal(r.data.ganador, null);
+  assert.equal(r.data.perdedor, null);
+  assert.equal(r.data.medianaVistas, null);
+  assert.deepEqual(r.data.avisos, ['No pude leer el CRM: Lion apagado.']);
+  const msg = a.formatAnalisis(r);
+  assert.match(msg, /Todavía no hay videos publicados/);
+  assert.doesNotMatch(msg, /TikTok/);
+  const r2 = await a.analisisSemanal({ tenantId: 1 }, { db: createFakeDb([[/FROM social\.video_job j/, [filas[0]]]]), requireProduct: licensed, now, listProspects: async () => null, marcarMedidos: async () => [] });
+  assert.match(r2.data.avisos[0], /sin respuesta/);
+  assert.equal(r2.data.perdedor, null, 'con un solo video no hay perdedor');
+  const r3 = await a.analisisSemanal({ tenantId: 1 }, { db: createFakeDb([[/FROM social\.video_job j/, [filas[0]]]]), requireProduct: licensed, now, marcarMedidos: async () => [] });
+  assert.equal(r3.data.ganador.prospectos, null, 'sin CRM: null');
+  assert.doesNotMatch(a.formatAnalisis(r3), /prospectos/);
+  assert.equal(a.formatAnalisis({ success: false, error: 'x' }), '📊 Analista semanal: x');
+});
+
+test('proponerSemana y ordenar: temas desconocidos se ignoran; empates por vistas', () => {
+  const s = a.proponerSemana(['inventado'], []);
+  assert.equal(s.length, 7);
+  assert.ok(s.every((d) => d.titular));
+  const o = a.ordenar([{ id: 1, views: null }, { id: 2, views: 5, chatsGuia: null }, { id: 3, views: 9 }]);
+  assert.deepEqual(o.map((x) => x.id), [3, 2, 1]);
+  assert.equal(a.prospectosTras(null, '2026-12-19T00:00:00Z'), null);
+});

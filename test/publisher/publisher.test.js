@@ -101,3 +101,30 @@ test('LinkedIn: sin conectar no intenta; con imagen la sube y publica', async ()
   assert.equal(r.data.id, 'urn:li:share:9');
   assert.deepEqual(calls.map((c) => c[1]), ['POST', 'PUT', 'POST']);
 });
+
+test('video del día: al publicarlo con ✅ registra los ids de Instagram y Facebook en social.video_job', async () => {
+  const d = bandeja();
+  fs.writeFileSync(path.join(d.pending, 'dia.mp4'), 'v');
+  fs.writeFileSync(path.join(d.pending, 'dia.txt'), 'Texto');
+  fs.writeFileSync(path.join(d.pending, 'dia.job'), '77');
+  assert.equal(queue.list(d)[0].jobId, 77);
+  let registrado;
+  const deps = {
+    env: { PUBLIC_MEDIA_BASE_URL: 'https://lion.example/m' },
+    metaPublisher: {
+      publishInstagramReel: async () => ({ success: true, data: { id: 'ig1' } }),
+      publishFacebookMedia: async () => ({ success: true, data: { id: 9 } })
+    },
+    registrarPublicacion: async (x) => { registrado = x; }
+  };
+  const r = await publishQueued('dia.mp4', null, { d, deps });
+  assert.equal(r.success, true);
+  assert.deepEqual(registrado, { jobId: 77, igMediaId: 'ig1', fbPostId: '9' });
+  assert.ok(fs.readdirSync(d.done).some((f) => f.endsWith('dia.job')), 'el .job se mueve con el video');
+
+  fs.writeFileSync(path.join(d.pending, 'otro.mp4'), 'v');
+  fs.writeFileSync(path.join(d.pending, 'otro.job'), '78');
+  const r2 = await publishQueued('otro.mp4', ['facebook'], { d, deps: { ...deps, metaPublisher: { publishFacebookMedia: async () => ({ success: true }) }, registrarPublicacion: async () => { throw new Error('sin base'); } } });
+  assert.equal(r2.success, true);
+  assert.match(r2.aviso, /no se pudo registrar para el analista: sin base/);
+});

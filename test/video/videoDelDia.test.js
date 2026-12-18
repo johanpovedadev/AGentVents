@@ -12,12 +12,14 @@ test('videoDelDia: sin tenant da error', async () => {
 
 test('videoDelDia: toma el mejor viral, escribe el guion y arma el video con formato auto', async () => {
   let pedido;
+  let aBandeja;
   const r = await videoDelDia(
     { tenantId: 1, terms: ['agendar citas'], hashtags: ['pilates'], carpeta: 'D:/Viajes', avatar: 'yo.mp4' },
     {
       findVirals: async (q) => { pedido = q; return { success: true, data: { simulado: true, ganadores: [ganador, { score: 2 }] } }; },
       escribirGuion: guionSimulado,
-      produceVideo: okVideo(),
+      produceVideo: okVideo({ jobId: 55 }),
+      enviarABandeja: (x) => { aBandeja = x; return 'x.mp4'; },
       videoDeps: { db: 'base' }
     }
   );
@@ -29,16 +31,34 @@ test('videoDelDia: toma el mejor viral, escribe el guion y arma el video con for
   assert.equal(r.data.video.opts.formato, 'auto');
   assert.equal(r.data.video.opts.avatar, 'yo.mp4');
   assert.deepEqual(r.data.video.deps, { db: 'base' });
+  assert.equal(r.data.video.opts.tema, 'clientes que faltan');
+  assert.equal(r.data.video.opts.viralPermalink, ganador.permalink);
+  assert.deepEqual(aBandeja, { archivo: 'data/videos/x.mp4', titular: r.data.guion.titular, texto: r.data.guion.texto, hashtags: ['pilates'], jobId: 55 });
+  assert.equal(r.data.enBandeja, 'x.mp4');
   const msg = formatVideoDelDia(r);
   assert.match(msg, /con el león/);
   assert.match(msg, /@estudio_bri \(6\.5× su normal\): https/);
   assert.match(msg, /SIMULADOS/);
   assert.match(msg, /Va sin voz/);
+  assert.match(msg, /Está en \/publicar como x\.mp4/);
+});
+
+test('videoDelDia: si la bandeja falla, el video queda y lo avisa', async () => {
+  const r = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { simulado: false, ganadores: [] } }),
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo(),
+    enviarABandeja: () => { throw new Error('disco lleno'); }
+  });
+  assert.equal(r.success, true);
+  assert.equal(r.data.enBandeja, null);
+  const msg = formatVideoDelDia(r);
+  assert.match(msg, /No pude dejarlo en la bandeja de Jarvis: disco lleno/);
   assert.match(msg, /esperando tu ✅/);
 });
 
 test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo avisa', async () => {
-  const sinGanadores = await videoDelDia({ tenantId: 1 }, {
+  const sinGanadores = await videoDelDia({ tenantId: 1, bandeja: false }, {
     findVirals: async () => ({ success: true, data: { simulado: false, ganadores: [] } }),
     escribirGuion: guionSimulado,
     produceVideo: okVideo({ voz: 'grabada', formato: 'avatar', aviso: 'algo del video' })
@@ -52,7 +72,7 @@ test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo av
   assert.doesNotMatch(msg, /Va sin voz/);
   assert.doesNotMatch(msg, /Idea tomada/);
 
-  const apagado = await videoDelDia({ tenantId: 1 }, {
+  const apagado = await videoDelDia({ tenantId: 1, bandeja: false }, {
     findVirals: async () => ({ success: false, error: 'TikTok está apagado' }),
     escribirGuion: async () => ({ titular: 'T', texto: 'X', aviso: 'plantilla' }),
     produceVideo: okVideo({ formato: 'otro' })

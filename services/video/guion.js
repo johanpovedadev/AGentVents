@@ -1,5 +1,6 @@
 const { geminiModel } = require('../aiModel');
 const { cargarPersonalidad } = require('./personalidad');
+const pruebaSocial = require('./pruebaSocial');
 
 /**
  * Guionista del video del día: convierte un video viral (y su explicación) en el titular y el texto que dice el
@@ -10,8 +11,8 @@ const { cargarPersonalidad } = require('./personalidad');
  * el cierre "escribe GUÍA". No copia el video de otro: toma la idea, no las palabras.
  *
  * Técnico: `guionSimulado` son plantillas por tema (pruebas y modo sin IA). `geminiGuionista` pide JSON a Gemini
- * solo con ALLOW_REAL_AI=1. Regla del ecosistema: la IA no inventa cifras, así que un guion con números se rechaza
- * y se usa la plantilla, con aviso.
+ * solo con ALLOW_REAL_AI=1. Regla del ecosistema: la IA no inventa cifras. Los únicos números permitidos son los de
+ * la prueba social real (pruebaSocial.js); un guion con cualquier otro número se rechaza y se usa la plantilla.
  */
 
 const CTA = 'Escribe GUÍA y te muestro cómo funciona.';
@@ -21,11 +22,11 @@ const MAX_PALABRAS = 50;
 const PLANTILLAS = {
   'agenda y citas': {
     titular: '¿Tu agenda depende de que contestes a tiempo?',
-    texto: 'Mientras atiendes, te escriben para pedir cita y nadie contesta. Eso lo viví con negocios que acompaño. Por eso armé un agente que responde, muestra los horarios libres y deja la cita lista.'
+    texto: `Mientras atiendes, te escriben para pedir cita y nadie contesta. ${pruebaSocial.frasePruebaSocial()} Muestra los horarios libres y deja la cita lista.`
   },
   'contestar WhatsApp': {
     titular: '¿Cuántas citas pierdes por contestar tarde?',
-    texto: 'Si contestas el WhatsApp a las nueve de la noche, ese cliente ya agendó con otro. Yo mismo te instalo un agente que responde al instante, de día y de noche.'
+    texto: `Si contestas el WhatsApp a las nueve de la noche, ese cliente ya agendó con otro. ${pruebaSocial.frasePruebaSocial()} Responde al instante, de día y de noche.`
   },
   'clientes que faltan': {
     titular: 'El cliente que no llega también cuesta',
@@ -50,11 +51,12 @@ function palabras(texto) {
 }
 
 /** El guion final siempre cierra con la llamada a la acción y sin cifras. */
-function validarGuion(g) {
+function validarGuion(g, { permitidos = pruebaSocial.numerosPermitidos() } = {}) {
   const titular = String(g && g.titular || '').trim();
   const texto = String(g && g.texto || '').trim();
   if (!titular || !texto) throw new Error('el guion vino sin titular o sin texto');
-  if (/\d/.test(titular + texto)) throw new Error('el guion trae cifras y la IA no puede inventarlas');
+  const inventados = (`${titular} ${texto}`.match(/\d+(?:[.,]\d+)*/g) || []).filter((n) => !permitidos.has(n));
+  if (inventados.length) throw new Error(`el guion trae cifras que no son del caso real (${inventados.join(', ')}) y la IA no puede inventarlas`);
   if (palabras(texto) > MAX_PALABRAS) throw new Error(`el texto pasa de ${MAX_PALABRAS} palabras`);
   return { titular, texto: texto.includes('GUÍA') ? texto : `${texto} ${CTA}` };
 }
@@ -74,7 +76,8 @@ function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personal
       + 'Escribe el guion de un video vertical corto para vender el agente de WhatsApp que contesta y agenda citas '
       + 'a negocios pequeños de Colombia (pilates, uñas, barberías). Lo dices tú, en primera persona y con tu forma de ser. '
       + 'Toma la idea de este video que pegó, sin copiar sus palabras. Responde SOLO JSON con titular (máximo 8 palabras, pregunta o frase '
-      + `que enganche) y texto (máximo 40 palabras, español de Colombia). No pongas cifras ni prometas resultados. `
+      + `que enganche) y texto (máximo 40 palabras, español de Colombia). No pongas otras cifras ni prometas resultados. `
+      + `${pruebaSocial.datoParaPrompt()} `
       + `Idea: ${JSON.stringify({ gancho: e.gancho, tema: e.tema, formato: e.formato, comoAdaptarlo: e.comoAdaptarlo })}`;
     const result = await model.generateContent(prompt);
     return { ...validarGuion(JSON.parse(result.response.text())), fuente: 'gemini', tema: e.tema || null };
