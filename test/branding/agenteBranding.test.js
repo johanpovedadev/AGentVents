@@ -9,6 +9,8 @@ test('promptDeMarca: le dice a la IA quién es, cómo habla y qué nunca hace', 
   assert.match(p, /^Eres Rugi, el león de Lion\./);
   assert.match(p, /Que ningún cliente se quede esperando/);
   assert.match(p, /Nunca: prometer resultados; meter afán falso/);
+  assert.match(p, /cambia de toma cada 3 segundos/);
+  assert.match(b.promptDeMarca({ ...FICHA_BASE, visual: { carpeta: 'leon' } }), /cada 3 segundos/);
 });
 
 test('revisarGuion: todas las plantillas cumplen la ficha', async () => {
@@ -43,6 +45,8 @@ test('aplicarMarca: pone personaje, carpeta del dibujo, firma y texto para publi
   const m = b.aplicarMarca(g, FICHA_BASE);
   assert.equal(m.personaje, 'Rugi');
   assert.equal(m.personajeCarpeta, 'leon');
+  assert.equal(m.segundosPorToma, 3);
+  assert.equal(b.aplicarMarca(g, { ...FICHA_BASE, visual: { carpeta: 'leon' } }).segundosPorToma, 3);
   assert.equal(m.firma, FICHA_BASE.firma);
   assert.equal(m.texto, g.texto);
   assert.equal(m.revision.ok, true);
@@ -67,6 +71,8 @@ test('formatFicha: la ficha se lee completa en texto (y sin las partes opcionale
   const t = b.formatFicha(FICHA_BASE);
   assert.match(t, /^🦁 Rugi, el león de Lion/);
   assert.match(t, /Nunca:\n {2}• prometer resultados: /);
+  assert.match(t, /Ritmo: cambia de toma cada 3 segundos/);
+  assert.match(b.formatFicha({ ...FICHA_BASE, visual: { carpeta: 'leon', descripcion: 'x' } }), /cada 3 segundos/);
   assert.match(t, /Series:\n {2}• El cliente que se fue/);
   assert.match(t, /Nombres para escoger: Rugi, Pacho, El León de Lion/);
   const minima = b.formatFicha({ ...FICHA_BASE, conexion: undefined, series: undefined, nombreOpciones: undefined });

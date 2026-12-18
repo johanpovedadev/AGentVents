@@ -66,7 +66,7 @@ manipulación, dañan la confianza y el agente de branding los rechaza.
 - **Nunca:** prometer resultados, afán falso, miedo o culpa, burlarse del cliente, hablar mal de otros, hablar
   técnico, copiar personajes ajenos.
 - **Cómo se ve:** cara redonda color miel, melena en ondas naranja y café (colores de Lion), ojos grandes, de frente
-  y rebotando suave sobre las tomas de viaje. Rasgo propio por agregar al dibujo: un casco de moto abierto. Nunca
+  y rebotando suave sobre las tomas de viaje. El video cambia de toma cada 3 segundos (Johan, 18 dic 2026) para que la gente no se aburra. Rasgo propio por agregar al dibujo: un casco de moto abierto. Nunca
   cambia de colores ni de forma.
 - **Cómo conecta con los dueños de negocio:** habla de lo que viven cada día, aparece en negocios reales, sale a la
   misma hora y forma, responde comentarios con la misma voz, y el lunes sale Johan para que se sepa que hay alguien

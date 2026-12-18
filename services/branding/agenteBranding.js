@@ -21,7 +21,8 @@ function promptDeMarca(ficha) {
     `Tu forma de ser: ${ficha.rasgos.join('; ')}.`,
     `Cómo hablas: ${ficha.voz.join('; ')}.`,
     `Frases tuyas que puedes usar de vez en cuando: ${ficha.frases.join(' | ')}.`,
-    `Nunca: ${nunca}.`
+    `Nunca: ${nunca}.`,
+    `El video cambia de toma cada ${ficha.visual.segundosPorToma || 3} segundos: escribe frases cortas que acompañen ese ritmo.`
   ].join(' ');
 }
 
@@ -57,6 +58,7 @@ function aplicarMarca(guion, ficha) {
     ...guion,
     personaje: ficha.nombre,
     personajeCarpeta: ficha.visual.carpeta,
+    segundosPorToma: ficha.visual.segundosPorToma || 3,
     firma: ficha.firma,
     descripcion: descripcionPublicacion(guion, ficha),
     revision
@@ -91,6 +93,7 @@ function formatFicha(ficha) {
     'Nunca:', lista(ficha.nunca.map((n) => `${n.regla}: ${n.porQue}`)),
     '',
     `Cómo se ve: ${ficha.visual.descripcion}`,
+    `Ritmo: cambia de toma cada ${ficha.visual.segundosPorToma || 3} segundos.`,
     ...(ficha.conexion ? ['Cómo conecta con los dueños de negocio:', lista(ficha.conexion)] : []),
     ...(ficha.series ? ['Series:', lista(ficha.series.map((s) => `${s.nombre}: ${s.idea}`))] : []),
     ...(ficha.nombreOpciones ? ['', `Nombres para escoger: ${ficha.nombreOpciones.join(', ')}`] : [])

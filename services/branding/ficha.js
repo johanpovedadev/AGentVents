@@ -72,7 +72,9 @@ const FICHA_BASE = Object.freeze({
       'Siempre de frente, rebotando suave, con la boca que se abre cuando habla; aparece en la mitad de abajo sobre las tomas de viaje.',
       'Rasgo propio por agregar al dibujo: un casco de moto abierto en la melena, porque Johan anda en moto.',
       'Nunca cambia de colores ni de forma de un video a otro: así la gente lo reconoce sin leer el nombre.'
-    ].join(' ')
+    ].join(' '),
+    // Johan, 18 dic 2026: "que cualquier video cambie de toma cada 3 segundos para que la gente no se aburra".
+    segundosPorToma: 3
   },
 
   conexion: [
