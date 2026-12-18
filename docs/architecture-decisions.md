@@ -83,3 +83,17 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 **El león es Johan (18 dic 2026):** "que sea un clon de león con mi forma de ser". `personalidad.js` guarda cómo es y cómo habla (lo que él dijo de sí mismo) y se puede reemplazar con `data/archivo/personalidad.md` sin tocar código. Las plantillas están escritas en su voz y Gemini recibe la personalidad al inicio del prompt. Su material va en `data/archivo/` (git lo ignora).
 
 **Consecuencia:** el PC necesita FFmpeg. No hay servidor nuevo ni puerto nuevo.
+
+## ADR-011: Agente de branding con la ficha del personaje del león
+
+**Contexto:** Johan, 18 dic 2026: "necesitamos un agente de branding, psicología, PNL y marketing para que diseñe un personaje que enamore, que enganche". Los personajes de marca que funcionan (Juan Valdez, Phillie Phanatic, Duo de Duolingo) tienen algo en común: se ven y hablan igual durante años. Si cada guion de la IA inventa su propio tono, el león nunca se vuelve "alguien". Investigación y fuentes en `docs/marca/personaje-leon.md`.
+
+**Decisión:** `services/branding/ficha.js` guarda la ficha del personaje (nombre, historia, rasgos, voz, frases, lo que nunca hace con su patrón, cómo se ve, cómo conecta, series). Johan cambia solo lo que quiera en `data/archivo/ficha-personaje.json` (o `BRANDING_FICHA`); un archivo dañado no tumba el video: se usa la base y se avisa. `services/branding/agenteBranding.js` la aplica en dos puntos:
+1. **Antes de escribir:** `guion.js` le pasa a Gemini la ficha después de la personalidad de Johan (ADR-010). Si lo que vuelve rompe la ficha (promete resultados, mete afán falso o miedo, habla técnico, no habla en primera persona, copia un personaje famoso), se usa la plantilla y se avisa, igual que con las cifras.
+2. **Antes de armar:** `videoDelDia.js` marca el guion (personaje, firma, texto para la publicación), le pasa al productor la carpeta del dibujo del personaje y pone en el mensaje de Telegram si cumple la ficha.
+
+La PNL se trata como lo que el público entiende por ella: tiene poca evidencia (Sturt et al., 2012), así que solo se usa lo que coincide con comunicar bien (las palabras del cliente, su problema primero). Nada manipulador.
+
+**Nombre:** se propone "Rugi" y se ofrecen "Pacho" y "El León de Lion"; decide Johan.
+
+**Consecuencia:** sin IA nueva, sin gasto y sin puerto. Las pruebas usan IA simulada. Cambiar al personaje (nombre, frases, dibujo) es editar un JSON, no código. `pnpm marca` muestra la ficha.

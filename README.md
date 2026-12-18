@@ -125,6 +125,17 @@ Toma el viral que más se salió de lo normal, escribe un guion propio sobre esa
 
 ## Bandeja de publicaciones y prueba de competencia (dic 2026)
 
+**El personaje del león (ADR-011).** Todos los guiones y videos usan la ficha del personaje: nombre, historia, cómo
+habla, frases y lo que nunca hace. Para verla:
+
+```bash
+pnpm marca
+```
+
+Para cambiar algo (por ejemplo el nombre), escribe solo eso en `data/archivo/ficha-personaje.json`, por ejemplo
+`{ "nombre": "Pacho" }`. Si un guion de la IA promete resultados, mete afán falso o habla técnico, se cambia por la
+plantilla y te llega el aviso. Investigación y ficha completa: `docs/marca/personaje-leon.md`.
+
 **Publicar (siempre con tu ✅ en Jarvis):** deja en `data/publicar/pendientes/` una foto o video y, con el mismo nombre,
 un `.txt` con el texto del post (y opcional un `.redes` con `instagram,facebook,linkedin`). En Jarvis, `/publicar`
 muestra la bandeja con botones ✅ / ❌. Instagram (foto, carrusel o **reel**), Facebook (foto o **video**) y

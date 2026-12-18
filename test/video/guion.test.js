@@ -65,3 +65,19 @@ test('defaultGuionista: Gemini solo con ALLOW_REAL_AI=1 y llave', () => {
   assert.equal(g.defaultGuionista({ ALLOW_REAL_AI: '1' }), g.guionSimulado);
   assert.notEqual(g.defaultGuionista({ ALLOW_REAL_AI: '1', GEMINI_API_KEY: 'k' }), g.guionSimulado);
 });
+
+test('geminiGuionista: recibe la ficha del personaje y si se sale de ella se usa la plantilla', async () => {
+  const { agenteBranding } = require('../../services/branding/agenteBranding');
+  const { FICHA_BASE } = require('../../services/branding/ficha');
+  const marca = agenteBranding({ ficha: FICHA_BASE });
+  const cap = {};
+  const buena = g.geminiGuionista({ apiKey: 'k', marca, personalidad: { texto: 'P.' }, Gemini: fakeGemini(JSON.stringify({ titular: '¿Contestas tarde?', texto: 'Yo te ayudo a contestar.' }), cap) });
+  assert.equal((await buena(viral('contestar WhatsApp'))).fuente, 'gemini');
+  assert.match(cap.prompt, /^P\. Eres Rugi, el león de Lion\./);
+  assert.match(cap.prompt, /Nunca: prometer resultados/);
+
+  const promete = g.geminiGuionista({ apiKey: 'k', marca, Gemini: fakeGemini(JSON.stringify({ titular: 'Más citas garantizadas', texto: 'Yo te lo instalo.' })) });
+  const r = await g.escribirGuion(viral('clientes que faltan'), { guionista: promete });
+  assert.equal(r.fuente, 'plantilla');
+  assert.match(r.aviso, /no sigue la ficha del personaje: prometer resultados/);
+});

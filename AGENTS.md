@@ -63,6 +63,9 @@ services/
     whisper.js           subtítulos desde la voz grabada (opcional)
     producer.js          une todo; nunca publica
   cliArgs.js             lector de argumentos de los scripts
+  branding/
+    ficha.js             ficha del personaje del león (ADR-011)
+    agenteBranding.js    aplica la ficha a cada guion y video
 migrations/              SQL del esquema social
 assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
