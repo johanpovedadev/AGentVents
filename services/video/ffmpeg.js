@@ -103,6 +103,38 @@ function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS
   return args;
 }
 
+/**
+ * Mezcla una canción libre de derechos bajita debajo del audio del video (para YouTube, ADR-017). El video no se
+ * vuelve a codificar (-c:v copy); la canción se corta al largo del video.
+ */
+function buildMusicArgs({ video, musica, salida, volumen = 0.15 }) {
+  if (!video || !musica || !salida) throw new Error('Para la música faltan el video, la canción o la salida.');
+  const vol = Math.min(Math.max(Number(volumen) || 0.15, 0.01), 1);
+  return [
+    '-y', '-hide_banner', '-loglevel', 'error', '-i', video, '-stream_loop', '-1', '-i', musica,
+    '-filter_complex', `[1:a]volume=${vol}[m];[0:a][m]amix=inputs=2:duration=first:dropout_transition=0[a]`,
+    '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', salida
+  ];
+}
+
+const GANCHO_FRANJA_ALTO = 640;
+
+/**
+ * Versión de prueba de un video: tapa el titular de arriba durante los primeros segundos con una franja oscura y pone
+ * ahí otro gancho (para los reels de prueba, ADR-017). El audio no se toca.
+ */
+function buildGanchoArgs({ video, ganchoSrtPath, salida, segundos = 3 }) {
+  if (!video || !ganchoSrtPath || !salida) throw new Error('Para la versión de prueba faltan el video, el gancho o la salida.');
+  const s = Number(segundos) > 0 ? Number(segundos) : 3;
+  return [
+    '-y', '-hide_banner', '-loglevel', 'error', '-i', video,
+    '-filter_complex', `[0:v]drawbox=x=0:y=0:w=iw:h=${GANCHO_FRANJA_ALTO}:color=black@1:t=fill:enable='between(t,0,${s})',`
+      + `subtitles='${escapeFilterPath(ganchoSrtPath)}':force_style='${ESTILO_TITULAR}'[v]`,
+    '-map', '[v]', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
+    '-c:a', 'copy', '-movflags', '+faststart', salida
+  ];
+}
+
 /** Corre un binario (ffmpeg por defecto) y rechaza con el error que imprimió. */
 function run(args, { bin = process.env.FFMPEG_PATH || 'ffmpeg', spawn = nodeSpawn } = {}) {
   return new Promise((resolve, reject) => {
@@ -124,4 +156,4 @@ function probeDuration(file, { bin = process.env.FFPROBE_PATH || 'ffprobe', exec
   });
 }
 
-module.exports = { buildArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM };
+module.exports = { buildArgs, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM };

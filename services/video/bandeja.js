@@ -6,13 +6,19 @@ const queue = require('../publisher/queue');
  * Publicador del video del día: deja el video en la bandeja de Jarvis (/publicar) con su texto, para que Johan dé ✅.
  *
  * En fácil: el video ya armado se copia a data/publicar/pendientes con el mismo nombre y un .txt con el texto del
- * post. En Jarvis aparece con ✅ / ❌. Si das ✅ sale como reel en Instagram y video en Facebook. Nada se publica
- * solo. TikTok queda fuera hasta que TikTok apruebe la app (sin eso, sus videos salen privados).
+ * post. En Jarvis aparece con ✅ / ❌. Si das ✅ el mismo video maestro va a cada red conectada: borrador en TikTok
+ * (le pones la música allá), reel en Instagram, Short privado en YouTube y video en Facebook (ADR-017). Nada se
+ * publica solo.
  *
  * Técnico: reutiliza la cola de archivos de services/publisher/queue.js; el .job lleva el id de social.video_job.
  */
 
 const REDES_DEFECTO = ['instagram', 'facebook'];
+
+/** Redes del video del día: TikTok y YouTube solo si ya están conectados (ADR-017). */
+function redesDelDia(env = process.env) {
+  return require('../publisher/publishQueued').redesPorDefecto(env);
+}
 
 /** El texto del post: titular, el guion y la llamada a la acción (el guion ya la trae). */
 function textoDelPost({ titular, texto, hashtags = [] }) {
@@ -20,16 +26,25 @@ function textoDelPost({ titular, texto, hashtags = [] }) {
   return [String(titular || '').trim(), String(texto || '').trim(), tags.join(' ')].filter(Boolean).join('\n\n');
 }
 
-function enviarABandeja({ archivo, titular, texto, hashtags, jobId, redes = REDES_DEFECTO }, { fs = nodeFs, d = queue.dirs() } = {}) {
+/**
+ * prueba: 'MANUAL' o 'SS_PERFORMANCE' deja la pieza como reel de prueba de Instagram (solo para no seguidores).
+ * Sin redes, van las conectadas (redesDelDia).
+ */
+function enviarABandeja({ archivo, titular, texto, hashtags, jobId, redes, prueba }, { fs = nodeFs, d = queue.dirs(), env = process.env } = {}) {
+  const destino = redes && redes.length ? redes : redesDelDia(env);
   queue.ensure(d);
   const nombre = path.basename(archivo);
   if (!queue.safeName(nombre)) throw new Error(`El archivo ${nombre} no es un video que la bandeja acepte.`);
   const stem = nombre.replace(/\.[^.]+$/, '');
   fs.copyFileSync(archivo, path.join(d.pending, nombre));
   fs.writeFileSync(path.join(d.pending, `${stem}.txt`), textoDelPost({ titular, texto, hashtags }));
-  fs.writeFileSync(path.join(d.pending, `${stem}.redes`), redes.join(','));
+  fs.writeFileSync(path.join(d.pending, `${stem}.redes`), destino.join(','));
   if (jobId) fs.writeFileSync(path.join(d.pending, `${stem}.job`), String(jobId));
+  if (prueba) {
+    if (!queue.GRADUACIONES.includes(prueba)) throw new Error(`Reel de prueba: usa MANUAL o SS_PERFORMANCE (llegó ${prueba}).`);
+    fs.writeFileSync(path.join(d.pending, `${stem}.prueba`), prueba);
+  }
   return nombre;
 }
 
-module.exports = { enviarABandeja, textoDelPost, REDES_DEFECTO };
+module.exports = { enviarABandeja, textoDelPost, redesDelDia, REDES_DEFECTO };

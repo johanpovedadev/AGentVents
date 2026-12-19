@@ -142,6 +142,52 @@ pnpm video-del-dia -- --tenant 1 --carpeta "D:/Viajes" --buscar "agendar citas" 
 
 Toma el viral que más se salió de lo normal, escribe un guion propio sobre esa idea (plantilla sin IA, o Gemini con `ALLOW_REAL_AI=1`; si la IA pone cifras se usa la plantilla) y arma el video con el formato del día. Si TikTok está apagado o no hay virales, sigue con un guion base y lo avisa. Te llega a Telegram con el titular, el texto y de qué video salió la idea. La voz del león es Google Cloud Text-to-Speech: con `VIDEO_VOZ=google`, `GOOGLE_TTS_API_KEY` y `ALLOW_REAL_AI=1` en el `.env` lee el guion con la voz de la ficha de Lion, `es-US-Chirp3-HD-Orus` (se cambia con `GOOGLE_TTS_VOZ`; `ALLOW_REAL_AI=1 pnpm muestras-voz` deja una muestra de cada voz candidata). Sin eso, el video sale sin voz y el mensaje te lo dice. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
 
+## Virales de verdad, banco de ganchos y reparto a todas las redes (19 dic 2026)
+
+**Virales de verdad (ADR-016).** El buscador compara cada video contra los OTROS videos recientes de su propio creador.
+Así una cuenta pequeña que sacó 10× su normal aparece como viral, y una cuenta grande con muchas vistas pero en su
+normal no. El mensaje dice contra qué se comparó ("lo normal de su cuenta, 380 vistas en 18 videos").
+
+**Banco de ganchos (ADR-016).** Guarda el gancho de cada video medido (título del Short o primera línea del reel), su
+tipo (POV, error común, secreto, lista, pregunta...) y si quedó validado (2× o más de su creador). El video del día usa
+el tipo que más gana en el titular, dicho con las palabras de Lion.
+
+```bash
+pnpm ganchos -- --tenant 1 --grandes melisaescobarta,vilmanunez --competencia cuenta1 --buscar "agendar citas whatsapp" --telegram
+IG_VIRALES=simulado YOUTUBE_VIRALES=simulado pnpm ganchos -- --tenant 1 --grandes estudio_pilates_demo --buscar "citas"   # sin red
+```
+
+**Reparto del video maestro (ADR-017).** El video que arma el agente no trae marca de agua ni música de ninguna red. Con
+tu ✅ en Jarvis el mismo archivo va a:
+
+| Red | Cómo llega | Qué haces tú |
+|---|---|---|
+| TikTok | Borrador en tu bandeja de TikTok | Le pones la música de TikTok y lo publicas |
+| Instagram | Reel (con música de Instagram si pones `IG_AUDIO_BUSCAR`) | Nada |
+| YouTube | Short privado (con canción libre de derechos si pones `YOUTUBE_MUSICA`) | Lo pasas a público en Studio |
+| Facebook | Video | Nada |
+
+Así cada red solo ve su propia música y nunca se sube un video bajado de otra red. Si una red falla, el reintento no
+vuelve a publicar en las que ya salió. TikTok se conecta una vez:
+
+```bash
+pnpm tiktok-autorizar                     # imprime el enlace; entras con tu TikTok y aceptas
+pnpm tiktok-autorizar -- --code EL_CODIGO # imprime TIKTOK_REFRESH_TOKEN para tu .env
+```
+
+Antes, en developers.tiktok.com tu app necesita Content Posting API con `video.upload` aprobado y `TIKTOK_REDIRECT_URI`
+registrada. YouTube usa las llaves del agente de comentarios; para que el video del día suba ahí, `YOUTUBE_SUBIR=1`.
+
+**Reels de prueba (ADR-017).** Cuando un video tuyo rinde 2× o más de tu normal, saca 2 versiones con otro gancho en
+los primeros 3 segundos y las deja en Jarvis como reels de prueba (solo los ven quienes no te siguen):
+
+```bash
+pnpm reels-de-prueba -- --tenant 1 --telegram                       # MANUAL: tú decides en Instagram cuál pasa
+pnpm reels-de-prueba -- --tenant 1 --graduacion SS_PERFORMANCE      # Instagram lo pasa solo si va bien
+```
+
+Después de bajar estos cambios: `pnpm migrate` (crea `social.hook_bank` y las columnas nuevas de `social.video_job`).
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

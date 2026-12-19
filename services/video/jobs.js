@@ -6,11 +6,14 @@
  * Instagram. Con ese número el analista encuentra después sus vistas.
  */
 
-async function registrarPublicacion({ jobId, igMediaId = null, fbPostId = null }, { db = require('../social/db'), now = () => new Date() } = {}) {
+async function registrarPublicacion({ jobId, igMediaId = null, fbPostId = null, tiktokPublishId = null, youtubeVideoId = null }, { db = require('../social/db'), now = () => new Date() } = {}) {
+  // COALESCE: si una red no vino en esta publicación, se conserva lo que ya estaba anotado.
   await db.query(
-    `UPDATE social.video_job SET estado = 'publicado', publicado_at = $2, ig_media_id = $3, fb_post_id = $4, updated_at = now()
+    `UPDATE social.video_job SET estado = 'publicado', publicado_at = $2, ig_media_id = COALESCE($3, ig_media_id),
+       fb_post_id = COALESCE($4, fb_post_id), tiktok_publish_id = COALESCE($5, tiktok_publish_id),
+       youtube_video_id = COALESCE($6, youtube_video_id), updated_at = now()
      WHERE id = $1`,
-    [jobId, now().toISOString(), igMediaId, fbPostId]
+    [jobId, now().toISOString(), igMediaId, fbPostId, tiktokPublishId, youtubeVideoId]
   );
 }
 

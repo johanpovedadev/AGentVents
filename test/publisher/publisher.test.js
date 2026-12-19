@@ -62,7 +62,7 @@ test('publica foto en Instagram, Facebook y LinkedIn y la pasa a publicados', as
   assert.equal(llamadas[0][1].imagenUrl, 'https://lion.example/media-x/post.jpg');
   assert.equal(llamadas[2][1].imagenPath, path.join(d.pending, 'post.jpg'));
   assert.equal(queue.list(d).length, 0);
-  assert.equal(fs.readdirSync(d.done).length, 2);
+  assert.equal(fs.readdirSync(d.done).length, 3, 'la foto, su texto y el .hecho con los ids de cada red');
 });
 
 test('si una red falla, la pieza se queda en la bandeja y dice qué falló', async () => {
@@ -119,7 +119,7 @@ test('video del día: al publicarlo con ✅ registra los ids de Instagram y Face
   };
   const r = await publishQueued('dia.mp4', null, { d, deps });
   assert.equal(r.success, true);
-  assert.deepEqual(registrado, { jobId: 77, igMediaId: 'ig1', fbPostId: '9' });
+  assert.deepEqual(registrado, { jobId: 77, igMediaId: 'ig1', fbPostId: '9', tiktokPublishId: null, youtubeVideoId: null });
   assert.ok(fs.readdirSync(d.done).some((f) => f.endsWith('dia.job')), 'el .job se mueve con el video');
 
   fs.writeFileSync(path.join(d.pending, 'otro.mp4'), 'v');
