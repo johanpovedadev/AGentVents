@@ -14,6 +14,7 @@ const pruebaSocial = require('./pruebaSocial');
  * Técnico: `guionSimulado` son plantillas por tema (pruebas y modo sin IA). `geminiGuionista` pide JSON a Gemini
  * solo con ALLOW_REAL_AI=1. Regla del ecosistema: la IA no inventa cifras. Los únicos números permitidos son los de
  * la prueba social real (pruebaSocial.js); un guion con cualquier otro número se rechaza y se usa la plantilla.
+ * Con el banco de ganchos (ADR-016) el titular toma el TIPO de gancho que más rinde (pregunta, error común, POV...).
  */
 
 const CTA = 'Escribe GUÍA y te muestro cómo funciona.';
@@ -47,6 +48,24 @@ const PLANTILLA_BASE = {
   texto: 'Llevo más de quince años en tecnología y hoy ayudo a negocios pequeños a no perder clientes. Mi agente contesta, muestra los horarios libres y agenda la cita por ti.'
 };
 
+// Titular según el tipo de gancho que más está ganando en el banco (ADR-016). Es la ESTRUCTURA del gancho dicha con
+// las palabras de Lion; nunca la frase de otro. Sin cifras (la regla del guion las rechaza).
+const TITULAR_POR_TIPO = {
+  pov: 'POV: es de noche y otra vez te piden cita',
+  error_comun: 'El error que te hace perder citas',
+  secreto: 'Lo que nadie te dice de tu WhatsApp',
+  lista: 'Tres cosas que tu WhatsApp debería hacer solo',
+  antes_despues: 'Antes contestaba todo; ahora mi agente agenda',
+  historia: 'Yo también perdía clientes por contestar tarde',
+  como_hacer: 'Cómo agendar citas sin soltar a tu cliente'
+};
+
+/** Cambia el titular de la plantilla por uno con el tipo de gancho ganador. Sin gancho (o tipo pregunta) no cambia. */
+function conGancho(plantilla, gancho) {
+  const tit = gancho && TITULAR_POR_TIPO[gancho.tipo];
+  return tit ? { ...plantilla, titular: tit } : plantilla;
+}
+
 function palabras(texto) {
   return String(texto || '').trim().split(/\s+/).filter(Boolean).length;
 }
@@ -62,14 +81,22 @@ function validarGuion(g, { permitidos = pruebaSocial.numerosPermitidos() } = {})
   return { titular, texto: texto.includes('GUÍA') ? texto : `${texto} ${CTA}` };
 }
 
-async function guionSimulado(viral) {
+async function guionSimulado(viral, gancho = null) {
   const tema = viral && viral.explicacion && viral.explicacion.tema;
-  const p = PLANTILLAS[tema] || PLANTILLA_BASE;
-  return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null };
+  const p = conGancho(PLANTILLAS[tema] || PLANTILLA_BASE, gancho);
+  return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null, gancho: gancho ? gancho.tipo : null };
+}
+
+/** Instrucción del gancho para la IA: el tipo que gana y ejemplos que NO debe copiar. */
+function promptGancho(gancho) {
+  if (!gancho) return '';
+  const ejemplos = (gancho.ejemplos || []).map((e) => e.texto).filter(Boolean).slice(0, 3);
+  return `El titular es el gancho de los primeros 3 segundos: usa este tipo de gancho, que está rindiendo más de lo normal en tu nicho y en cuentas grandes: ${gancho.descripcion}. `
+    + (ejemplos.length ? `Ejemplos reales solo para que veas la estructura (no copies sus palabras): ${JSON.stringify(ejemplos)}. ` : '');
 }
 
 function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personalidad = cargarPersonalidad(), marca = agenteBranding() } = {}) {
-  return async function escribir(viral) {
+  return async function escribir(viral, gancho = null) {
     const { GoogleGenerativeAI } = Gemini ? { GoogleGenerativeAI: Gemini } : require('@google/generative-ai');
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: geminiModel(), generationConfig: { responseMimeType: 'application/json' } });
     const e = (viral && viral.explicacion) || {};
@@ -79,13 +106,14 @@ function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personal
       + 'Toma la idea de este video que pegó, sin copiar sus palabras. Responde SOLO JSON con titular (máximo 8 palabras, pregunta o frase '
       + `que enganche) y texto (máximo 40 palabras, español de Colombia). No pongas otras cifras ni prometas resultados. `
       + `${pruebaSocial.datoParaPrompt()} `
+      + promptGancho(gancho)
       + `Idea: ${JSON.stringify({ gancho: e.gancho, tema: e.tema, formato: e.formato, comoAdaptarlo: e.comoAdaptarlo })}`;
     const result = await model.generateContent(prompt);
     const guion = validarGuion(JSON.parse(result.response.text()));
     // El agente de branding revisa que suene al personaje; si no, se usa la plantilla (que sí cumple).
     const revision = marca.revisar(guion);
     if (!revision.ok) throw new Error(`no sigue la ficha del personaje: ${revision.problemas.join(', ')}`);
-    return { ...guion, fuente: 'gemini', tema: e.tema || null };
+    return { ...guion, fuente: 'gemini', tema: e.tema || null, gancho: gancho ? gancho.tipo : null };
   };
 }
 
@@ -95,12 +123,12 @@ function defaultGuionista(env = process.env) {
 }
 
 /** Escribe el guion; si la IA falla o se sale de las reglas, usa la plantilla y lo dice. */
-async function escribirGuion(viral, { guionista = defaultGuionista() } = {}) {
+async function escribirGuion(viral, { guionista = defaultGuionista(), gancho = null } = {}) {
   try {
-    return await guionista(viral);
+    return await guionista(viral, gancho);
   } catch (error) {
-    return { ...(await guionSimulado(viral)), aviso: `La IA no sirvió para el guion (${error.message}); usé la plantilla.` };
+    return { ...(await guionSimulado(viral, gancho)), aviso: `La IA no sirvió para el guion (${error.message}); usé la plantilla.` };
   }
 }
 
-module.exports = { escribirGuion, guionSimulado, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, CTA };
+module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, CTA };

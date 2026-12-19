@@ -41,7 +41,7 @@ SELECT j.id, j.titular, j.tema, j.formato, j.publicado_at, j.ig_media_id,
   LEFT JOIN social.account a ON a.tenant_id = j.tenant_id AND a.platform = 'instagram' AND NOT a.is_competitor
   LEFT JOIN social.media md ON md.account_id = a.id AND md.platform_media_id = j.ig_media_id
   LEFT JOIN LATERAL (SELECT * FROM social.media_snapshot ms WHERE ms.media_id = md.id ORDER BY ms.day DESC LIMIT 1) s ON TRUE
- WHERE j.tenant_id = $1 AND j.publicado_at >= $2
+ WHERE j.tenant_id = $1 AND j.publicado_at >= $2 AND j.es_prueba_de IS NULL
  ORDER BY j.publicado_at`;
 
 // Videos que subiste a mano como borrador (sin pasar por el publicador): no tienen número de Instagram. Se enlazan con

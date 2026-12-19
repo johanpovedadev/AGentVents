@@ -136,3 +136,44 @@ test('videoDelDia: el agente de branding marca el guion, elige el dibujo del per
   const revisionFallida = formatVideoDelDia({ ...forzado, data: { ...forzado.data, guion: { ...forzado.data.guion, revision: { ok: false } } } });
   assert.match(revisionFallida, /Personaje: Lion$/m);
 });
+
+test('videoDelDia: el titular usa el tipo de gancho que más gana (banco + búsqueda de hoy) y lo dice en el mensaje', async () => {
+  const deHoy = [{ validado: true, tipo: 'error_comun', autor: 'a', score: 4, segmento: 'competencia', texto: 'El error' }];
+  const delBanco = [{ validado: true, tipo: 'error_comun', autor: 'b', score: 3, segmento: 'cuenta_grande', texto: 'Nunca' }];
+  let pedidoGancho;
+  const r = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { simulado: false, ganadores: [ganador], ganchos: deHoy } }),
+    cargarGanchos: async (t) => { assert.equal(t, 1); return delBanco; },
+    escribirGuion: async (viral, { gancho }) => { pedidoGancho = gancho; return guionSimulado(viral, gancho); },
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4'
+  });
+  assert.equal(pedidoGancho.tipo, 'error_comun');
+  assert.equal(pedidoGancho.creadores, 2);
+  assert.equal(r.data.guion.titular, 'El error que te hace perder citas');
+  assert.match(formatVideoDelDia(r), /Gancho: error común que el que mira comete \(gana en 2 creadores\)/);
+
+  const uno = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: false, error: 'sin red' }),
+    cargarGanchos: async () => [deHoy[0]],
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4'
+  });
+  assert.match(formatVideoDelDia(uno), /gana en 1 creador\)/);
+});
+
+test('ganchosDelBanco: sin base devuelve vacío; con base lee los validados; si la base falla, vacío', async () => {
+  const { ganchosDelBanco } = require('../../services/video/videoDelDia');
+  const antes = process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL;
+  try {
+    assert.deepEqual(await ganchosDelBanco(1, { db: { query: async () => { throw new Error('no debía'); } } }), []);
+    process.env.DATABASE_URL = 'postgres://x';
+    const filas = await ganchosDelBanco(1, { db: { query: async () => [{ platform: 'youtube', tipo: 'pov', score: '3', texto: 't', views: null, author_followers: null }] } });
+    assert.equal(filas[0].tipo, 'pov');
+    assert.deepEqual(await ganchosDelBanco(1, { db: { query: async () => { throw new Error('caída'); } } }), []);
+  } finally {
+    if (antes === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = antes;
+  }
+});

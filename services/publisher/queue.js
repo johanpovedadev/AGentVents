@@ -17,7 +17,9 @@ const path = require('path');
 
 const MEDIA = /\.(jpe?g|png|mp4|mov)$/i;
 const VIDEO = /\.(mp4|mov)$/i;
-const REDES_VALIDAS = ['instagram', 'facebook', 'linkedin'];
+// TikTok y YouTube reciben el MISMO video maestro (sin marca de agua de ninguna red); ver ADR-017.
+const REDES_VALIDAS = ['tiktok', 'instagram', 'youtube', 'facebook', 'linkedin'];
+const GRADUACIONES = ['MANUAL', 'SS_PERFORMANCE'];
 
 function dirs(base = process.env.PUBLICAR_DIR || path.join(__dirname, '..', '..', 'data', 'publicar')) {
   return { base, pending: path.join(base, 'pendientes'), done: path.join(base, 'publicados'), rejected: path.join(base, 'descartados') };
@@ -46,8 +48,34 @@ function describe(d, file) {
     texto: readOpt(path.join(d.pending, `${stem}.txt`)),
     redes: redes.length ? redes : ['instagram', 'facebook'],
     jobId: Number(readOpt(path.join(d.pending, `${stem}.job`))) || null,
+    // .prueba con MANUAL o SS_PERFORMANCE = reel de prueba de Instagram (solo para quien no te sigue).
+    prueba: graduacion(readOpt(path.join(d.pending, `${stem}.prueba`))),
+    hecho: leerHecho(d, stem),
     bytes: fs.statSync(path.join(d.pending, file)).size
   };
+}
+
+function graduacion(valor) {
+  const v = String(valor || '').trim().toUpperCase();
+  return GRADUACIONES.includes(v) ? v : null;
+}
+
+/** Redes donde esta pieza ya salió (para que un reintento no la publique dos veces): { red: id }. */
+function leerHecho(d, stem) {
+  try {
+    const h = JSON.parse(readOpt(path.join(d.pending, `${stem}.hecho`)) || '{}');
+    return h && typeof h === 'object' && !Array.isArray(h) ? h : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function marcarRedHecha(name, red, id, d = dirs()) {
+  const n = safeName(name);
+  if (!n) return;
+  const stem = n.replace(MEDIA, '');
+  const hecho = { ...leerHecho(d, stem), [red]: id === null || id === undefined ? true : String(id) };
+  fs.writeFileSync(path.join(d.pending, `${stem}.hecho`), JSON.stringify(hecho));
 }
 
 function list(d = dirs()) {
@@ -64,7 +92,7 @@ function get(name, d = dirs()) {
 function moveAll(d, name, toDir) {
   const stem = name.replace(MEDIA, '');
   const stamp = new Date().toISOString().slice(0, 10);
-  for (const f of [name, `${stem}.txt`, `${stem}.redes`, `${stem}.job`]) {
+  for (const f of [name, `${stem}.txt`, `${stem}.redes`, `${stem}.job`, `${stem}.prueba`, `${stem}.hecho`]) {
     const from = path.join(d.pending, f);
     if (fs.existsSync(from)) fs.renameSync(from, path.join(toDir, `${stamp}_${f}`));
   }
@@ -78,4 +106,4 @@ function reject(name, d = dirs()) {
   return true;
 }
 
-module.exports = { dirs, ensure, list, get, markPublished, reject, safeName, REDES_VALIDAS };
+module.exports = { dirs, ensure, list, get, markPublished, reject, safeName, marcarRedHecha, REDES_VALIDAS, GRADUACIONES };

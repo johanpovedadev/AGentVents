@@ -38,7 +38,13 @@ services/
   lionPlatformClient.js  API de Lion Platform
   salesReportService.js  diagnóstico de ventas
   marketingReportService.js
-  metaPublisher.js       publicar en Facebook/Instagram
+  metaPublisher.js       publicar en Facebook/Instagram (reels de prueba con trial_params y música con la Audio API)
+  publisher/
+    queue.js             bandeja de Jarvis (pendientes, .redes, .job, .prueba, .hecho)
+    publishQueued.js     reparto del video maestro con tu ✅: TikTok borrador, Instagram, YouTube privado, Facebook (ADR-017)
+    tiktokPublisher.js   TikTok Content Posting API "Upload" (borrador en tu bandeja)
+    youtubePublisher.js  YouTube videos.insert (Short privado)
+    reelsDePrueba.js     versiones con otro gancho del video ganador, como reels de prueba
   notifier.js            Telegram
   social/
     connectors/          instagram.js, youtube.js, tiktok.js (misma interfaz: fetchAccount)
@@ -46,6 +52,7 @@ services/
     viralFinder.js       buscador de videos virales (YouTube Shorts o Instagram gratis, TikTok de pago) + por qué pegaron (ADR-009, ADR-013, ADR-014)
     connectors/youtubeVirales.js  Shorts más vistos del nicho por la YouTube Data API (gratis)
     connectors/instagramVirales.js  reels de cuentas de referencia por Business Discovery (gratis, ADR-014)
+    ganchos.js           banco de ganchos: tipo de gancho, competencia o cuenta grande, validado si rindió 2× su creador (ADR-016)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
     collector.js         recolector diario
     inboxCollector.js    escucha de mensajes (Instagram Direct y Messenger) → social.message y Lion Platform

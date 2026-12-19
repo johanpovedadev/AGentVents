@@ -156,3 +156,40 @@ La PNL se trata como lo que el público entiende por ella: tiene poca evidencia 
 - El analista corre en Oracle cada lunes a las 7:30 (`agentvents-analista`).
 
 **Consecuencias:** un reel que no es el video del día pero sale en esas 72 h se puede enlazar por error; el riesgo es bajo porque se publica un video al día. Si pasa, se corrige poniendo `ig_media_id` a mano en `social.video_job`.
+
+## ADR-016: Virales medidos contra su propio creador y banco de ganchos validados
+
+**Fecha:** 19 dic 2026. **Origen:** Johan aprobó "medir virales de verdad" y el banco de ganchos: "que se validen los videos de la competencia y también de cuentas grandes" (ejemplos: melisaescobarta, vilmanunez).
+
+**Contexto:** el buscador ya calculaba un score atípico, pero en YouTube casi nunca salían 3 videos del mismo canal en una búsqueda, así que comparaba contra la mediana de todo el lote: un video de una cuenta grande con muchas vistas parecía "viral" aunque estuviera en su normal, y el de una cuenta pequeña que se disparó quedaba escondido.
+
+**Decisión:**
+- `youtubeVirales.creatorBaselines` trae los últimos 20 videos subidos de cada canal candidato (máximo 15 canales por búsqueda: `channels.list` → lista *uploads* → `playlistItems.list` → `videos.list`, unas 25 unidades de la cuota gratis) y se quedan los Shorts (3 min o menos). El score compara cada video contra la mediana de **sus otros** videos (mínimo 5). Si no se puede, cae a la búsqueda (3+ del autor) y luego al lote, y el mensaje lo marca como "dato flojo". Instagram ya medía contra la cuenta (Business Discovery trae los reels de cada cuenta).
+- Banco de ganchos (`services/social/ganchos.js`, tabla `social.hook_bank`, migración 006): de cada video medido se guarda el gancho (título del Short o primera línea del reel), su tipo por reglas fijas (POV, error común, secreto, lista, antes y después, historia, pregunta, cómo hacer), el grupo (competencia o cuenta grande: por la lista `--grandes` / `VIRALES_CUENTAS_GRANDES` o, si no, 100.000 seguidores o más) y si quedó **validado** (rindió 2× o más de lo normal de su creador).
+- `rankingTipos` ordena los tipos por cuántos creadores distintos los validan (una fórmula que solo le sirve a una cuenta no es fórmula), luego por cantidad y mediana de score.
+- El guionista toma el tipo ganador: en plantilla cambia el titular por uno de `TITULAR_POR_TIPO`; con Gemini le da el tipo y hasta 3 ejemplos "solo para ver la estructura, sin copiar palabras". Sigue la regla de no inventar cifras.
+- `pnpm ganchos` corre cuentas grandes, competencia (Instagram) y búsquedas de YouTube en un solo informe.
+
+**Lo que no se hace:** no se descargan videos de otros para transcribir lo que dicen en los primeros 3 segundos; va contra las condiciones de YouTube e Instagram. El gancho es el texto que la API entrega, que casi siempre es el mismo que aparece escrito en pantalla.
+
+**Consecuencias:** más llamadas a YouTube (siguen siendo gratis). Una cuenta grande con un video normal ya no aparece como viral. El banco crece con cada búsqueda real; lo simulado no se guarda.
+
+## ADR-017: Un video maestro sin música de ninguna red, repartido por API (TikTok como borrador)
+
+**Fecha:** 19 dic 2026. **Origen:** Johan: "en TikTok lo publico de una vez y le subo la música; si lo subo a Instagram y después a TikTok hay veces molesta por la música; si lo subo de TikTok a Instagram funciona bien". Quiere TikTok en automático y de ahí repartir a Instagram, YouTube Shorts y donde sirva.
+
+**Contexto (fuentes oficiales, revisadas el 19 dic 2026):**
+- TikTok Content Posting API tiene dos caminos. *Direct Post* (scope `video.publish`): mientras la app no pase la auditoría de TikTok, todo lo publicado queda privado, y la guía de contenido obliga a una pantalla con privacidad elegida a mano sin valor por defecto, vista previa y consentimiento (https://developers.tiktok.com/doc/content-posting-api-get-started, https://developers.tiktok.com/doc/content-sharing-guidelines). *Upload* (scope `video.upload`): el video llega a la bandeja de TikTok del usuario como borrador y "no se publica hasta que el usuario lo termina en TikTok"; máximo 5 borradores sin publicar en 24 h (https://developers.tiktok.com/doc/content-posting-api-get-started-upload-content). Las apps no pueden poner marcas de agua ni logos.
+- Instagram: `trial_params` con `graduation_strategy` MANUAL o SS_PERFORMANCE crea reels de prueba por API (changelog del 3 dic 2025, https://developers.facebook.com/docs/instagram-platform/content-publishing). La Instagram Audio API (`GET /ig_audio`, `audio_configuration` al crear el reel) pone música de la biblioteca autorizada para apps (https://developers.facebook.com/docs/instagram-platform/content-publishing/audio-api/). Instagram no recomienda reels con logos de otras apps (Adam Mosseri, oct 2024).
+- YouTube `videos.insert` acepta los permisos `youtube.upload`, `youtube` o `youtube.force-ssl` y tiene su propio cupo de subidas (https://developers.google.com/youtube/v3/docs/videos/insert). La API no pone música de la biblioteca de YouTube.
+
+**Decisión:**
+- El video que arma el agente es el **maestro**: sin marca de agua y sin música de ninguna red. Nunca se baja un video de TikTok para subirlo a otra red.
+- Con el ✅ en Jarvis, `publishQueued` reparte ese mismo archivo: TikTok como **borrador** (Upload, `tiktokPublisher.js`; Johan le pone la música de TikTok y publica), Instagram como reel (opcional música de Instagram con `IG_AUDIO_ID` o `IG_AUDIO_BUSCAR`), YouTube como Short **privado** (`youtubePublisher.js`; opcional una canción libre de derechos mezclada bajita con `YOUTUBE_MUSICA`) y Facebook como antes. Así cada red solo ve su propia música.
+- Lo que ya salió en una red queda en `.hecho` y un reintento no lo vuelve a publicar. `social.video_job` guarda `tiktok_publish_id` y `youtube_video_id`.
+- Por defecto el video del día va a TikTok solo si está conectado, y a YouTube solo con `YOUTUBE_SUBIR=1` (las llaves de YouTube ya existen para los comentarios).
+- Reels de prueba (`reelsDePrueba.js`, `pnpm reels-de-prueba`): si un video del día rinde 2× o más de la mediana de los tuyos de los últimos 14 días, se arman 2 versiones con otro gancho en los primeros 3 s (los tipos que más ganan en el banco) y quedan en Jarvis como reels de prueba (`.prueba`), solo para no seguidores. Graduación MANUAL por defecto. Las versiones no cuentan en el analista (`es_prueba_de`).
+
+**Lo que hace Johan (no lo puede hacer un agente):** pedir en developers.tiktok.com el producto Content Posting API con `video.upload` y registrar la dirección de regreso; autorizar su TikTok una vez (`pnpm tiktok-autorizar`) y poner el refresh token en el `.env`; poner música en el borrador de TikTok y publicarlo; pasar a público el Short privado; decidir en Instagram qué reel de prueba pasa a sus seguidores.
+
+**Consecuencias:** TikTok sigue teniendo un paso a mano (la música), que es justo lo que Johan quiere hacer allá. Si TikTok aprueba algún día la auditoría, se puede cambiar a Direct Post sin tocar el resto. La Audio API puede tener menos canciones que la app.

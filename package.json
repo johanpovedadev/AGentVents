@@ -18,7 +18,10 @@
     "marca": "node scripts/verFicha.js",
     "analista": "node scripts/analistaSemanal.js",
     "revisar-llaves": "node scripts/revisarLlaves.js",
-    "muestras-voz": "node scripts/muestrasVoz.js"
+    "muestras-voz": "node scripts/muestrasVoz.js",
+    "ganchos": "node scripts/bancoGanchos.js",
+    "reels-de-prueba": "node scripts/reelsDePrueba.js",
+    "tiktok-autorizar": "node scripts/tiktokAutorizar.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

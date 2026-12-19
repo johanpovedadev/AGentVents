@@ -132,4 +132,69 @@ async function searchVideos({ terms = [], hashtags = [], perTerm = 20, days, reg
   return videos.map((v) => normalizeShort(v, canales));
 }
 
-module.exports = { mode, enabled, disabledReason, searchVideos, normalizeShort, PLATFORM: 'youtube', NOMBRE: 'YouTube' };
+/** Videos recientes de prueba por canal (mismas vistas fijas del simulado de TikTok). */
+function baselinesSimulados(canales) {
+  const out = new Map();
+  for (const canal of canales) {
+    const autor = tiktokSimulado.AUTORES.find((a) => a.id === canal || a.name === canal);
+    const handle = autor ? autor.name : canal;
+    out.set(canal, tiktokSimulado.profileItems(handle).map((it) => ({ id: it.id, views: it.playCount })));
+  }
+  return out;
+}
+
+const VIDEOS_POR_CANAL = 20;
+
+/**
+ * El "normal" de cada creador: las vistas de sus Shorts recientes (los últimos 20 subidos que duran 3 min o menos).
+ *
+ * En fácil: para saber si un video de un canal se salió de lo normal hay que mirar los OTROS videos de ese canal, no
+ * solo el que salió en la búsqueda. Esto los trae.
+ *
+ * Técnico: channels.list (contentDetails → lista "uploads"), playlistItems.list por canal y videos.list por grupos
+ * de 50. Cuesta 1 unidad por llamada de la cuota gratis diaria (10.000): con 15 canales, unas 25 unidades.
+ * @param {string[]} canales ids de canal (author.externalId)
+ * @returns {Promise<Map<string, {id: string, views: number|null}[]>>}
+ */
+async function creatorBaselines(canales = [], opts = {}) {
+  const env = opts.env || process.env;
+  const ids = [...new Set((canales || []).filter(Boolean))];
+  if (ids.length === 0) return new Map();
+  if (mode(env) === 'simulado') return baselinesSimulados(ids);
+  const reason = disabledReason(env);
+  if (reason) throw new Error(reason);
+  const key = encodeURIComponent(env.YOUTUBE_API_KEY);
+
+  const uploads = new Map();
+  for (const grupo of partes(ids, MAX_POR_PAGINA)) {
+    const body = await getJson(`${BASE}/channels?part=contentDetails&id=${grupo.join(',')}&key=${key}`);
+    for (const c of body.items || []) {
+      const lista = c.contentDetails && c.contentDetails.relatedPlaylists && c.contentDetails.relatedPlaylists.uploads;
+      if (lista) uploads.set(c.id, lista);
+    }
+  }
+
+  const deCanal = new Map();
+  for (const [canal, lista] of uploads) {
+    const body = await getJson(`${BASE}/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(lista)}&maxResults=${VIDEOS_POR_CANAL}&key=${key}`);
+    for (const it of body.items || []) {
+      const id = it.contentDetails && it.contentDetails.videoId;
+      if (id) deCanal.set(id, canal);
+    }
+  }
+
+  const out = new Map();
+  for (const grupo of partes([...deCanal.keys()], MAX_POR_PAGINA)) {
+    const body = await getJson(`${BASE}/videos?part=statistics,contentDetails&id=${grupo.join(',')}&key=${key}`);
+    for (const v of body.items || []) {
+      const n = normalizeVideo(v);
+      if (n.durationS === null || n.durationS > SHORT_MAX_S) continue;
+      const canal = deCanal.get(v.id);
+      if (!out.has(canal)) out.set(canal, []);
+      out.get(canal).push({ id: String(v.id), views: n.metrics.views });
+    }
+  }
+  return out;
+}
+
+module.exports = { mode, enabled, disabledReason, searchVideos, creatorBaselines, normalizeShort, PLATFORM: 'youtube', NOMBRE: 'YouTube' };

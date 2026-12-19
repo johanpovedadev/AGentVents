@@ -87,3 +87,39 @@ test('geminiGuionista: recibe la ficha del personaje y si se sale de ella se usa
   assert.equal(r.fuente, 'plantilla');
   assert.match(r.aviso, /no sigue la ficha del personaje: prometer resultados/);
 });
+
+test('guion con gancho: el titular toma el tipo de gancho ganador (sin cifras) y la IA recibe la estructura, no la frase', async () => {
+  const permitidos = require('../../services/video/pruebaSocial').numerosPermitidos();
+  for (const tipo of Object.keys(g.TITULAR_POR_TIPO)) {
+    const r = await g.guionSimulado(viral('clientes que faltan'), { tipo });
+    assert.equal(r.titular, g.TITULAR_POR_TIPO[tipo]);
+    assert.equal(r.gancho, tipo);
+    for (const n of r.titular.match(/\d+/g) || []) assert.ok(permitidos.has(n), `cifra ${n}`);
+  }
+  const pregunta = await g.guionSimulado(viral('clientes que faltan'), { tipo: 'pregunta' });
+  assert.equal(pregunta.titular, g.PLANTILLAS['clientes que faltan'].titular, 'la pregunta usa el titular de la plantilla');
+  assert.equal((await g.guionSimulado(viral('x'))).gancho, null);
+
+  assert.equal(g.promptGancho(null), '');
+  const p = g.promptGancho({ descripcion: 'error común', ejemplos: [{ texto: 'El error que...' }, { texto: null }] });
+  assert.match(p, /error común/);
+  assert.match(p, /no copies sus palabras/);
+  assert.match(p, /El error que/);
+  assert.doesNotMatch(g.promptGancho({ descripcion: 'pov' }), /Ejemplos/);
+
+  let prompt;
+  class FakeGemini {
+    getGenerativeModel() {
+      return { generateContent: async (x) => { prompt = x; return { response: { text: () => '{"titular":"El error que te cuesta citas","texto":"Mi agente contesta por ti."}' } }; } };
+    }
+  }
+  const marca = { prompt: () => '', revisar: () => ({ ok: true, problemas: [] }) };
+  const escribir = g.geminiGuionista({ apiKey: 'k', Gemini: FakeGemini, personalidad: { texto: '' }, marca });
+  const r = await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir, gancho: { tipo: 'error_comun', descripcion: 'error común', ejemplos: [] } });
+  assert.equal(r.gancho, 'error_comun');
+  assert.match(prompt, /usa este tipo de gancho/);
+  const sinGancho = await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir });
+  assert.equal(sinGancho.gancho, null);
+  const caida = await g.escribirGuion(viral('clientes que faltan'), { guionista: async () => { throw new Error('x'); }, gancho: { tipo: 'pov' } });
+  assert.equal(caida.titular, g.TITULAR_POR_TIPO.pov, 'si la IA falla, la plantilla también usa el gancho');
+});
