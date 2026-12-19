@@ -17,7 +17,8 @@
     "marca": "node scripts/verFicha.js",
     "analista": "node scripts/analistaSemanal.js",
     "revisar-llaves": "node scripts/revisarLlaves.js",
-    "muestras-voz": "node scripts/muestrasVoz.js"
+    "muestras-voz": "node scripts/muestrasVoz.js",
+    "ganchos": "node scripts/bancoGanchos.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

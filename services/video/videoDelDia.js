@@ -3,6 +3,17 @@ const producer = require('./producer');
 const { escribirGuion } = require('./guion');
 const { agenteBranding } = require('../branding/agenteBranding');
 const { enviarABandeja } = require('./bandeja');
+const ganchos = require('../social/ganchos');
+
+/** Ganchos validados guardados en la base (últimos 30 días). Si no hay base o falla, sigue sin ellos. */
+async function ganchosDelBanco(tenantId, { db = require('../social/db') } = {}) {
+  if (!process.env.DATABASE_URL) return [];
+  try {
+    return await ganchos.ganchosValidados(db, tenantId);
+  } catch (_) {
+    return [];
+  }
+}
 
 /**
  * Video del día: une los dos agentes. Busca lo que se está volviendo viral en tu nicho, escribe un guion propio
@@ -23,6 +34,7 @@ async function videoDelDia(opts = {}, deps = {}) {
     produceVideo: producer.produceVideo,
     escribirGuion,
     enviarABandeja,
+    cargarGanchos: ganchosDelBanco,
     ...deps
   };
   // El agente de branding se carga aquí para que cada video lea la ficha del personaje del día.
@@ -44,7 +56,11 @@ async function videoDelDia(opts = {}, deps = {}) {
   }
 
   if (marca.aviso) avisos.push(marca.aviso);
-  const guion = marca.aplicar(await d.escribirGuion(viral));
+  // El gancho del titular: el tipo que más gana entre el banco guardado y lo que salió hoy.
+  const delBanco = await d.cargarGanchos(tenantId);
+  const deHoy = busqueda.success ? (busqueda.data.ganchos || []) : [];
+  const gancho = ganchos.mejorTipo([...delBanco, ...deHoy]);
+  const guion = marca.aplicar(await d.escribirGuion(viral, { gancho }));
   if (guion.aviso) avisos.push(guion.aviso);
   if (!guion.revision.ok) avisos.push(`El guion no sigue del todo la ficha de ${guion.personaje}: ${guion.revision.problemas.join(', ')}.`);
 
@@ -75,7 +91,7 @@ async function videoDelDia(opts = {}, deps = {}) {
       avisos.push(`No pude dejarlo en la bandeja de Jarvis: ${error.message}`);
     }
   }
-  return { success: true, data: { viral, guion, video: video.data, enBandeja, avisos } };
+  return { success: true, data: { viral, guion, gancho, video: video.data, enBandeja, avisos } };
 }
 
 /** Mensaje de Telegram para Johan. */
@@ -89,6 +105,7 @@ function formatVideoDelDia(result) {
     lineas.push(`Idea tomada de ${autor} (${viral.score}× su normal)${viral.permalink ? `: ${viral.permalink}` : ''}`);
   }
   lineas.push(`Titular: ${guion.titular}`, `Texto: ${guion.texto}`, `Archivo: ${video.archivo}`);
+  if (result.data.gancho) lineas.push(`Gancho: ${result.data.gancho.descripcion} (gana en ${result.data.gancho.creadores} ${result.data.gancho.creadores === 1 ? 'creador' : 'creadores'})`);
   if (guion.personaje) {
     if (video.formato === 'personaje') lineas.push(`Personaje: ${guion.personaje}${guion.revision && guion.revision.ok ? ' (cumple su ficha ✅)' : ''}`);
     if (guion.descripcion) lineas.push(`Texto para la publicación:\n${guion.descripcion}`);
@@ -99,4 +116,4 @@ function formatVideoDelDia(result) {
   return lineas.join('\n');
 }
 
-module.exports = { videoDelDia, formatVideoDelDia };
+module.exports = { videoDelDia, formatVideoDelDia, ganchosDelBanco };

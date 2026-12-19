@@ -73,3 +73,29 @@ test('youtubeVirales: sin consultas, apagado o simulado', async () => {
   assert.ok(sim.every((v) => v.author.handle && v.metrics.views > 0));
   assert.equal(yt.normalizeShort({ id: 'z' }).author.followers, null);
 });
+
+test('youtubeVirales.creatorBaselines: Shorts recientes de cada canal (no cuenta los largos), simulado y apagado', async () => {
+  const urls = [];
+  global.fetch = async (url) => {
+    urls.push(url);
+    if (url.includes('/channels?')) return ok({ items: [{ id: 'c1', contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }, { id: 'c2', contentDetails: {} }] });
+    if (url.includes('/playlistItems?')) return ok({ items: [{ contentDetails: { videoId: 'a' } }, { contentDetails: { videoId: 'b' } }, { contentDetails: { videoId: 'largo' } }, {}] });
+    return ok({ items: [
+      { id: 'a', statistics: { viewCount: '100' }, contentDetails: { duration: 'PT30S' } },
+      { id: 'b', statistics: {}, contentDetails: { duration: 'PT59S' } },
+      { id: 'largo', statistics: { viewCount: '5' }, contentDetails: { duration: 'PT12M' } },
+      { id: 'sin', statistics: { viewCount: '7' }, contentDetails: {} }
+    ] });
+  };
+  const m = await yt.creatorBaselines(['c1', 'c2', 'c1', null], { env: { YOUTUBE_API_KEY: 'k' } });
+  assert.deepEqual([...m.keys()], ['c1']);
+  assert.deepEqual(m.get('c1'), [{ id: 'a', views: 100 }, { id: 'b', views: null }]);
+  assert.equal(urls.filter((u) => u.includes('/channels?')).length, 1, 'un solo llamado para todos los canales');
+  assert.match(urls.find((u) => u.includes('/playlistItems?')), /playlistId=UU1&maxResults=20/);
+
+  assert.equal((await yt.creatorBaselines([], { env: { YOUTUBE_API_KEY: 'k' } })).size, 0);
+  const sim = await yt.creatorBaselines(['a1', 'otro'], { env: { YOUTUBE_VIRALES: 'simulado' } });
+  assert.equal(sim.get('a1').length, 12);
+  assert.equal(sim.get('otro').length, 12);
+  await assert.rejects(yt.creatorBaselines(['c1'], { env: {} }), /Falta YOUTUBE_API_KEY/);
+});

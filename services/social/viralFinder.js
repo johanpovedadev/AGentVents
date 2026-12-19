@@ -1,6 +1,7 @@
 const licenseService = require('../licenseService');
 const { median, outlierScore, classify } = require('./analytics');
 const { geminiModel } = require('../aiModel');
+const ganchos = require('./ganchos');
 
 /**
  * Buscador de virales (agente 1 del plan de contenido, dic 2026). Fuentes: YouTube Shorts (gratis, API oficial,
@@ -12,15 +13,22 @@ const { geminiModel } = require('../aiModel');
  * tema y el formato, y cómo copiar la idea para tu agente de citas. No hace guiones.
  *
  * Técnico:
- *   - "Normal" = la mediana de vistas del autor en la misma búsqueda (si tiene 3 videos o más) o, si no, la mediana
- *     de todo el lote. Score atípico = vistas / esa mediana (el mismo "outlier score" del resto del agente).
- *     Ganador = 2× o más.
+ *   - "Normal" = la mediana de vistas de los videos RECIENTES DEL CREADOR (el conector los trae con creatorBaselines,
+ *     sin contar el video medido; mínimo 5). Si el conector no puede, la mediana del autor en la misma búsqueda (3 o
+ *     más videos) y, si tampoco, la de todo el lote (dato flojo, se avisa). Score atípico = vistas / esa mediana (el
+ *     mismo "outlier score" del resto del agente). Ganador = 2× o más. Para recordarlo: "viral de verdad" = se salió
+ *     de SU propio normal, no del de todos.
  *   - La explicación la da la IA leyendo SOLO el texto del video. La IA no pone números: los números salen de TikTok.
  *   - Las pruebas siempre usan la IA simulada. La IA real solo corre con ALLOW_REAL_AI=1 (regla 4 del ecosistema).
  *   - Multi-tenant: exige licencia SOCIAL del tenant (falla cerrado) y guarda en social.viral_video con tenant_id.
  */
 
 const MIN_AUTHOR_SAMPLE = 3;
+// Con los videos recientes del propio creador (no solo los que salieron en la búsqueda) hacen falta al menos 5 para que
+// su "normal" sea confiable.
+const MIN_CREATOR_SAMPLE = 5;
+// Cuántos creadores se miran a fondo por búsqueda (cada uno gasta unas 2 unidades de la cuota gratis de YouTube).
+const MAX_CREADORES = 15;
 const FUENTES = ['youtube', 'instagram', 'tiktok'];
 const DEFAULT_TOP = 5;
 
@@ -28,8 +36,29 @@ function isNumber(v) {
   return typeof v === 'number' && Number.isFinite(v);
 }
 
-/** Calcula el score de cada video contra lo normal de su autor (o del lote). Función pura. */
-function scoreVideos(videos) {
+function claveAutor(v) {
+  return (v.author && (v.author.externalId || v.author.handle)) || '';
+}
+
+/**
+ * "Normal" del creador sacado de SUS videos recientes (no de la búsqueda), sin contar el video que se está midiendo.
+ * null si no hay suficientes datos.
+ */
+function normalDelCreador(baselines, v) {
+  const propios = baselines && baselines.get(claveAutor(v));
+  if (!Array.isArray(propios)) return null;
+  const otros = propios.filter((p) => p && p.id !== v.platformMediaId && isNumber(p.views)).map((p) => p.views);
+  if (otros.length < MIN_CREATOR_SAMPLE) return null;
+  return { mediana: median(otros), muestra: otros.length };
+}
+
+/**
+ * Calcula el score de cada video contra lo normal de su creador. Función pura.
+ * `baselines` (opcional): Map de creador → [{ id, views }] con sus videos recientes, que trae el conector. Es la
+ * forma buena de medir: un video de una cuenta pequeña que saca 10× su normal es un viral de verdad aunque tenga
+ * pocas vistas, y uno de una cuenta grande con muchas vistas pero en su normal no lo es.
+ */
+function scoreVideos(videos, baselines = null) {
   const seen = new Set();
   const list = (videos || []).filter((v) => {
     if (!v || !v.metrics || seen.has(v.platformMediaId)) return false;
@@ -45,20 +74,48 @@ function scoreVideos(videos) {
   }
   const scored = [];
   for (const v of list) {
+    const creador = normalDelCreador(baselines, v);
     const own = byAuthor.get((v.author && v.author.handle) || '') || [];
-    const useAuthor = Boolean(v.author && v.author.handle) && own.filter(isNumber).length >= MIN_AUTHOR_SAMPLE;
-    const base = useAuthor ? median(own) : batchMedian;
-    const score = outlierScore(v.metrics.views, base);
+    const enBusqueda = Boolean(v.author && v.author.handle) && own.filter(isNumber).length >= MIN_AUTHOR_SAMPLE;
+    let base = 'lote';
+    let normal = batchMedian;
+    let muestraBase = list.length;
+    if (creador) {
+      base = 'autor';
+      normal = Math.round(creador.mediana);
+      muestraBase = creador.muestra;
+    } else if (enBusqueda) {
+      base = 'autor';
+      normal = median(own);
+      muestraBase = own.filter(isNumber).length;
+    }
+    const score = outlierScore(v.metrics.views, normal);
     const followers = v.author ? v.author.followers : null;
     scored.push({
       ...v,
       score,
       clase: classify(score),
-      base: useAuthor ? 'autor' : 'lote',
+      base,
+      normal,
+      muestraBase,
       vistasPorSeguidor: isNumber(v.metrics.views) && isNumber(followers) && followers > 0 ? Number((v.metrics.views / followers).toFixed(2)) : null
     });
   }
-  return scored.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  // Primero los que se comparan contra su creador (dato confiable), luego por score.
+  return scored.sort((a, b) => (a.base === b.base ? 0 : a.base === 'autor' ? -1 : 1) || (b.score ?? -1) - (a.score ?? -1));
+}
+
+/** Creadores a mirar a fondo: los de los videos con más vistas de la búsqueda, sin repetir. */
+function creadoresCandidatos(videos, max = MAX_CREADORES) {
+  const orden = [...(videos || [])].filter((v) => v && v.metrics && v.author && (v.author.externalId || v.author.handle))
+    .sort((a, b) => (b.metrics.views ?? -1) - (a.metrics.views ?? -1));
+  const out = [];
+  for (const v of orden) {
+    const k = claveAutor(v);
+    if (!out.includes(k)) out.push(k);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 const TEMAS = [
@@ -147,7 +204,7 @@ const NOMBRES = { youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok' }
  * También se elige con VIRALES_FUENTE.
  * Con la fuente en modo simulado nunca escribe en la base (son datos inventados).
  */
-async function findVirals({ tenantId, terms = [], hashtags = [], cuentas = [], top = DEFAULT_TOP, perTerm, fuente } = {}, deps = {}) {
+async function findVirals({ tenantId, terms = [], hashtags = [], cuentas = [], top = DEFAULT_TOP, perTerm, fuente, segmento, grandes = [] } = {}, deps = {}) {
   const all = { ...defaultDeps(), ...deps };
   const { db, requireProduct, explain } = all;
   const plataforma = String(fuente || process.env.VIRALES_FUENTE || 'youtube').trim().toLowerCase();
@@ -168,7 +225,16 @@ async function findVirals({ tenantId, terms = [], hashtags = [], cuentas = [], t
     return { success: false, error: `No se pudo buscar en ${nombre}: ${error.message}` };
   }
 
-  const scored = scoreVideos(videos);
+  const avisos = (videos && Array.isArray(videos.avisos)) ? [...videos.avisos] : [];
+  let baselines = null;
+  if (typeof conector.creatorBaselines === 'function') {
+    try {
+      baselines = await conector.creatorBaselines(creadoresCandidatos(videos));
+    } catch (error) {
+      avisos.push(`no pude traer los videos recientes de cada creador (${error.message}); comparé contra la búsqueda`);
+    }
+  }
+  const scored = scoreVideos(videos, baselines);
   const winners = scored.filter((v) => v.clase === 'ganador').slice(0, Math.max(1, top));
   for (const v of winners) {
     try {
@@ -178,11 +244,13 @@ async function findVirals({ tenantId, terms = [], hashtags = [], cuentas = [], t
     }
   }
 
-  const avisos = (videos && Array.isArray(videos.avisos)) ? videos.avisos : [];
   const term = [...terms, ...hashtags.map((h) => `#${String(h).replace(/^#/, '')}`), ...cuentas.map((c) => `@${String(c).replace(/^@/, '')}`)].join(', ');
   if (!simulado && winners.length > 0) await saveVirals(db, tenantId, plataforma, term, winners);
+  // Banco de ganchos: el gancho de cada video medido, validado o no (ADR-016). Lo simulado no se guarda.
+  const ganchosHallados = ganchos.extraerGanchos(scored, { plataforma, segmento, grandes });
+  if (!simulado && ganchosHallados.length > 0) await ganchos.guardarGanchos(db, tenantId, ganchosHallados);
 
-  return { success: true, data: { simulado, plataforma, buscados: scored.length, ganadores: winners, busqueda: term, avisos } };
+  return { success: true, data: { simulado, plataforma, buscados: scored.length, ganadores: winners, busqueda: term, avisos, ganchos: ganchosHallados } };
 }
 
 function fmt(n) {
@@ -192,13 +260,15 @@ function fmt(n) {
 /** Texto para Telegram. */
 function formatVirals(result) {
   const d = result.data;
-  const head = `🔥 Virales de ${NOMBRES[d.plataforma] || 'TikTok'}${d.simulado ? ' (SIMULADO, datos de prueba)' : ''} — "${d.busqueda}": ${d.ganadores.length} de ${d.buscados} videos rinden 2× o más.`;
+  const head = `🔥 Virales de ${NOMBRES[d.plataforma] || 'TikTok'}${d.simulado ? ' (SIMULADO, datos de prueba)' : ''} — "${d.busqueda}": ${d.ganadores.length} de ${d.buscados} videos rinden 2× o más de lo normal de su creador.`;
   const pie = (d.avisos || []).length ? `\n⚠️ No se pudieron leer: ${d.avisos.join('; ')}` : '';
   if (d.ganadores.length === 0) return `${head}\nNinguno se salió de lo normal esta vez.${pie}`;
   const lines = d.ganadores.map((v, i) => {
     const e = v.explicacion || {};
     return [
-      `${i + 1}. @${(v.author && v.author.handle) || '?'} · ${fmt(v.metrics.views)} vistas · ${v.score}× lo normal de su ${v.base === 'autor' ? 'cuenta' : 'búsqueda'}`,
+      `${i + 1}. @${(v.author && v.author.handle) || '?'} · ${fmt(v.metrics.views)} vistas · ${v.score}× ${v.base === 'autor'
+        ? `lo normal de su cuenta (${fmt(v.normal)} vistas, en ${v.muestraBase} videos)`
+        : 'lo normal de la búsqueda (dato flojo: no vi sus otros videos)'}`,
       `   Gancho: ${e.gancho || 's/d'} | Tema: ${e.tema || 's/d'} | Formato: ${e.formato || 's/d'}`,
       `   Para ti: ${e.comoAdaptarlo || 's/d'}`,
       v.permalink ? `   ${v.permalink}` : null
@@ -207,4 +277,4 @@ function formatVirals(result) {
   return [head, ...lines].join('\n') + pie;
 }
 
-module.exports = { findVirals, scoreVideos, explainSimulated, geminiExplainer, defaultExplainer, formatVirals };
+module.exports = { findVirals, scoreVideos, creadoresCandidatos, normalDelCreador, MIN_CREATOR_SAMPLE, explainSimulated, geminiExplainer, defaultExplainer, formatVirals };
