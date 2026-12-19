@@ -141,3 +141,18 @@ La PNL se trata como lo que el público entiende por ella: tiene poca evidencia 
 
 **Consecuencias:** cero costo. Solo funciona con cuentas profesionales, y la lista de cuentas la mantiene Johan.
 
+
+## ADR-015: El analista mide también los videos subidos a mano y avisa si el recolector se quedó sin datos
+
+**Fecha:** 19 dic 2026. **Origen:** Johan preguntó qué pasó con el analista y si "la cuenta de donde sacamos las API colapsó".
+
+**Contexto:** el analista solo encontraba un video si el publicador lo había marcado con su número de Instagram (✅ en la bandeja). Johan sube los videos a mano como borrador (regla de sus redes), así que el analista nunca tenía videos que medir. Además, Meta responde "Invalid OAuth access token" cuando un token se daña, y ese texto quedaba callado porque el filtro de "todavía no está conectado" buscaba la palabra OAuth.
+
+**Decisión:**
+- El analista enlaza cada video del día sin número con el primer reel o video de la cuenta propia publicado en las 72 h siguientes a armarlo, que ningún otro video tenga. Si dos videos caen en el mismo reel, gana el más viejo.
+- El analista avisa si la última foto de métricas de la cuenta propia tiene 2 días o más, o si no hay ninguna.
+- El filtro de avisos calla solo "OAuth del cliente" (fase 6), no cualquier OAuth. El código 190 de Meta se traduce a "Token de Meta vencido o inválido".
+- `pnpm revisar-llaves` pregunta a Instagram y YouTube con la llamada más barata si las llaves responden, sin mostrarlas.
+- El analista corre en Oracle cada lunes a las 7:30 (`agentvents-analista`).
+
+**Consecuencias:** un reel que no es el video del día pero sale en esas 72 h se puede enlazar por error; el riesgo es bajo porque se publica un video al día. Si pasa, se corrige poniendo `ig_media_id` a mano en `social.video_job`.

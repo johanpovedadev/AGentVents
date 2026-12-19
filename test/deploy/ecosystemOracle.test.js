@@ -7,13 +7,15 @@ const config = require('../../deploy/oracle/ecosystem.oracle.config.js');
 test('el servidor corre los 3 informes, las tareas de redes y el receptor de webhooks, cada uno a su hora', () => {
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   assert.deepStrictEqual(Object.keys(byName).sort(), [
-    'agentvents-marketing', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-seguimientos', 'agentvents-ventas',
+    'agentvents-analista', 'agentvents-marketing', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-seguimientos', 'agentvents-ventas',
     'agentvents-webhooks', 'agentvents-youtube-comentarios',
   ]);
   assert.strictEqual(byName['agentvents-youtube-comentarios'].cron_restart, '*/15 7-22 * * *', 'YouTube no tiene webhook: cada 15 min de día');
   assert.strictEqual(byName['agentvents-seguimientos'].cron_restart, '0 6 * * 1-6');
   assert.strictEqual(byName['agentvents-redes-mensajes'].cron_restart, '43 */2 * * *');
   assert.strictEqual(byName['agentvents-redes-metricas'].cron_restart, '47 6 * * *', 'el resumen de redes va en la mañana');
+  assert.strictEqual(byName['agentvents-analista'].cron_restart, '30 7 * * 1', 'el analista corre el lunes, después de la foto de métricas');
+  assert.strictEqual(byName['agentvents-analista'].args, '--telegram');
 });
 
 test('cada tarea termina sola, en hora de Bogotá, y su script existe en el repo', () => {

@@ -8,6 +8,10 @@ async function getJson(url) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = (body && body.error && (body.error.message || body.error)) || `HTTP ${response.status}`;
+    // Código 190 de Meta = token vencido, revocado o dañado. Se dice en español para que el aviso de Jarvis sea claro.
+    if (body && body.error && Number(body.error.code) === 190) {
+      throw new Error(`Token de Meta vencido o inválido (código 190): hay que generar uno nuevo. Detalle: ${message}`);
+    }
     throw new Error(String(message));
   }
   return body;

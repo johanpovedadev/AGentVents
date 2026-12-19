@@ -80,9 +80,12 @@ Los informes y las tareas de redes corren en el servidor de Oracle junto al CRM,
 | `agentvents-ventas` | lunes 8:10 | PM2 del PC |
 | `agentvents-marketing` | lunes 8:20 | PM2 del PC |
 | `agentvents-redes-metricas` | diario 6:47 (solo avisa fallas reales) | GitHub Actions (`social-collect.yml`) |
+| `agentvents-analista` | lunes 7:30 (resumen de la semana a Jarvis) | nuevo (19 dic 2026) |
 | `agentvents-redes-mensajes` | cada 2 h (avisa solo mensajes nuevos; fallas, solo a las 7 a. m.; sin redes conectadas, nada) | GitHub Actions (`social-inbox.yml`) |
 
 4. El importador de chats de WhatsApp (`agentvents-importar-chats`) **se queda en el PC**: lee los archivos de `data\chats_entrantes` de ese PC y habla con el CRM por su URL pública.
 5. Para cambiar una clave: se edita el `.env` del PC y se vuelve a correr el `.bat` (es idempotente; la versión anterior queda en `~/agentvents.anterior`).
 
 Los flujos `social-collect.yml` y `social-inbox.yml` de GitHub Actions quedan deshabilitados para no correr dos veces.
+
+**Revisión del 19 dic 2026 (por qué "el recolector no corre desde noviembre"):** en GitHub, `social-collect.yml` falló del 11 al 19 de noviembre siempre en el mismo paso, "Aplicar migraciones pendientes", con `Falta la variable de entorno DATABASE_URL`: el secreto nunca se cargó, así que nunca llegó a llamar a Instagram ni a YouTube. El 20 de noviembre se deshabilitó a propósito porque la tarea pasó a Oracle (`agentvents-redes-metricas`). Para saber si la de Oracle trae datos: `pm2 logs agentvents-redes-metricas --lines 50` en el servidor, `pnpm revisar-llaves`, o el aviso del analista del lunes.

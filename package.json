@@ -16,6 +16,7 @@
     "video-del-dia": "node scripts/videoDelDia.js",
     "marca": "node scripts/verFicha.js",
     "analista": "node scripts/analistaSemanal.js",
+    "revisar-llaves": "node scripts/revisarLlaves.js",
     "muestras-voz": "node scripts/muestrasVoz.js"
   },
   "dependencies": {

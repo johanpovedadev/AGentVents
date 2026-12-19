@@ -56,11 +56,12 @@ test('analisisSemanal: gana el que trajo chats, no el de más vistas; datos falt
   assert.equal(v.semana[1].formato, 'león');
   assert.equal(v.medidos, 1);
   assert.deepEqual(medidosCon, [1, true]);
-  const [sql, params] = [base.calls[0].sql, base.calls[0].params];
+  const llamadaVideos = base.calls.find((c) => /FROM social\.video_job j\s+LEFT JOIN/.test(c.sql));
+  const [sql, params] = [llamadaVideos.sql, llamadaVideos.params];
   assert.match(sql, /ILIKE '%gu_a%'/);
   assert.match(sql, /interval '48 hours'/);
   assert.deepEqual(params, [1, '2026-12-18T12:00:00.000Z']);
-  assert.equal(base.calls[1].params[1], '2026-12-11T12:00:00.000Z');
+  assert.equal(base.calls.find((c) => /FROM social\.viral_video/.test(c.sql)).params[1], '2026-12-11T12:00:00.000Z');
 
   const msg = a.formatAnalisis(r);
   assert.match(msg, /3 videos del día publicados/);
@@ -77,12 +78,14 @@ test('analisisSemanal: sin videos, sin CRM y con CRM caído sigue y lo avisa', a
   assert.equal(r.data.ganador, null);
   assert.equal(r.data.perdedor, null);
   assert.equal(r.data.medianaVistas, null);
-  assert.deepEqual(r.data.avisos, ['No pude leer el CRM: Lion apagado.']);
+  assert.equal(r.data.avisos.length, 2);
+  assert.match(r.data.avisos[0], /todavía no ha traído ninguna métrica de tu Instagram/);
+  assert.equal(r.data.avisos[1], 'No pude leer el CRM: Lion apagado.');
   const msg = a.formatAnalisis(r);
   assert.match(msg, /Todavía no hay videos publicados/);
   assert.doesNotMatch(msg, /TikTok/);
   const r2 = await a.analisisSemanal({ tenantId: 1 }, { db: createFakeDb([[/FROM social\.video_job j/, [filas[0]]]]), requireProduct: licensed, now, listProspects: async () => null, marcarMedidos: async () => [] });
-  assert.match(r2.data.avisos[0], /sin respuesta/);
+  assert.match(r2.data.avisos.at(-1), /sin respuesta/);
   assert.equal(r2.data.perdedor, null, 'con un solo video no hay perdedor');
   const r3 = await a.analisisSemanal({ tenantId: 1 }, { db: createFakeDb([[/FROM social\.video_job j/, [filas[0]]]]), requireProduct: licensed, now, marcarMedidos: async () => [] });
   assert.equal(r3.data.ganador.prospectos, null, 'sin CRM: null');
@@ -97,4 +100,52 @@ test('proponerSemana y ordenar: temas desconocidos se ignoran; empates por vista
   const o = a.ordenar([{ id: 1, views: null }, { id: 2, views: 5, chatsGuia: null }, { id: 3, views: 9 }]);
   assert.deepEqual(o.map((x) => x.id), [3, 2, 1]);
   assert.equal(a.prospectosTras(null, '2026-12-19T00:00:00Z'), null);
+});
+
+test('enlazarSubidosAMano: el video subido a mano como borrador se enlaza con su reel (uno por reel)', async () => {
+  const registrados = [];
+  const base = createFakeDb([
+    [/j\.publicado_at IS NULL/, [
+      { id: 7, platform_media_id: '1801', published_at: '2026-12-19T23:00:00Z' },
+      { id: 8, platform_media_id: '1801', published_at: '2026-12-19T23:00:00Z' },
+      { id: 9, platform_media_id: null, published_at: null }
+    ]]
+  ]);
+  const d = { db: base, registrarPublicacion: async (datos, o) => registrados.push([datos, o.now().toISOString(), o.db === base]) };
+  const n = await a.enlazarSubidosAMano(1, d, now());
+  assert.equal(n, 1, 'dos videos no pueden quedar con el mismo reel');
+  assert.deepEqual(registrados, [[{ jobId: 7, igMediaId: '1801' }, '2026-12-19T23:00:00.000Z', true]]);
+  const sql = base.calls[0].sql;
+  assert.match(sql, /interval '72 hours'/);
+  assert.match(sql, /IN \('REELS', 'VIDEO'\)/);
+  assert.match(sql, /NOT EXISTS/, 'un reel ya enlazado no se vuelve a usar');
+  assert.match(sql, /NOT a\.is_competitor/, 'solo reels de tu propia cuenta');
+  assert.deepEqual(base.calls[0].params, [1, '2026-12-11T12:00:00.000Z']);
+});
+
+test('revisarRecolector: avisa si no hay fotos o si la última es vieja; calla si es de ayer', async () => {
+  const conFoto = (ultimo) => ({ db: createFakeDb([[/max\(ms\.day\)/, [{ ultimo }]]]) });
+  assert.equal(await a.revisarRecolector(1, conFoto('2026-12-24'), now()), null);
+  assert.match(await a.revisarRecolector(1, conFoto('2026-11-19'), now()), /hace 36 días \(2026-11-19\).*pm2 logs agentvents-redes-metricas/);
+  assert.match(await a.revisarRecolector(1, conFoto(null), now()), /todavía no ha traído/);
+  assert.match(await a.revisarRecolector(1, conFoto('basura'), now()), /todavía no ha traído/);
+  assert.match(await a.revisarRecolector(1, { db: createFakeDb() }, now()), /todavía no ha traído/);
+});
+
+test('analisisSemanal: cuenta los enlazados y lo dice en el mensaje', async () => {
+  const base = createFakeDb([
+    [/j\.publicado_at IS NULL/, [{ id: 7, platform_media_id: '1801', published_at: '2026-12-19T23:00:00Z' }]],
+    [/max\(ms\.day\)/, [{ ultimo: '2026-12-25' }]],
+    [/FROM social\.video_job j\s+LEFT JOIN/, [filas[0]]]
+  ]);
+  const r = await a.analisisSemanal({ tenantId: 1 }, { db: base, requireProduct: licensed, now, marcarMedidos: async () => [], registrarPublicacion: async () => {} });
+  assert.equal(r.data.enlazados, 1);
+  assert.deepEqual(r.data.avisos, []);
+  assert.match(a.formatAnalisis(r), /🔗 Enlacé 1 video subido a mano/);
+  const r2 = await a.analisisSemanal({ tenantId: 1 }, {
+    db: createFakeDb([[/j\.publicado_at IS NULL/, [{ id: 7, platform_media_id: '1', published_at: 'x' }, { id: 8, platform_media_id: '2', published_at: 'x' }]]]),
+    requireProduct: licensed, now, marcarMedidos: async () => [], registrarPublicacion: async () => {}
+  });
+  assert.match(a.formatAnalisis(r2), /Enlacé 2 videos subidos a mano/);
+  assert.match(a.formatAnalisis(r2), /ni con ✅ ni subidos a mano/);
 });
