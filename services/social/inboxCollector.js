@@ -198,7 +198,9 @@ function formatSummary(outcome) {
  * Errores que solo dicen "esto no está conectado todavía" (faltan llaves de Meta, sin licencia, sin tenant):
  * no son fallas, y mientras no haya redes conectadas no se avisa nada (Johan, 27 nov 2026).
  */
-const NOT_CONFIGURED = /falta|sin licencia|SOCIAL_INBOX_TENANT_ID|sin conexi[oó]n|OAuth|sin bandeja/i;
+// "OAuth del cliente" y no "OAuth" a secas: Meta responde "Invalid OAuth access token" cuando el token está dañado, y
+// eso sí es una falla que debe llegar a Jarvis (antes quedaba callada como si la red no estuviera conectada).
+const NOT_CONFIGURED = /falta|sin licencia|SOCIAL_INBOX_TENANT_ID|sin conexi[oó]n|OAuth del cliente|sin bandeja/i;
 
 function realErrors(errores) {
   return (errores || []).filter((e) => !NOT_CONFIGURED.test(String(e)));

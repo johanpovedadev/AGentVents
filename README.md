@@ -114,7 +114,17 @@ Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
 pnpm analista -- --tenant 1 --telegram
 ```
 
-Te dice qué video ganó y cuál perdió (por chats con GUÍA y prospectos nuevos en las 48 h siguientes, no solo por vistas) y te propone los 7 videos de la semana siguiente.
+Te dice qué video ganó y cuál perdió (por chats con GUÍA y prospectos nuevos en las 48 h siguientes, no solo por vistas) y te propone los 7 videos de la semana siguiente. En el servidor de Oracle corre solo cada lunes a las 7:30 (`agentvents-analista`) y manda el resumen a Jarvis.
+
+Si subes el video a mano como borrador (sin el ✅ de la bandeja), el analista lo enlaza solo con el primer reel tuyo que salió en las 72 h siguientes a armarlo. Si el recolector no trae métricas de tu Instagram desde hace 2 días o más, el resumen lo avisa.
+
+**¿Siguen vivas las llaves de las redes?**
+
+```bash
+pnpm revisar-llaves
+```
+
+Le pregunta a Instagram y a YouTube "¿quién soy?" con las llaves del `.env` y dice ✅ o ❌ con el motivo (por ejemplo, token de Meta vencido, código 190). Nunca muestra las llaves. El instalador de Oracle lo corre al final.
 
 **Dónde poner tu material (en el PC, dentro de AGentVents; git lo ignora):**
 

@@ -1,7 +1,7 @@
 const licenseService = require('../licenseService');
 const { median } = require('../social/analytics');
 const { PLANTILLAS } = require('./guion');
-const { marcarMedidos } = require('./jobs');
+const { marcarMedidos, registrarPublicacion } = require('./jobs');
 
 /**
  * Analista semanal (agente 5 del plan de contenido): qué video ganó, cuál perdió y cuáles son los 7 siguientes.
@@ -44,6 +44,37 @@ SELECT j.id, j.titular, j.tema, j.formato, j.publicado_at, j.ig_media_id,
  WHERE j.tenant_id = $1 AND j.publicado_at >= $2
  ORDER BY j.publicado_at`;
 
+// Videos que subiste a mano como borrador (sin pasar por el publicador): no tienen número de Instagram. Se enlazan con
+// el primer reel tuyo que salió en las 72 h siguientes a armarlos y que ningún otro video tenga ya.
+const VENTANA_ENLACE_H = 72;
+const SQL_SIN_ENLAZAR = `
+SELECT j.id, m.platform_media_id, m.published_at
+  FROM social.video_job j
+  JOIN social.account a ON a.tenant_id = j.tenant_id AND a.platform = 'instagram' AND NOT a.is_competitor
+  JOIN LATERAL (
+    SELECT md.platform_media_id, md.published_at
+      FROM social.media md
+     WHERE md.account_id = a.id
+       AND upper(coalesce(md.media_type, '')) IN ('REELS', 'VIDEO')
+       AND md.published_at >= j.created_at AND md.published_at < j.created_at + interval '${VENTANA_ENLACE_H} hours'
+       AND NOT EXISTS (SELECT 1 FROM social.video_job o WHERE o.tenant_id = j.tenant_id AND o.ig_media_id = md.platform_media_id)
+     ORDER BY md.published_at
+     LIMIT 1
+  ) m ON TRUE
+ WHERE j.tenant_id = $1 AND j.publicado_at IS NULL AND j.ig_media_id IS NULL
+   AND j.estado IN ('armado', 'esperando_aprobacion') AND j.created_at >= $2
+ ORDER BY j.created_at`;
+
+// Última foto de métricas de tu propia cuenta de Instagram: dice si el recolector está trayendo datos.
+const SQL_ULTIMA_FOTO = `
+SELECT max(ms.day) AS ultimo
+  FROM social.media_snapshot ms
+  JOIN social.media md ON md.id = ms.media_id
+  JOIN social.account a ON a.id = md.account_id
+ WHERE a.tenant_id = $1 AND a.platform = 'instagram' AND NOT a.is_competitor`;
+
+const DIAS_SIN_FOTO_ALERTA = 2;
+
 const SQL_TEMAS_VIRALES = `
 SELECT explicacion->>'tema' AS tema, count(*) AS videos, max(score) AS mejor_score
   FROM social.viral_video
@@ -67,6 +98,42 @@ function prospectosTras(prospectos, publicadoAt) {
   }).length;
 }
 
+/**
+ * Enlaza los videos subidos a mano con su reel. En fácil: si armé el video el lunes y el lunes en la tarde salió un
+ * reel en tu Instagram, ese reel es el video; así el analista encuentra sus vistas aunque no hayas usado el ✅.
+ * Técnico: una consulta con LATERAL por video sin enlazar; si dos videos caen en el mismo reel, gana el más viejo y el
+ * otro espera a la siguiente corrida. Devuelve cuántos enlazó.
+ */
+async function enlazarSubidosAMano(tenantId, d, ahora) {
+  const filas = await d.db.query(SQL_SIN_ENLAZAR, [tenantId, new Date(ahora.getTime() - 14 * DIA_MS).toISOString()]);
+  const usados = new Set();
+  let enlazados = 0;
+  for (const f of filas) {
+    if (!f.platform_media_id || usados.has(f.platform_media_id)) continue;
+    usados.add(f.platform_media_id);
+    await d.registrarPublicacion(
+      { jobId: f.id, igMediaId: f.platform_media_id },
+      { db: d.db, now: () => new Date(f.published_at) }
+    );
+    enlazados += 1;
+  }
+  return enlazados;
+}
+
+/** Aviso si el recolector no trae fotos de tu Instagram (sin fotos no hay vistas que comparar). null si todo bien. */
+async function revisarRecolector(tenantId, d, ahora) {
+  const [fila] = await d.db.query(SQL_ULTIMA_FOTO, [tenantId]);
+  const ultimo = fila && fila.ultimo ? new Date(fila.ultimo) : null;
+  if (!ultimo || Number.isNaN(ultimo.getTime())) {
+    return 'El recolector todavía no ha traído ninguna métrica de tu Instagram. En el servidor: pm2 logs agentvents-redes-metricas.';
+  }
+  const dias = Math.floor((ahora.getTime() - ultimo.getTime()) / DIA_MS);
+  if (dias >= DIAS_SIN_FOTO_ALERTA) {
+    return `La última foto de métricas de tu Instagram es de hace ${dias} días (${ultimo.toISOString().slice(0, 10)}): el recolector dejó de traer datos. En el servidor: pm2 logs agentvents-redes-metricas.`;
+  }
+  return null;
+}
+
 /** Ordena: primero los que trajeron conversaciones (chats + prospectos), después por vistas. Sin datos, al final. */
 function ordenar(videos) {
   const conv = (v) => (v.chatsGuia || 0) + (v.prospectos || 0);
@@ -88,6 +155,7 @@ async function analisisSemanal({ tenantId } = {}, deps = {}) {
     now: () => new Date(),
     listProspects: null,
     marcarMedidos,
+    registrarPublicacion,
     ...deps
   };
   if (!tenantId) return { success: false, error: 'Falta el tenant.' };
@@ -96,6 +164,9 @@ async function analisisSemanal({ tenantId } = {}, deps = {}) {
 
   const ahora = d.now();
   const avisos = [];
+  const enlazados = await enlazarSubidosAMano(tenantId, d, ahora);
+  const recolector = await revisarRecolector(tenantId, d, ahora);
+  if (recolector) avisos.push(recolector);
   const filas = await d.db.query(SQL_VIDEOS, [tenantId, new Date(ahora.getTime() - 7 * DIA_MS).toISOString()]);
 
   let prospectos = null;
@@ -138,6 +209,7 @@ async function analisisSemanal({ tenantId } = {}, deps = {}) {
       temasVirales,
       semana: proponerSemana(temasPropios, temasVirales),
       medidos: medidos.length,
+      enlazados,
       avisos
     }
   };
@@ -160,7 +232,8 @@ function formatAnalisis(result) {
   const lineas = [`📊 Analista semanal: ${a.videos.length} videos del día publicados en los últimos 7 días.`];
   if (a.ganador) lineas.push(`🏆 Ganó: ${lineaVideo(a.ganador)}`);
   if (a.perdedor) lineas.push(`📉 Perdió: ${lineaVideo(a.perdedor)}`);
-  if (a.videos.length === 0) lineas.push('Todavía no hay videos publicados con ✅ para medir.');
+  if (a.enlazados) lineas.push(`🔗 Enlacé ${a.enlazados} ${a.enlazados === 1 ? 'video subido' : 'videos subidos'} a mano con su reel de Instagram.`);
+  if (a.videos.length === 0) lineas.push('Todavía no hay videos publicados para medir (ni con ✅ ni subidos a mano).');
   if (a.temasVirales.length) lineas.push(`🔥 Temas que más pegan en TikTok: ${a.temasVirales.slice(0, 3).join(', ')}.`);
   lineas.push('🗓️ Próximos 7 videos:');
   for (const s of a.semana) lineas.push(`• ${s.dia} (${s.formato}) ${s.tipo}: "${s.titular}"`);
@@ -168,4 +241,4 @@ function formatAnalisis(result) {
   return lineas.join('\n');
 }
 
-module.exports = { analisisSemanal, formatAnalisis, proponerSemana, prospectosTras, ordenar, SEMANA_TIPO };
+module.exports = { analisisSemanal, formatAnalisis, proponerSemana, prospectosTras, ordenar, enlazarSubidosAMano, revisarRecolector, SEMANA_TIPO };

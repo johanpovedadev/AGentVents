@@ -24,6 +24,8 @@ test('http: getJson devuelve el cuerpo o lanza el mensaje de la API', async () =
   assert.deepEqual(await getJson('u'), { a: 1 });
   global.fetch = async () => fail(400, { error: { message: 'token vencido' } });
   await assert.rejects(getJson('u'), /token vencido/);
+  global.fetch = async () => fail(400, { error: { message: 'Error validating access token: Session has expired.', type: 'OAuthException', code: 190 } });
+  await assert.rejects(getJson('u'), /^Error: Token de Meta vencido o inválido \(código 190\).*Session has expired/);
   global.fetch = async () => ({ ok: false, status: 503, json: async () => { throw new Error('no json'); } });
   await assert.rejects(getJson('u'), /HTTP 503/);
   assert.equal(toNumber('12'), 12);

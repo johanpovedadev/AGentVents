@@ -126,6 +126,8 @@ test('sin redes conectadas no llega nada (Johan, 27 nov 2026); fallas reales sol
   assert.equal(shouldNotify(empty(['instagram: Meta respondió 500']), new Date('2026-11-27T21:43:00Z')), false);
   assert.equal(shouldNotify(empty(['instagram: Meta respondió 500']), MORNING, 9), false, 'la hora de la mañana se puede cambiar');
   assert.deepEqual(realErrors(['Falta la variable de entorno YOUTUBE_API_KEY.', 'timeout']), ['timeout']);
+  assert.deepEqual(realErrors(['instagram: Invalid OAuth access token - Cannot parse access token', 'Cuenta propia sin conexión: necesita OAuth del cliente (fase 6).']),
+    ['instagram: Invalid OAuth access token - Cannot parse access token'], 'un token dañado sí avisa; la fase 6 no');
   assert.equal(hourBogota(MORNING), 7);
 });
 

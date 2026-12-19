@@ -23,6 +23,8 @@ const tareas = [
   { name: 'agentvents-redes-metricas', script: 'scripts/collectSocial.js', cron_restart: '47 6 * * *' },
   { name: 'agentvents-redes-mensajes', script: 'scripts/collectMessages.js', cron_restart: '43 */2 * * *' },
   // Agente de comentarios (12 dic 2026): YouTube no tiene webhook, se revisa cada 15 min de 7 a. m. a 10 p. m.
+  // Analista semanal (19 dic 2026): lunes 7:30, después de la foto de métricas de las 6:47. Manda el resumen a Jarvis.
+  { name: 'agentvents-analista', script: 'scripts/analistaSemanal.js', args: '--telegram', cron_restart: '30 7 * * 1' },
   { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' },
 ];
 
