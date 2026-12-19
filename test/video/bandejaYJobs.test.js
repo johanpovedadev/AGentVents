@@ -44,7 +44,8 @@ test('jobs: registrar publicación y marcar medidos los de hace más de 7 días'
   const now = () => new Date('2026-12-28T12:00:00Z');
   await registrarPublicacion({ jobId: 5, igMediaId: 'ig' }, { db, now });
   assert.match(db.calls[0].sql, /estado = 'publicado'/);
-  assert.deepEqual(db.calls[0].params, [5, '2026-12-28T12:00:00.000Z', 'ig', null]);
+  assert.deepEqual(db.calls[0].params, [5, '2026-12-28T12:00:00.000Z', 'ig', null, null, null]);
+  assert.match(db.calls[0].sql, /COALESCE\(\$5, tiktok_publish_id\)/);
   const medidos = await marcarMedidos(1, { db, now });
   assert.deepEqual(medidos, [{ id: 3 }]);
   assert.deepEqual(db.calls[1].params, [1, '2026-12-21T12:00:00.000Z']);

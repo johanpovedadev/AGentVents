@@ -124,20 +124,37 @@ async function waitForContainer(containerId, token, { tries = 20, delayMs = 5000
   return status;
 }
 
+const GRADUACIONES = ['MANUAL', 'SS_PERFORMANCE'];
+
 /**
  * Publica un reel (video) en Instagram: crear el contenedor REELS con la URL pública del video, esperar a que
  * Instagram lo procese (FINISHED) y publicarlo. `esperar` se puede ajustar en las pruebas.
+ *
+ * Opciones del reparto (ADR-017):
+ *   - prueba: 'MANUAL' o 'SS_PERFORMANCE' → reel de PRUEBA (trial reel): solo lo ven personas que no te siguen.
+ *     MANUAL = tú decides en la app si pasa a tus seguidores; SS_PERFORMANCE = Instagram lo pasa solo si le va bien.
+ *   - audioId: una canción de la biblioteca de Instagram autorizada para apps (ver buscarAudio). Con volumenMusica y
+ *     volumenVideo (0 a 100) se mezcla con tu voz.
  */
-async function publishInstagramReel({ videoUrl, texto, esperar } = {}) {
+async function publishInstagramReel({ videoUrl, texto, esperar, prueba, audioId, volumenMusica, volumenVideo } = {}) {
   try {
     const igUserId = requireConfig('IG_BUSINESS_ACCOUNT_ID');
     const token = requireConfig('FB_PAGE_ACCESS_TOKEN');
     if (!videoUrl) return { success: false, error: 'Se requiere videoUrl para publicar un reel.' };
-    const params = new URLSearchParams({ media_type: 'REELS', video_url: videoUrl, caption: texto || '', share_to_feed: 'true', access_token: token });
+    if (prueba && !GRADUACIONES.includes(prueba)) return { success: false, error: `Reel de prueba: usa MANUAL o SS_PERFORMANCE (llegó ${prueba}).` };
+    const params = new URLSearchParams({ media_type: 'REELS', video_url: videoUrl, caption: texto || '', access_token: token });
+    if (prueba) params.set('trial_params', JSON.stringify({ graduation_strategy: prueba }));
+    else params.set('share_to_feed', 'true');
+    if (audioId) {
+      const audio = { audio_id: String(audioId) };
+      if (Number.isFinite(volumenMusica)) audio.audio_volume = volumenMusica;
+      if (Number.isFinite(volumenVideo)) audio.video_volume = volumenVideo;
+      params.set('audio_configuration', JSON.stringify(audio));
+    }
     const response = await fetch(`${GRAPH_BASE_URL}/${igUserId}/media`, { method: 'POST', body: params });
     const body = await response.json().catch(() => ({}));
     if (!response.ok || !body.id) {
-      return { success: false, error: `Instagram (crear reel) respondió ${response.status}: ${(body.error && body.error.message) || 'error desconocido'}` };
+      return { success: false, error: `Instagram (crear reel${prueba ? ' de prueba' : ''}) respondió ${response.status}: ${(body.error && body.error.message) || 'error desconocido'}` };
     }
     const status = await waitForContainer(body.id, token, esperar);
     if (status !== 'FINISHED') return { success: false, error: `Instagram no terminó de procesar el video (${status}).` };
@@ -147,7 +164,28 @@ async function publishInstagramReel({ videoUrl, texto, esperar } = {}) {
     if (!publishResponse.ok) {
       return { success: false, error: `Instagram (publicar reel) respondió ${publishResponse.status}: ${(publishBody.error && publishBody.error.message) || 'error desconocido'}` };
     }
-    return { success: true, data: { id: publishBody.id } };
+    return { success: true, data: prueba ? { id: publishBody.id, prueba } : { id: publishBody.id } };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+/**
+ * Busca música en la biblioteca de Instagram para apps (Instagram Audio API, GET /ig_audio). Sin texto trae la que
+ * está en tendencia. Solo devuelve canciones autorizadas para terceros, así que puede haber menos que en la app.
+ * Necesita cuenta Business o Creator conectada a una Página y el login de Facebook (no el de Instagram).
+ */
+async function buscarAudio({ texto } = {}) {
+  try {
+    const igUserId = requireConfig('IG_BUSINESS_ACCOUNT_ID');
+    const token = requireConfig('FB_PAGE_ACCESS_TOKEN');
+    const q = new URLSearchParams({ audio_type: 'music', user_id: igUserId, access_token: token });
+    if (texto) q.set('search_query', texto);
+    const response = await fetch(`${GRAPH_BASE_URL}/ig_audio?${q.toString()}`);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) return { success: false, error: `Instagram (buscar música) respondió ${response.status}: ${(body.error && body.error.message) || 'error desconocido'}` };
+    const canciones = (body.data || []).map((a) => ({ id: String(a.id), titulo: a.title || null, artista: a.display_artist || null }));
+    return { success: true, data: canciones };
   } catch (error) {
     return { success: false, error: error.message };
   }
@@ -183,4 +221,4 @@ async function publish(canal, datos) {
   return { success: false, error: `Canal no soportado: ${canal}. Usa 'facebook' o 'instagram'.` };
 }
 
-module.exports = { publish, publishToFacebook, publishToInstagram, publishInstagramCarousel, publishInstagramReel, publishFacebookMedia, waitForContainer };
+module.exports = { publish, publishToFacebook, publishToInstagram, publishInstagramCarousel, publishInstagramReel, publishFacebookMedia, waitForContainer, buscarAudio, GRADUACIONES };
