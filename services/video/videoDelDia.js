@@ -86,7 +86,7 @@ async function videoDelDia(opts = {}, deps = {}) {
   let enBandeja = null;
   if (opts.bandeja !== false) {
     try {
-      enBandeja = d.enviarABandeja({ archivo: video.data.archivo, titular: guion.titular, texto: guion.texto, hashtags, jobId: video.data.jobId });
+      enBandeja = d.enviarABandeja({ archivo: video.data.archivo, titular: guion.titular, texto: guion.texto, descripcion: guion.descripcion, hashtags, jobId: video.data.jobId });
     } catch (error) {
       avisos.push(`No pude dejarlo en la bandeja de Jarvis: ${error.message}`);
     }

@@ -33,7 +33,8 @@ test('videoDelDia: toma el mejor viral, escribe el guion y arma el video con for
   assert.deepEqual(r.data.video.deps, { db: 'base' });
   assert.equal(r.data.video.opts.tema, 'clientes que faltan');
   assert.equal(r.data.video.opts.viralPermalink, ganador.permalink);
-  assert.deepEqual(aBandeja, { archivo: 'data/videos/x.mp4', titular: r.data.guion.titular, texto: r.data.guion.texto, hashtags: ['pilates'], jobId: 55 });
+  assert.deepEqual(aBandeja, { archivo: 'data/videos/x.mp4', titular: r.data.guion.titular, texto: r.data.guion.texto, descripcion: r.data.guion.descripcion, hashtags: ['pilates'], jobId: 55 });
+  assert.match(aBandeja.descripcion, /GUÍA/, 'el post lleva la descripción de la marca con GUÍA');
   assert.equal(r.data.enBandeja, 'x.mp4');
   const msg = formatVideoDelDia(r);
   assert.match(msg, /con el león/);
