@@ -50,10 +50,10 @@ test('tablero: casos intermedios de voz, analista sin TikTok e Instagram por tok
   assert.match(por({ ALLOW_REAL_AI: '1' }, 'guionista').motivo, /plantillas/, 'sin llave de Gemini no gasta');
 });
 
-test('plan: lunes estudio + video, domingo video + analista, otros días solo video (hora de Bogotá)', () => {
+test('plan: lunes estudio + video, los demás días solo video; el analista no se repite (hora de Bogotá)', () => {
   assert.deepEqual(o.plan(new Date('2026-12-21T14:00:00Z')), ['estudio', 'video'], 'lunes');
   assert.deepEqual(o.plan(new Date('2026-12-22T03:00:00Z')), ['estudio', 'video'], 'martes 3 a. m. UTC sigue siendo lunes en Bogotá');
-  assert.deepEqual(o.plan(new Date('2026-12-20T14:00:00Z')), ['video', 'analista'], 'domingo');
+  assert.deepEqual(o.plan(new Date('2026-12-20T14:00:00Z')), ['video'], 'domingo: el analista ya corre el lunes 7:30 en su propia tarea');
   assert.deepEqual(o.plan(new Date('2026-12-23T14:00:00Z')), ['video']);
   assert.deepEqual(o.plan(new Date('2026-12-23T14:00:00Z'), 'analista'), ['analista']);
   assert.throws(() => o.plan(new Date(), 'jefe'), /--solo acepta estudio, video, analista/);
@@ -92,12 +92,13 @@ test('jornada: si uno falla o explota, sigue con los demás y dice cuál', async
     formatAnalista: undefined,
     analista: async () => ({ success: false, error: 'sin licencia SOCIAL' })
   });
-  const r = await o.jornada({ tenantId: 2, fecha: new Date('2026-12-20T14:00:00Z') }, d);
+  const r = await o.jornada({ tenantId: 2, fecha: new Date('2026-12-21T14:00:00Z') }, { ...d, estudio: d.analista, formatEstudio: undefined });
   assert.equal(r.success, false);
   const t = o.formatJornada(r);
   assert.match(t, /0 de 2 tareas salieron bien/);
   assert.match(t, /❌ Video del día\nError: FFmpeg no está instalado/);
-  assert.match(t, /❌ Analista semanal\nsin licencia SOCIAL/);
+  assert.match(t, /❌ Estudio de virales\nsin licencia SOCIAL/);
+  assert.equal(o.videoDeLaJornada(r), null, 'sin video no se manda nada');
   const uno = await o.jornada({ tenantId: 2, solo: 'estudio' }, deps({ now: () => new Date('2026-12-23T14:00:00Z'), estudio: async () => null, formatEstudio: undefined }));
   assert.match(o.formatJornada(uno), /1 tarea salió bien|0 de 1 tarea salió bien/);
   assert.equal(uno.data.dia, 'miércoles');
@@ -132,4 +133,31 @@ test('script: --estado muestra el tablero; la jornada usa el tenant del .env y -
   assert.match(sinValor.texto, /Jornada del/);
   const real = depsReales({});
   assert.deepEqual(Object.keys(real).sort(), ['analista', 'estudio', 'formatAnalista', 'formatEstudio', 'formatVideo', 'video']);
+});
+
+test('videoDeLaJornada: archivo y pie con el titular para Telegram', async () => {
+  const video = { success: true, data: { guion: { titular: '¿Cuántas citas pierdes?' }, video: { archivo: '/srv/v.mp4' } } };
+  const r = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => video }));
+  const v = o.videoDeLaJornada(r);
+  assert.equal(v.archivo, '/srv/v.mp4');
+  assert.match(v.caption, /Video del día con Lion: ¿Cuántas citas pierdes\?\nSi te gusta, súbelo como borrador/);
+  const sinTitular = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ success: true, data: { video: { archivo: 'a.mp4' } } }) }));
+  assert.match(o.videoDeLaJornada(sinTitular).caption, /^🎬 Video del día con Lion\n/);
+  const sinArchivo = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ success: true, data: {} }) }));
+  assert.equal(o.videoDeLaJornada(sinArchivo), null);
+  assert.equal(o.videoDeLaJornada({ success: false, error: 'x' }), null);
+});
+
+test('avisar: manda el resumen y el video; si el video no llega, lo dice por texto', async () => {
+  const { avisar } = require('../../scripts/oficina');
+  const textos = [];
+  const videos = [];
+  const broadcast = async (t) => textos.push(t);
+  await avisar({ texto: 'resumen', video: { archivo: '/srv/v.mp4', caption: 'pie' } }, { broadcast, sendVideo: async (v) => { videos.push(v); return { success: true }; } });
+  assert.deepEqual(textos, ['resumen']);
+  assert.deepEqual(videos, [{ archivo: '/srv/v.mp4', caption: 'pie' }]);
+  await avisar({ texto: 'r2', video: { archivo: '/srv/v.mp4' } }, { broadcast, sendVideo: async () => ({ success: false, error: 'muy grande' }) });
+  assert.match(textos[2], /quedó en el servidor \(\/srv\/v\.mp4\) pero no llegó a Telegram: muy grande/);
+  await avisar({ texto: 'r3', video: null }, { broadcast, sendVideo: async () => { throw new Error('no debía'); } });
+  assert.equal(textos.length, 4);
 });

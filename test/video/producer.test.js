@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { produceVideo, formatResult, nombreSalida } = require('../../services/video/producer');
+const { produceVideo, formatResult, nombreSalida, FONDOS_DIR } = require('../../services/video/producer');
 const { createFakeDb } = require('../social/fakeDb');
 
 const licensed = async () => ({ success: true });
@@ -73,8 +73,10 @@ test('produceVideo: voz grabada sin Whisper usa el texto; sin texto ni titular n
 test('produceVideo: errores claros (carpeta vacía, sin carpeta, FFmpeg que falla)', async () => {
   const deps = { requireProduct: licensed, run: async () => { throw new Error('ffmpeg terminó con código 1'); }, probe: async () => 10, now: NOW, env: {} };
   const vacia = fs.mkdtempSync(path.join(os.tmpdir(), 'vacia-'));
-  assert.match((await produceVideo({ tenantId: 1, carpeta: vacia, texto: 'hola' }, deps)).error, /no tiene videos ni fotos/);
-  assert.match((await produceVideo({ tenantId: 1, carpeta: path.join(vacia, 'no'), texto: 'hola' }, deps)).error, /No encuentro la carpeta/);
+  assert.match((await produceVideo({ tenantId: 1, carpeta: vacia, texto: 'hola', formato: 'viajes' }, deps)).error, /no tiene videos ni fotos/);
+  assert.match((await produceVideo({ tenantId: 1, carpeta: path.join(vacia, 'no'), texto: 'hola', formato: 'viajes' }, deps)).error, /No encuentro la carpeta/);
+  const sinFondos = await produceVideo({ tenantId: 1, carpeta: vacia, texto: 'hola', formato: 'personaje', fondosDir: vacia }, deps);
+  assert.match(sinFondos.error, /no tiene videos ni fotos/, 'con Lion y sin fondos tampoco hay video');
   const r = await produceVideo({ tenantId: 1, carpeta: archivo(), texto: 'hola' , salidaDir: vacia }, deps);
   assert.match(r.error, /código 1/);
   assert.match(formatResult(r), /No se pudo armar el video/);
@@ -159,4 +161,19 @@ test('produceVideo: el lunes sin avatar sale el león con aviso; formato inváli
   const viajes = await produceVideo({ tenantId: 1, carpeta, texto: 'Hola', salidaDir, formato: 'viajes' }, deps);
   assert.equal(viajes.data.formato, 'viajes');
   assert.match(formatResult(viajes), /solo con tus viajes/);
+});
+
+test('produceVideo con Lion sin tus fotos (servidor): sale sobre los fondos de la marca y lo avisa', async () => {
+  const corridas = [];
+  const salidaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salida-'));
+  const deps = { requireProduct: licensed, run: async (a) => corridas.push(a), probe: async () => 10, now: NOW, env: {} };
+  for (const carpeta of [path.join(salidaDir, 'no-existe'), fs.mkdtempSync(path.join(os.tmpdir(), 'vacia-'))]) {
+    const r = await produceVideo({ tenantId: 1, carpeta, texto: 'Hola, soy Lion', titular: 'T', formato: 'personaje', salidaDir }, deps);
+    assert.equal(r.success, true, r.error);
+    assert.match(r.data.aviso, /fondos de la marca/);
+    assert.ok(r.data.clips.every((c) => c.path.includes(path.join('assets', 'fondos'))), 'solo fondos propios');
+  }
+  const conFotos = await produceVideo({ tenantId: 1, carpeta: archivo(['a.jpg']), texto: 'Hola', formato: 'personaje', salidaDir }, deps);
+  assert.equal(conFotos.data.aviso, null, 'con tus fotos no hay aviso');
+  assert.ok(fs.readdirSync(FONDOS_DIR).filter((f) => f.endsWith('.png')).length >= 4, 'los fondos vienen en el repo');
 });

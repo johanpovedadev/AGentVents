@@ -312,3 +312,28 @@ saber de un vistazo qué agente está listo y qué le falta.
 - TikTok: apagado; el mensaje lo dice. Se activa solo con el sí de Johan a Apify.
 
 **Consecuencias.** Cero costo en APIs; la búsqueda abierta gasta ~430 unidades de cuota de YouTube por semana. La explicación de cada ganador usa la IA real solo con `ALLOW_REAL_AI=1` (unos pocos videos por semana). Business Discovery solo lee cuentas Business o Creator; si alguna no se puede leer, el mensaje lo avisa y sigue con las demás. Se instala con `mudar_agentvents_oracle.bat` desde el PC.
+
+## ADR-024: La oficina de contenido corre sola en Oracle a las 9:00 (20 dic 2026)
+
+**Contexto.** Johan, por llamada el 20 dic 2026, dijo que sí a "programar la oficina de contenido para que corra sola
+a las 9 de la mañana". Esto reemplaza la línea de ADR-022 que dejaba la programación para después. En el servidor no
+están sus fotos de viaje (el `.bat` de mudanza no sube `data/`) y Jarvis, que lee la bandeja `/publicar`, corre en su
+PC, así que un video que se quede en una carpeta del servidor nadie lo vería.
+
+**Decisión.**
+- `agentvents-oficina` en `deploy/oracle/ecosystem.oracle.config.js`: `scripts/oficina.js --telegram`, todos los días
+  a las 9:00 (hora de Bogotá, `cron_restart`, termina sola). No abre puertos.
+- La jornada ya no incluye al analista: él tiene su propia tarea (lunes 7:30) y correrlo dos veces repetiría el resumen.
+  Queda `--solo analista` para correrlo a mano.
+- Video con Lion sin fotos: si la carpeta del archivo no existe o está vacía, el productor usa `assets/fondos/` (cuatro
+  fondos propios con los colores de la ficha, `tools/dibujarFondos.py`) y lo avisa. Los videos solo de viajes siguen
+  necesitando las fotos.
+- Con `--telegram` llegan el resumen y el archivo del video (`telegramNotifier.sendVideo`, límite de 50 MB de la API de
+  bots; el video del día pesa 1 a 2 MB). El video también queda en la bandeja del servidor por si Jarvis se muda allá.
+- El instalador avisa si falta FFmpeg y no lo instala solo.
+
+**Por qué.** Así el video del día existe aunque el PC esté apagado, y Johan lo recibe donde ya mira. Para recordarlo:
+"cron = despertador; PM2 = el que se acuerda de ponerlo cada noche".
+
+**Límite.** Sin `VIDEO_VOZ=google` y su llave en el `.env`, el video sale sin voz (lo dice el tablero). La oficina
+nunca publica: subirlo como borrador sigue siendo de Johan.
