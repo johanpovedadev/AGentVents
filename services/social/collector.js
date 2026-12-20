@@ -29,7 +29,7 @@ function defaultDeps() {
 }
 
 /**
- * Conector de una cuenta. Tu propia cuenta de TikTok se lee gratis por la API oficial (tiktokPropio, ADR-020);
+ * Conector de una cuenta. Tu propia cuenta de TikTok se lee gratis por la API oficial (tiktokPropio, ADR-021);
  * Apify (tiktok) queda solo para la competencia. Si no se inyecta tiktokPropio, se usa el de la red.
  */
 function connectorFor(account, connectors) {

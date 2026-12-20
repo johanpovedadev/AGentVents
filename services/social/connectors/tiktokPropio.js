@@ -2,7 +2,7 @@ const { toNumber } = require('../http');
 const tiktokPublisher = require('../../publisher/tiktokPublisher');
 
 /**
- * Conector de TU cuenta de TikTok por la API oficial (Display API), gratis (20 dic 2026, ADR-020).
+ * Conector de TU cuenta de TikTok por la API oficial (Display API), gratis (20 dic 2026, ADR-021).
  *
  * En fácil: para leer videos AJENOS de TikTok solo hay robots de pago (Apify). Pero para leer TUS videos, TikTok sí
  * tiene una puerta oficial y gratis: tú le das permiso a la app una vez y la app puede ver tus seguidores y, por cada

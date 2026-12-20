@@ -80,7 +80,7 @@ SELECT max(ms.day) AS ultimo
 const DIAS_SIN_FOTO_ALERTA = 2;
 
 // Videos del día sin su video de TikTok: se enlazan con el primer video tuyo de TikTok publicado en las 72 h
-// siguientes a armarlos (lo publicaste tú desde el borrador, así que TikTok le da otro id). ADR-020.
+// siguientes a armarlos (lo publicaste tú desde el borrador, así que TikTok le da otro id). ADR-021.
 const SQL_SIN_ENLAZAR_TIKTOK = `
 SELECT j.id, m.platform_media_id, m.published_at
   FROM social.video_job j

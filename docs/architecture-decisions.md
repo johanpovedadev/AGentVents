@@ -256,7 +256,7 @@ navega: la IA no puede agregar datos nuevos y marca "(por confirmar)" lo dudoso;
 revisar el borrador.
 
 
-## ADR-020: Tu cuenta de TikTok se mide gratis por la Display API oficial (20 dic 2026)
+## ADR-021: Tu cuenta de TikTok se mide gratis por la Display API oficial (20 dic 2026)
 
 **Contexto.** Johan publica primero en TikTok (desde el borrador que deja el publicador, ADR-017), pero el analista
 solo medía Instagram. La única forma de leer TikTok era Apify (ADR-009), que es de pago y Johan no aceptó el precio.

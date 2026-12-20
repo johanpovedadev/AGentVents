@@ -134,7 +134,7 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 
 | ID | Categoría | Requisito | Estado |
 |---|---|---|---|
-| OFI-RNF-01 | Simplicidad | Sin un "jefe" con IA: la jornada es código con orden fijo (ADR-020). | ⏳ |
+| OFI-RNF-01 | Simplicidad | Sin un "jefe" con IA: la jornada es código con orden fijo (ADR-022). | ⏳ |
 | OFI-RNF-02 | Producción | La jornada no se programa sola en Oracle ni en PM2: programarla es decisión de Johan. | ⏳ |
 | OFI-RNF-03 | Pruebas | Todos los agentes se inyectan, así la jornada se prueba sin red, sin FFmpeg y sin IA. | ⏳ |
 | OFI-RNF-04 | Multi-tenant | Exige tenant y licencia `SOCIAL` (cada agente la verifica). | ⏳ |

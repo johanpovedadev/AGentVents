@@ -121,7 +121,7 @@ async function subirBorrador({ archivo }, { env = process.env, fetchImpl = globa
 
 /**
  * Permisos que se piden al autorizar. Por defecto solo video.upload (subir borradores). Para que el analista lea tu
- * TikTok (ADR-020) se agregan los de lectura: TIKTOK_SCOPES=video.upload,user.info.basic,user.info.stats,video.list.
+ * TikTok (ADR-021) se agregan los de lectura: TIKTOK_SCOPES=video.upload,user.info.basic,user.info.stats,video.list.
  * Cada scope tiene que estar aprobado para la app en developers.tiktok.com.
  */
 function scopes(env = process.env) {
