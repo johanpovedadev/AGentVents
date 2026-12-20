@@ -15,10 +15,12 @@ async function main() {
   const a = parseArgs(process.argv.slice(2));
   const tenantId = a.tenant || process.env.SOCIAL_TENANT_ID;
   const propio = String(tenantId) === String(process.env.SOCIAL_TENANT_ID || '1');
-  const result = await analisisSemanal({ tenantId }, {
-    db: require('../services/social/db'),
+  const db = require('../services/social/db');
+  // La corrida queda en social.job_run para la pantalla "Oficina" de Lion Platform (ADR-025).
+  const result = await require('../services/oficina/registro').conRegistro({ db, job: 'analista', tenantId }, () => analisisSemanal({ tenantId }, {
+    db,
     listProspects: propio ? require('../services/lionPlatformClient').listProspects : null
-  });
+  }), { resumen: formatAnalisis, revision: (r) => require('../services/oficina/lion').revisar('analista', r) });
   const text = formatAnalisis(result);
   console.log(text);
   if (a.telegram) await require('../services/notifier').broadcast(text);

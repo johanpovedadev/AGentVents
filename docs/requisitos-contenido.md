@@ -115,7 +115,7 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 | 5 | Publicador | `publisher/publishQueued.js` | ✅ con ✅ de Johan |
 | 6 | Marca | `branding/ficha.js` | ✅ |
 | 7 | Guionista | `video/guion.js` (dentro del editor) | ✅ |
-| 8 | Jefe | `oficina/oficina.js` (jornada, sin IA) | Descartado como IA: lo reemplaza `pnpm oficina` |
+| 8 | Jefe (Lion) | `oficina/lion.js` + jornada | ✅ revisa y aprueba o devuelve, con reglas fijas, sin IA |
 | 9 | Clonación de cara | — | Descartado: costo y confianza |
 
 ### Requisitos funcionales
@@ -129,6 +129,9 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 | OFI-RF-05 | La jornada nunca publica: el video queda en la bandeja y llega a Telegram esperando el ✅ de Johan. | ✅ `oficina.jornada` |
 | OFI-RF-06 | La publicación lleva la **descripción** de la marca (titular, firma de Lion, "escribe GUÍA") más los hashtags, no el texto que dice la voz. | ✅ `video/bandeja.textoDelPost` + `videoDelDia.js` |
 | OFI-RF-07 | Un solo resumen por Telegram al final de la jornada (con `--telegram`). | ✅ `oficina.jornada` |
+
+| OFI-RF-08 | Cada corrida queda anotada (corriendo, bien, falló, resumen corto, si espera ✅) para verla en la pantalla "Oficina" de Lion Platform. | ✅ `oficina/registro.js`, migración 008 |
+| OFI-RF-09 | Lion, el jefe, revisa el trabajo de cada agente con reglas fijas y lo aprueba o lo devuelve con el motivo antes de que llegue a Johan. | ✅ `oficina/lion.js` (ADR-025) |
 
 ### Requisitos no funcionales
 

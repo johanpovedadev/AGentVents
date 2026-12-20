@@ -48,3 +48,8 @@ test('cada tarea termina sola, en hora de Bogotá, y su script existe en el repo
 test('el importador de chats de WhatsApp NO se muda (lee archivos del PC)', () => {
   assert.ok(!config.apps.some((a) => /importWhatsappChats/.test(a.script)));
 });
+
+test('el instalador registra el catálogo de la oficina después de las migraciones', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  assert.ok(sh.indexOf('scripts/registrarAgentes.js') > sh.indexOf('scripts/migrate.js'));
+});

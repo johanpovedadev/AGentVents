@@ -11,14 +11,15 @@ const LLENO = {
   PUBLIC_MEDIA_BASE_URL: 'https://media', BRANDING_FICHA: 'ficha.json'
 };
 
-test('tablero: los 9 agentes, 2 descartados; con todo puesto los 7 quedan listos y nunca muestra valores', () => {
+test('tablero: los 9 agentes, solo el clon descartado; con todo puesto los 8 quedan listos y nunca muestra valores', () => {
   const e = o.estadoOficina({ env: LLENO });
   assert.equal(e.length, 9);
   assert.deepEqual(e.map((a) => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  assert.deepEqual(e.filter((a) => a.estado === 'descartado').map((a) => a.id), ['jefe', 'clon']);
+  assert.deepEqual(e.filter((a) => a.estado === 'descartado').map((a) => a.id), ['clon']);
   assert.ok(e.filter((a) => a.estado !== 'descartado').every((a) => a.estado === 'listo'));
   const t = o.formatEstado(e);
-  assert.match(t, /7 de 7 agentes listos/);
+  assert.match(t, /8 de 8 agentes listos/);
+  assert.match(t, /Jefe \(Lion\): revisa con reglas fijas/);
   assert.match(t, /Analista: mide Instagram y TikTok/);
   assert.match(t, /busca en YouTube Shorts, Instagram, TikTok \(Apify, de pago\)/);
   assert.match(t, /reparte a tiktok, instagram, facebook/);
@@ -29,14 +30,15 @@ test('tablero: los 9 agentes, 2 descartados; con todo puesto los 7 quedan listos
 
 test('tablero vacío: dice en palabras qué le falta a cada uno', () => {
   const t = o.formatEstado(o.estadoOficina({ env: {} }));
-  assert.match(t, /3 de 7 agentes listos/);
+  assert.match(t, /4 de 8 agentes listos/);
   assert.match(t, /faltan DATABASE_URL, LION_PLATFORM_BASE_URL/);
   assert.match(t, /sale sin voz/);
   assert.match(t, /no tiene de dónde buscar/);
   assert.match(t, /TikTok sin conectar.*falta PUBLIC_MEDIA_BASE_URL/);
   assert.match(t, /con plantillas, sin gastar IA/);
   assert.match(t, /con la ficha base de Lion/);
-  assert.match(t, /🚫 8\. Jefe/);
+  assert.match(t, /✅ 8\. Jefe \(Lion\)/);
+  assert.match(t, /🚫 9\. Clonación de cara/);
 });
 
 test('tablero: casos intermedios de voz, analista sin TikTok e Instagram por token de página', () => {

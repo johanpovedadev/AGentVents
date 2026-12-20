@@ -24,7 +24,8 @@
     "reels-de-prueba": "node scripts/reelsDePrueba.js",
     "tiktok-autorizar": "node scripts/tiktokAutorizar.js",
     "estudio-virales": "node scripts/estudioVirales.js",
-    "oficina": "node scripts/oficina.js"
+    "oficina": "node scripts/oficina.js",
+    "registrar-agentes": "node scripts/registrarAgentes.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

@@ -17,13 +17,24 @@ function depsReales(env = process.env) {
   const { estudioVirales, formatEstudio } = require('../services/social/estudioVirales');
   const { videoDelDia, formatVideoDelDia } = require('../services/video/videoDelDia');
   const { analisisSemanal, formatAnalisis } = require('../services/video/analista');
+  const { conRegistro } = require('../services/oficina/registro');
+  // Cada tarea anota su corrida en social.job_run para la pantalla "Oficina" de Lion Platform (ADR-025).
+  const lion = require('../services/oficina/lion');
+  // Cada trabajo lo revisa Lion (aprueba o devuelve) y la corrida queda anotada con su veredicto.
+  const anotar = (job, trabajo, resumen, esperaAprobacion) => ({ tenantId }) =>
+    conRegistro({ db, job, tenantId }, async () => {
+      const r = await trabajo({ tenantId });
+      if (r && typeof r === 'object') r.revisionLion = lion.revisar(job, r);
+      return r;
+    }, { resumen, esperaAprobacion, revision: (r) => (r && r.revisionLion) || null });
   return {
-    estudio: ({ tenantId }) => estudioVirales({ tenantId }, { db }),
-    video: ({ tenantId }) => videoDelDia({ tenantId, ...oficina.opcionesVideo(env) }, { videoDeps: { db } }),
-    analista: ({ tenantId }) => analisisSemanal({ tenantId }, {
+    estudio: anotar('estudio', ({ tenantId }) => estudioVirales({ tenantId }, { db }), formatEstudio),
+    video: anotar('video', ({ tenantId }) => videoDelDia({ tenantId, ...oficina.opcionesVideo(env) }, { videoDeps: { db } }),
+      formatVideoDelDia, (r) => Boolean(r.data && r.data.video && r.data.video.archivo)),
+    analista: anotar('analista', ({ tenantId }) => analisisSemanal({ tenantId }, {
       db,
       listProspects: String(tenantId) === String(env.SOCIAL_TENANT_ID || '1') ? require('../services/lionPlatformClient').listProspects : null
-    }),
+    }), formatAnalisis),
     formatEstudio,
     formatVideo: formatVideoDelDia,
     formatAnalista: formatAnalisis
