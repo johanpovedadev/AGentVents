@@ -40,7 +40,7 @@ test('requireProduct devuelve un error legible si no hay licencia', async () => 
   assert.equal((await license.requireProduct(1, 'SOCIAL')).success, true);
   const denied = await license.requireProduct(2, 'SOCIAL');
   assert.equal(denied.success, false);
-  assert.match(denied.error, /tenant 2 no tiene licencia activa de SOCIAL/);
+  assert.match(denied.error, /tenant 2 no tiene licencia activa de SOCIAL: se prende en Lion Platform, en Gestionar negocios, casilla SOCIAL\./);
 });
 
 test('falla cerrado si Lion Platform no responde', async () => {

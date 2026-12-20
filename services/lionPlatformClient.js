@@ -114,6 +114,16 @@ async function listTenants() {
   return lionRequest('/admin/tenants');
 }
 
+/** Crea un negocio (tenant) con sus productos. Solo SUPER_ADMIN. */
+async function createTenant({ name, slug, products }) {
+  return lionRequest('/admin/tenants', { method: 'POST', body: JSON.stringify({ name, slug, products }) });
+}
+
+/** Reemplaza los productos licenciados de un negocio. Solo SUPER_ADMIN. */
+async function updateTenantProducts(tenantId, products) {
+  return lionRequest(`/admin/tenants/${encodeURIComponent(tenantId)}/products`, { method: 'PATCH', body: JSON.stringify({ products }) });
+}
+
 /** Deja una nota en el historial del prospecto (ej. "No quiere bot; paga si le recuperan la cuenta"). */
 async function addNote(prospectId, description) {
   return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/activities`, {
@@ -169,4 +179,4 @@ async function updateStage(prospectId, stage) {
   });
 }
 
-module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };
+module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, createTenant, updateTenantProducts, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };

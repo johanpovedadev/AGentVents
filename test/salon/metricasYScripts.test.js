@@ -86,9 +86,13 @@ test('scripts/publicar: el lote sale como una tarjeta; ✅ aprueba todo sin publ
 test('scripts/salonPruebas: la vuelta y "armar" con dependencias falsas; avisar solo cuando hay algo', async () => {
   const db = { query: async (sql) => (/estado = ANY/.test(sql) ? [{ id: 4, estado: 'publicado' }] : []), close: async () => {} };
   const deps = { db, requireProduct: async () => ({ success: true }), d: queue.dirs(fs.mkdtempSync(path.join(os.tmpdir(), 'salon-cli-'))) };
-  const vuelta = await salonScript.main(['--tenant', '1'], { env: { SALON_AUTO: '0' }, deps });
+  const vuelta = await salonScript.main(['--tenant', '4'], { env: { SALON_AUTO: '0' }, deps });
+  const lion = await salonScript.main([], { env: { SALON_AUTO: '0' }, deps, tenantPropio: async () => ({ success: true, id: '4' }) });
+  assert.equal(lion.ok, true);
+  const sinLion = await salonScript.main([], { env: {}, deps, tenantPropio: async () => ({ success: false, error: 'sin red' }) });
+  assert.deepEqual([sinLion.ok, sinLion.texto], [false, '🧪 Salón de pruebas: sin red']);
   assert.deepEqual([vuelta.ok, vuelta.texto, vuelta.mosaico], [true, '', null]);
-  const armar = await salonScript.main(['armar', '--tenant', '1', '--ronda', 'estilos'], { env: {}, deps });
+  const armar = await salonScript.main(['armar', '--tenant', '4', '--ronda', 'estilos'], { env: {}, deps });
   assert.match(armar.texto, /lote en curso \(#4, publicado\)/);
   const enviados = [];
   const broadcast = async (t) => enviados.push(t);

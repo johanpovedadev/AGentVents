@@ -128,10 +128,15 @@ test('script: --estado muestra el tablero; la jornada usa el tenant del .env y -
   assert.equal(e.ok, true);
   assert.match(e.texto, /🏢 Oficina de contenido/);
   const d = deps();
-  const r = await main(['--solo', 'analista'], { env: { SOCIAL_TENANT_ID: '9' }, deps: d });
+  const r = await main(['--solo', 'analista'], { env: { SOCIAL_TENANT_ID: '9' }, deps: d, tenantPropio: async ({ env }) => ({ success: true, id: env.SOCIAL_TENANT_ID }) });
   assert.equal(r.ok, true);
   assert.deepEqual(d.llamadas, [['analista', '9']]);
-  const sinValor = await main(['--tenant', '3', '--solo'], { env: {}, deps: deps() });
+  const porDefecto = deps();
+  await main(['--solo', 'analista'], { env: {}, deps: porDefecto, tenantPropio: async () => ({ success: true, id: '4' }) });
+  assert.deepEqual(porDefecto.llamadas, [['analista', '4']], 'sin --tenant va tu negocio Lion, nunca el 1 (Mundo Helados)');
+  const sinLion = await main(['--solo', 'analista'], { env: {}, deps: deps(), tenantPropio: async () => ({ success: false, error: 'sin red' }) });
+  assert.deepEqual([sinLion.ok, sinLion.texto], [false, '🏢 Jornada de la oficina: sin red']);
+  const sinValor = await main(['--tenant', '3', '--solo'], { env: {}, deps: deps(), tenantPropio: async () => ({ success: false, error: 'x' }) });
   assert.match(sinValor.texto, /Jornada del/);
   const real = depsReales({});
   assert.deepEqual(Object.keys(real).sort(), ['analista', 'estudio', 'formatAnalista', 'formatEstudio', 'formatVideo', 'subir', 'video']);

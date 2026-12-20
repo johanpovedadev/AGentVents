@@ -440,3 +440,18 @@ corre solo. Para recordarlo: "una variable a la vez, como el experimento de las 
 - Pocas vistas por versión pueden dejar rondas sin ganador; por eso el mínimo de vistas y el empate explícito.
 - El tiempo de las frases en chat y solo texto se reparte por el largo del texto, no por la voz real: puede ir un poco
   adelantado o atrasado frente a la voz.
+
+## ADR-029: Tu negocio en Lion Platform es "Lion", no el 1 (20 dic 2026)
+
+**Contexto.** El salón, la oficina y los referentes usaban el negocio 1 cuando no se les decía otro. En Lion Platform
+el 1 es Mundo Helados (el primero que se creó) y nadie tenía la licencia SOCIAL, así que Jarvis decía "El tenant 1 no
+tiene licencia activa de SOCIAL". Johan es el administrador de todo y su marca necesita su propio negocio.
+
+**Decisión.** `services/negocioPropio.js` busca el negocio por su slug (`SOCIAL_TENANT_SLUG`, por defecto `lion`).
+Si no existe lo crea con SOCIAL por la API de administración (la cuenta del agente es SUPER_ADMIN); si existe sin
+SOCIAL, se la suma sin quitarle nada. `SOCIAL_TENANT_ID` en el `.env`, si está, sigue mandando. Lo usan el salón, la
+oficina, el analista y el reporte de referentes cuando no reciben `--tenant`.
+
+**Por qué.** Por nombre no hay que saber qué número le tocó al negocio en cada base, y el seed es idempotente (si ya
+está, no hace nada). Se hizo por la API y no con una migración de Flyway porque la V28 la tiene otro PR abierto de
+lion-platform-api. Para recordarlo: "buscar por nombre, no por número".
