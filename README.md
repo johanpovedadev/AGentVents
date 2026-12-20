@@ -126,6 +126,10 @@ pnpm revisar-llaves
 
 Le pregunta a Instagram y a YouTube "¿quién soy?" con las llaves del `.env` y dice ✅ o ❌ con el motivo (por ejemplo, token de Meta vencido, código 190). Nunca muestra las llaves. El instalador de Oracle lo corre al final.
 
+Si Instagram responde, también revisa, **sin publicar nada**, lo que necesita el reparto (ADR-017): si el token puede
+publicar reels (eso mismo sirve para los reels de prueba), si la música por API (Audio API) contesta y, con `META_APP_ID`
+en el `.env`, qué permisos tiene el token y cuándo vence. Si falta algo, dice cuál permiso.
+
 **Dónde poner tu material (en el PC, dentro de AGentVents; git lo ignora):**
 
 ```

@@ -11,7 +11,7 @@ async function main() {
   const text = formatLlaves(r);
   console.log(text);
   if (process.argv.includes('--telegram')) await require('../services/notifier').broadcast(text);
-  if (r.some((x) => !x.ok)) process.exitCode = 1;
+  if (r.some((x) => x.ok === false)) process.exitCode = 1;
 }
 
 main().catch((error) => { console.error(`Error revisando llaves: ${error.message}`); process.exitCode = 1; });
