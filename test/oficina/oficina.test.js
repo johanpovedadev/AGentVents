@@ -134,7 +134,7 @@ test('script: --estado muestra el tablero; la jornada usa el tenant del .env y -
   const sinValor = await main(['--tenant', '3', '--solo'], { env: {}, deps: deps() });
   assert.match(sinValor.texto, /Jornada del/);
   const real = depsReales({});
-  assert.deepEqual(Object.keys(real).sort(), ['analista', 'estudio', 'formatAnalista', 'formatEstudio', 'formatVideo', 'video']);
+  assert.deepEqual(Object.keys(real).sort(), ['analista', 'estudio', 'formatAnalista', 'formatEstudio', 'formatVideo', 'subir', 'video']);
 });
 
 test('videoDeLaJornada: archivo y pie con el titular para Telegram', async () => {
@@ -142,7 +142,7 @@ test('videoDeLaJornada: archivo y pie con el titular para Telegram', async () =>
   const r = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => video }));
   const v = o.videoDeLaJornada(r);
   assert.equal(v.archivo, '/srv/v.mp4');
-  assert.match(v.caption, /Video del día con Lion: ¿Cuántas citas pierdes\?\nSi te gusta, súbelo como borrador/);
+  assert.match(v.caption, /Video del día con Lion: ¿Cuántas citas pierdes\?\n\nSi te gusta, súbelo como borrador/);
   const sinTitular = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ success: true, data: { video: { archivo: 'a.mp4' } } }) }));
   assert.match(o.videoDeLaJornada(sinTitular).caption, /^🎬 Video del día con Lion\n/);
   const sinArchivo = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ success: true, data: {} }) }));
@@ -162,4 +162,29 @@ test('avisar: manda el resumen y el video; si el video no llega, lo dice por tex
   assert.match(textos[2], /quedó en el servidor \(\/srv\/v\.mp4\) pero no llegó a Telegram: muy grande/);
   await avisar({ texto: 'r3', video: null }, { broadcast, sendVideo: async () => { throw new Error('no debía'); } });
   assert.equal(textos.length, 4);
+});
+
+test('jornada: con Lion aprobado sube sola como borrador; devuelto o sin revisor, no sube', async () => {
+  const video = { success: true, data: { guion: { titular: 'Citas', descripcion: 'Lion te cuenta.\nEscribe GUÍA' }, video: { archivo: '/srv/v.mp4', voz: 'google' } } };
+  const subidas = [];
+  const subir = async (r) => { subidas.push(r); return { success: true, data: { subidas: [{ red: 'tiktok', ok: true, id: 'p1' }, { red: 'youtube', ok: true, id: 'y1' }], avisos: [] } }; };
+  const aprobado = { veredicto: 'aprobado', motivos: [], notas: [] };
+  const r = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ ...video, revisionLion: aprobado }), subir }));
+  assert.equal(subidas.length, 1);
+  const t = o.formatJornada(r);
+  assert.match(t, /📤 Quedó como borrador en tu TikTok\./);
+  assert.match(t, /📤 Quedó como Short privado en YouTube\./);
+  const v = o.videoDeLaJornada(r);
+  assert.match(v.caption, /Ya quedó como borrador en tu TikTok y como Short privado en YouTube\. Ábrelo en la app/);
+  assert.match(v.caption, /Escribe GUÍA$/, 'el texto para pegar va al final (TikTok no deja ponerlo por la API)');
+
+  const devuelto = { veredicto: 'devuelto', motivos: ['dura muy poco'], notas: [] };
+  await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ ...video, revisionLion: devuelto }), subir }));
+  await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => video, subir }));
+  assert.equal(subidas.length, 1, 'si Lion lo devuelve o nadie lo revisó, no se sube');
+
+  const explota = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ ...video, revisionLion: aprobado }), subir: async () => { throw new Error('se cayó internet'); } }));
+  assert.equal(explota.success, true, 'una subida que falla no tumba la jornada');
+  assert.match(o.formatJornada(explota), /⚠️ se cayó internet/);
+  assert.match(o.videoDeLaJornada(explota).caption, /Si te gusta, súbelo como borrador/);
 });

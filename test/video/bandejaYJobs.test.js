@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const queue = require('../../services/publisher/queue');
 const { enviarABandeja, textoDelPost } = require('../../services/video/bandeja');
-const { registrarPublicacion, marcarMedidos } = require('../../services/video/jobs');
+const { registrarPublicacion, registrarBorradores, marcarMedidos } = require('../../services/video/jobs');
 const { createFakeDb } = require('../social/fakeDb');
 
 function base() {
@@ -59,4 +59,12 @@ test('jobs: sin reloj inyectado usa la hora actual', async () => {
   await marcarMedidos(1, { db });
   assert.ok(!Number.isNaN(Date.parse(db.calls[0].params[1])));
   assert.ok(!Number.isNaN(Date.parse(db.calls[1].params[1])));
+});
+
+test('jobs: borradores subidos quedan esperando tu aprobación con sus ids, sin marcarse publicados', async () => {
+  const db = createFakeDb();
+  await registrarBorradores({ jobId: 9, tiktokPublishId: 'pub-1' }, { db });
+  assert.deepEqual(db.calls[0].params, [9, 'pub-1', null]);
+  assert.match(db.calls[0].sql, /WHEN estado = 'armado' THEN 'esperando_aprobacion'/);
+  assert.doesNotMatch(db.calls[0].sql, /publicado_at/);
 });

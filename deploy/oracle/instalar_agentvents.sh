@@ -34,6 +34,12 @@ if [ -n "$EVOKEY" ]; then
 else
   echo "   (sin EVOLUTION_APIKEY en $STACK_ENV: el envío de ventas queda sin WhatsApp hasta correr escucha_313.sh)"
 fi
+# La voz de Lion en el video de la oficina (ADR-027). Solo dice si la llave está, nunca la muestra.
+if grep -qE '^GOOGLE_TTS_API_KEY=.+' "$NUEVO/.env"; then
+  echo "   Voz de Lion (Google): llave puesta"
+else
+  echo "   AVISO: falta GOOGLE_TTS_API_KEY en el .env del PC; el video de la oficina no podrá salir con voz"
+fi
 chmod 600 "$NUEVO/.env"
 
 echo "== 3. Dependencias"

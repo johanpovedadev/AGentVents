@@ -25,6 +25,9 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-oficina'].args, '--telegram', 'el video llega a Telegram: Jarvis no ve la carpeta del servidor');
   assert.strictEqual(byName['agentvents-salon'].cron_restart, '*/15 7-22 * * *', 'salón de pruebas: cada 15 min de día, sube lo aprobado y mide');
   assert.strictEqual(byName['agentvents-salon'].args, 'salon scripts/salonPruebas.js --telegram');
+  assert.deepStrictEqual(byName['agentvents-oficina'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
+    'la oficina sale con la voz de Lion sin prender el resto de la IA');
+  assert.strictEqual(byName['agentvents-analista'].env.ALLOW_REAL_TTS, undefined, 'solo la oficina usa la voz real');
 });
 
 test('el instalador registra y para la oficina, y avisa si falta FFmpeg sin instalarlo', () => {
@@ -32,6 +35,8 @@ test('el instalador registra y para la oficina, y avisa si falta FFmpeg sin inst
   assert.match(sh, /pm2 delete [^\n]*agentvents-oficina/);
   assert.match(sh, /pm2 stop [^\n]*agentvents-oficina/);
   assert.match(sh, /command -v ffmpeg/);
+  assert.match(sh, /GOOGLE_TTS_API_KEY=\.\+/, 'avisa si falta la llave de la voz');
+  assert.doesNotMatch(sh, /echo[^\n]*\$\(grep[^\n]*GOOGLE_TTS/, 'nunca muestra la llave');
   assert.doesNotMatch(sh, /^\s*sudo apt-get/m, 'no instala nada en el servidor por su cuenta');
 });
 
