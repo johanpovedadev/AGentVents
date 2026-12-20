@@ -256,7 +256,52 @@ navega: la IA no puede agregar datos nuevos y marca "(por confirmar)" lo dudoso;
 revisar el borrador.
 
 
-## ADR-020: Reporte semanal de referentes (Martell y Hormozi) gratis, en Oracle (20 dic 2026)
+## ADR-021: Tu cuenta de TikTok se mide gratis por la Display API oficial (20 dic 2026)
+
+**Contexto.** Johan publica primero en TikTok (desde el borrador que deja el publicador, ADR-017), pero el analista
+solo medía Instagram. La única forma de leer TikTok era Apify (ADR-009), que es de pago y Johan no aceptó el precio.
+
+**Decisión.**
+- `services/social/connectors/tiktokPropio.js` lee TU cuenta con la Display API: `GET /v2/user/info/` (seguidores y
+  número de videos, scope `user.info.stats`) y `POST /v2/video/list/` (vistas, likes, comentarios y compartidos de cada
+  video público, scope `video.list`). Máximo 3 páginas de 20 por corrida. Guardados, alcance y tiempo visto: `null`.
+- Mismo token que el publicador; la autorización pide los scopes de `TIKTOK_SCOPES` (por defecto solo `video.upload`,
+  para no romper lo que ya está aprobado). Llega apagado: `TIKTOK_PROPIO=apagado | simulado | api`.
+- El recolector usa este conector para la cuenta propia de TikTok (`is_competitor = false`); Apify queda solo para la
+  competencia. Lo simulado nunca se guarda.
+- El analista enlaza cada video del día con el primer video tuyo de TikTok publicado en las 72 h siguientes
+  (`video_job.tiktok_media_id`, migración 007), suma las vistas de las dos redes y avisa si TikTok deja de traer datos.
+  `tiktok_publish_id` es el id del borrador y no sirve para medir.
+
+**Por qué.** Es oficial, gratis y es la red donde más se publica. Para recordarlo: "Display API = la vitrina de TUS
+videos; Research API = la de todos, pero solo para investigadores".
+
+**Límite.** La API no entrega los mensajes directos de TikTok: los chats con GUÍA se siguen contando por Instagram y
+Messenger. La app necesita aprobados los scopes de lectura en developers.tiktok.com.
+
+## ADR-022: La oficina de agentes se dirige con una jornada fija, sin un "jefe" con IA (20 dic 2026)
+
+**Contexto.** El anuncio de la "oficina de 9 agentes" trae un jefe que reparte el trabajo. El doc "Oficina de 9
+agentes: qué es real y qué te sirve" (19 dic 2026) concluyó que Johan trabaja solo y el orden es siempre el mismo
+(buscar, armar, describir, publicar con ✅, medir), así que un jefe con IA gasta tokens sin decidir nada nuevo. Faltaba
+saber de un vistazo qué agente está listo y qué le falta.
+
+**Decisión.**
+- `services/oficina/oficina.js` + `pnpm oficina`:
+  - `--estado`: tablero de los 9 agentes (listo, falta algo, descartado) con el motivo en palabras de negocio. Solo
+    revisa si la variable existe en el `.env`; nunca muestra su valor.
+  - Jornada: en hora de Bogotá, lunes estudio de virales, todos los días video del día, domingo analista. `--solo`
+    fuerza una tarea. Si una falla, sigue con las demás; un solo resumen a Jarvis con `--telegram`.
+- La jornada nunca publica (el video queda en la bandeja para el ✅) y **no se programa sola**: ponerla en PM2 u Oracle
+  es decisión de Johan.
+- La descripción con "Escribe GUÍA" que arma la marca ahora sí es el texto del post (`bandeja.textoDelPost`).
+
+**Por qué.** Código con orden fijo = cero tokens, fácil de probar y de explicar en una entrevista. Para recordarlo:
+"orquestador = director de orquesta: no toca, solo dice quién entra".
+
+**Descartados.** Jefe con IA (lo reemplaza la jornada) y clonación de cara (costo y etiqueta de IA; Lion es animado).
+
+## ADR-023: Reporte semanal de referentes (Martell y Hormozi) gratis, en Oracle (20 dic 2026)
 
 **Contexto.** Johan: "yo no ponerme a analizar video por video, sino que se haga automático y que me llegue el reporte", sobre las cuentas de Dan Martell y Alex Hormozi. Instagram no deja leer esos perfiles sin iniciar sesión, y TikTok solo se puede leer con Apify, que es de pago (ADR-009).
 

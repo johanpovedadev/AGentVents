@@ -149,3 +149,61 @@ test('analisisSemanal: cuenta los enlazados y lo dice en el mensaje', async () =
   assert.match(a.formatAnalisis(r2), /Enlacé 2 videos subidos a mano/);
   assert.match(a.formatAnalisis(r2), /ni con ✅ ni subidos a mano/);
 });
+
+test('enlazarTiktok: el video del día se enlaza con su video de TikTok (uno por video) y guarda la fecha', async () => {
+  const base = createFakeDb([
+    [/j\.tiktok_media_id IS NULL/, [
+      { id: 7, platform_media_id: '7301', published_at: '2026-12-19T23:00:00Z' },
+      { id: 8, platform_media_id: '7301', published_at: '2026-12-19T23:00:00Z' },
+      { id: 9, platform_media_id: null, published_at: null }
+    ]]
+  ]);
+  const n = await a.enlazarTiktok(1, { db: base }, now());
+  assert.equal(n, 1);
+  const sel = base.calls[0].sql;
+  assert.match(sel, /a\.platform = 'tiktok' AND NOT a\.is_competitor/, 'solo tu propia cuenta');
+  assert.match(sel, /interval '72 hours'/);
+  assert.match(sel, /NOT EXISTS/);
+  const upd = base.calls[1];
+  assert.match(upd.sql, /publicado_at = COALESCE\(publicado_at, \$3\)/, 'no pisa la fecha de Instagram');
+  assert.deepEqual(upd.params, [7, '7301', '2026-12-19T23:00:00.000Z']);
+});
+
+test('revisarTiktok: calla sin cuenta de TikTok; avisa si no trae datos o se quedó viejo', async () => {
+  const fila = (f) => ({ db: createFakeDb([[/count\(DISTINCT a\.id\)/, f === undefined ? [] : [f]]]) });
+  assert.equal(await a.revisarTiktok(1, fila(undefined), now()), null);
+  assert.equal(await a.revisarTiktok(1, fila({ cuentas: '0', ultimo: null }), now()), null);
+  assert.match(await a.revisarTiktok(1, fila({ cuentas: '1', ultimo: null }), now()), /TIKTOK_PROPIO=api/);
+  assert.match(await a.revisarTiktok(1, fila({ cuentas: '1', ultimo: 'basura' }), now()), /todavía no trae/);
+  assert.match(await a.revisarTiktok(1, fila({ cuentas: '1', ultimo: '2026-12-20' }), now()), /hace 5 días \(2026-12-20\).*TikTok/);
+  assert.equal(await a.revisarTiktok(1, fila({ cuentas: '1', ultimo: '2026-12-24' }), now()), null);
+});
+
+test('analisisSemanal con TikTok: suma vistas de las dos redes y lo muestra por red', async () => {
+  const conTiktok = [
+    { ...filas[0], tiktok_views: '5000', tiktok_likes: '300', tiktok_shares: '20' },
+    { ...filas[1], tiktok_views: null },
+    { ...filas[2], tiktok_views: '900' }
+  ];
+  const base = createFakeDb([
+    [/j\.tiktok_media_id IS NULL/, [{ id: 3, platform_media_id: '7301', published_at: '2026-12-22T20:00:00Z' }]],
+    [/count\(DISTINCT a\.id\)/, [{ cuentas: '1', ultimo: '2026-12-25' }]],
+    [/max\(ms\.day\)/, [{ ultimo: '2026-12-25' }]],
+    [/FROM social\.video_job j\s+LEFT JOIN/, conTiktok]
+  ]);
+  const r = await a.analisisSemanal({ tenantId: 1 }, { db: base, requireProduct: licensed, now, marcarMedidos: async () => [], registrarPublicacion: async () => {} });
+  const porId = Object.fromEntries(r.data.videos.map((v) => [v.id, v]));
+  assert.equal(porId[1].vistasTotal, 6200);
+  assert.equal(porId[2].vistasTotal, 3000);
+  assert.equal(porId[3].vistasTotal, 900, 'solo TikTok: cuenta igual');
+  assert.equal(porId[1].tiktokLikes, 300);
+  assert.equal(r.data.medianaVistas, 3000);
+  assert.equal(porId[1].vsMediana, 2.07);
+  assert.equal(r.data.enlazadosTiktok, 1);
+  const msg = a.formatAnalisis(r);
+  assert.match(msg, /🏆 Ganó: "¿Cuántas citas pierdes\?" \(1\.200 vistas, 5\.000 vistas en TikTok, 3 GUÍA por DM\)/);
+  assert.match(msg, /🎵 Enlacé 1 video con su publicación en TikTok/);
+  assert.doesNotMatch(msg, /Algunos videos todavía no tienen vistas/);
+  assert.equal(a.vistasTotal({ views: null, tiktokViews: null }), null);
+  assert.equal(a.vistasTotal({ views: null }), null);
+});

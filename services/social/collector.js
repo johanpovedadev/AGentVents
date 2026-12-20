@@ -21,10 +21,20 @@ function defaultDeps() {
     connectors: {
       instagram: require('./connectors/instagram'),
       youtube: require('./connectors/youtube'),
-      tiktok: require('./connectors/tiktok')
+      tiktok: require('./connectors/tiktok'),
+      tiktokPropio: require('./connectors/tiktokPropio')
     },
     loadLicenses: licenseService.loadLicenses
   };
+}
+
+/**
+ * Conector de una cuenta. Tu propia cuenta de TikTok se lee gratis por la API oficial (tiktokPropio, ADR-021);
+ * Apify (tiktok) queda solo para la competencia. Si no se inyecta tiktokPropio, se usa el de la red.
+ */
+function connectorFor(account, connectors) {
+  if (account.platform === 'tiktok' && !account.is_competitor && connectors.tiktokPropio) return connectors.tiktokPropio;
+  return connectors[account.platform];
 }
 
 /** Fecha YYYY-MM-DD en UTC. */
@@ -95,7 +105,7 @@ async function collect(deps = {}, today = new Date()) {
       summary.omitidas.push({ cuenta: label, motivo: 'sin licencia SOCIAL activa' });
       continue;
     }
-    const connector = connectors[account.platform];
+    const connector = connectorFor(account, connectors);
     if (!connector) {
       summary.omitidas.push({ cuenta: label, motivo: 'red sin conector todavía' });
       continue;
@@ -128,4 +138,4 @@ function formatSummary(result) {
   return lines.join('\n');
 }
 
-module.exports = { collect, formatSummary, shouldSnapshot, isoDay };
+module.exports = { connectorFor, collect, formatSummary, shouldSnapshot, isoDay };

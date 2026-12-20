@@ -20,24 +20,31 @@ function redesDelDia(env = process.env) {
   return require('../publisher/publishQueued').redesPorDefecto(env);
 }
 
-/** El texto del post: titular, el guion y la llamada a la acción (el guion ya la trae). */
-function textoDelPost({ titular, texto, hashtags = [] }) {
+/**
+ * El texto del post. Si la marca ya escribió la descripción (titular, firma de Lion y "Escribe GUÍA"), esa es la que
+ * sale: es la puerta del embudo (OFI-RF-06, docs/requisitos-contenido.md). Sin descripción, como antes: titular y guion.
+ * Siempre con los hashtags al final.
+ */
+function textoDelPost({ titular, texto, descripcion, hashtags = [] }) {
   const tags = hashtags.map((h) => `#${String(h).replace(/^#/, '').replace(/\s+/g, '')}`).filter((h) => h.length > 1);
-  return [String(titular || '').trim(), String(texto || '').trim(), tags.join(' ')].filter(Boolean).join('\n\n');
+  const cuerpo = String(descripcion || '').trim()
+    ? [String(descripcion).trim()]
+    : [String(titular || '').trim(), String(texto || '').trim()];
+  return [...cuerpo, tags.join(' ')].filter(Boolean).join('\n\n');
 }
 
 /**
  * prueba: 'MANUAL' o 'SS_PERFORMANCE' deja la pieza como reel de prueba de Instagram (solo para no seguidores).
  * Sin redes, van las conectadas (redesDelDia).
  */
-function enviarABandeja({ archivo, titular, texto, hashtags, jobId, redes, prueba }, { fs = nodeFs, d = queue.dirs(), env = process.env } = {}) {
+function enviarABandeja({ archivo, titular, texto, descripcion, hashtags, jobId, redes, prueba }, { fs = nodeFs, d = queue.dirs(), env = process.env } = {}) {
   const destino = redes && redes.length ? redes : redesDelDia(env);
   queue.ensure(d);
   const nombre = path.basename(archivo);
   if (!queue.safeName(nombre)) throw new Error(`El archivo ${nombre} no es un video que la bandeja acepte.`);
   const stem = nombre.replace(/\.[^.]+$/, '');
   fs.copyFileSync(archivo, path.join(d.pending, nombre));
-  fs.writeFileSync(path.join(d.pending, `${stem}.txt`), textoDelPost({ titular, texto, hashtags }));
+  fs.writeFileSync(path.join(d.pending, `${stem}.txt`), textoDelPost({ titular, texto, descripcion, hashtags }));
   fs.writeFileSync(path.join(d.pending, `${stem}.redes`), destino.join(','));
   if (jobId) fs.writeFileSync(path.join(d.pending, `${stem}.job`), String(jobId));
   if (prueba) {

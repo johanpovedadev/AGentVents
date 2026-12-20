@@ -16,6 +16,8 @@ function base() {
 test('textoDelPost: titular, guion y hashtags limpios', () => {
   assert.equal(textoDelPost({ titular: ' Hola ', texto: 'Mi agente agenda.', hashtags: ['pilates', '#uñas bogota', '#'] }), 'Hola\n\nMi agente agenda.\n\n#pilates #uñasbogota');
   assert.equal(textoDelPost({ titular: 'T' }), 'T');
+  assert.equal(textoDelPost({ titular: 'T', texto: 'lo que dice la voz', descripcion: ' T\n\n🦁 — Lion\nEscribe GUÍA. ', hashtags: ['citas'] }), 'T\n\n🦁 — Lion\nEscribe GUÍA.\n\n#citas', 'con descripción sale la descripción, no el guion');
+  assert.equal(textoDelPost({ titular: 'T', texto: 'X', descripcion: '  ' }), 'T\n\nX');
 });
 
 test('enviarABandeja: copia el video con su texto, redes y job; Jarvis lo lista', () => {
