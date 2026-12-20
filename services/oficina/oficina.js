@@ -1,6 +1,7 @@
 const publishQueued = require('../publisher/publishQueued');
 const tiktok = require('../social/connectors/tiktok');
 const tiktokPropio = require('../social/connectors/tiktokPropio');
+const lion = require('./lion');
 
 /**
  * La oficina de agentes de contenido (módulo 3 de docs/requisitos-contenido.md, ADR-022).
@@ -101,9 +102,9 @@ const AGENTES = [
     revisar(env) { return listo(iaReal(env) ? 'con IA (Gemini)' : 'con plantillas, sin gastar IA'); }
   },
   {
-    n: 8, id: 'jefe', nombre: 'Jefe', comando: 'pnpm oficina',
-    rol: 'reparte el trabajo',
-    revisar() { return { estado: 'descartado', motivo: 'lo reemplaza la jornada programada (pnpm oficina), sin IA' }; }
+    n: 8, id: 'jefe', nombre: 'Jefe (Lion)', comando: 'pnpm oficina',
+    rol: 'revisa el trabajo de cada agente antes de que te llegue',
+    revisar() { return listo('revisa con reglas fijas (sin IA): aprueba o devuelve con el motivo; tú das el ✅ final'); }
   },
   {
     n: 9, id: 'clon', nombre: 'Clonación de cara', comando: '—',
@@ -162,7 +163,9 @@ async function jornada({ tenantId, solo, fecha } = {}, deps = {}) {
     try {
       const r = await deps[t]({ tenantId });
       const formato = deps[`format${t[0].toUpperCase()}${t.slice(1)}`];
-      pasos.push({ tarea: t, ok: Boolean(r && r.success), texto: formato ? formato(r) : (r && r.error) || '', resultado: r || null });
+      // Lion, el jefe, revisa el trabajo antes de que te llegue (lion.js). Sin revisor inyectado, no hay revisión.
+      const revision = (r && r.revisionLion) || (deps.revisar ? deps.revisar(t, r) : null);
+      pasos.push({ tarea: t, ok: Boolean(r && r.success), texto: formato ? formato(r) : (r && r.error) || '', resultado: r || null, revision });
     } catch (error) {
       pasos.push({ tarea: t, ok: false, texto: `Error: ${error.message}` });
     }
@@ -172,7 +175,8 @@ async function jornada({ tenantId, solo, fecha } = {}, deps = {}) {
 
 /** El video que armó la jornada, para mandarlo a Telegram: { archivo, caption } o null si no hubo video. */
 function videoDeLaJornada(result) {
-  const paso = result && result.data && result.data.pasos.find((p) => p.tarea === 'video' && p.ok);
+  // Si Lion devolvió el video, no te llega el archivo: te llega el motivo en el resumen.
+  const paso = result && result.data && result.data.pasos.find((p) => p.tarea === 'video' && p.ok && (!p.revision || p.revision.veredicto === 'aprobado'));
   const data = paso && paso.resultado && paso.resultado.data;
   if (!data || !data.video || !data.video.archivo) return null;
   const titular = data.guion && data.guion.titular ? `: ${data.guion.titular}` : '';
@@ -188,6 +192,7 @@ function formatJornada(result) {
   const lineas = [`🏢 Jornada del ${dia}: ${bien} de ${pasos.length} ${pasos.length === 1 ? 'tarea salió' : 'tareas salieron'} bien. Nada se publicó sin tu ✅.`];
   for (const p of pasos) {
     lineas.push('', `${p.ok ? '✅' : '❌'} ${NOMBRE_TAREA[p.tarea]}`, p.texto);
+    if (p.revision) lineas.push(lion.lineaLion(p.revision));
   }
   return lineas.join('\n');
 }

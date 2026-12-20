@@ -78,6 +78,9 @@ services/
     whisper.js           subtítulos desde la voz grabada (opcional)
     producer.js          une todo; nunca publica
   oficina/oficina.js     la oficina de agentes: tablero (--estado) y jornada sin IA: lunes estudio, diario video; en Oracle a las 9:00 con el video a Telegram (ADR-022, ADR-024)
+  oficina/lion.js        Lion, el jefe: revisa cada trabajo con reglas fijas y lo aprueba o devuelve (ADR-025)
+  oficina/registro.js    anota cada corrida en social.job_run para la pantalla Oficina de Lion Platform
+  oficina/catalogo.js    nombre, puesto y horario de cada agente (social.agente)
   cliArgs.js             lector de argumentos de los scripts
   branding/
     ficha.js             ficha del personaje del león (ADR-011)

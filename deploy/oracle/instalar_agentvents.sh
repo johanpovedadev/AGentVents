@@ -43,6 +43,8 @@ command -v ffmpeg >/dev/null 2>&1 || echo "   AVISO: falta FFmpeg en el servidor
 
 echo "== 4. Migraciones del esquema social"
 (cd "$NUEVO" && node scripts/migrate.js)
+# Catálogo de la oficina para la pantalla "Oficina" de Lion Platform (ADR-025): nombre, puesto y hora de cada agente.
+(cd "$NUEVO" && node scripts/registrarAgentes.js)
 
 echo "== 5. Cambio de version (la anterior queda en ~/agentvents.anterior)"
 pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina >/dev/null 2>&1 || true

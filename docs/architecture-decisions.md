@@ -337,3 +337,24 @@ PC, así que un video que se quede en una carpeta del servidor nadie lo vería.
 
 **Límite.** Sin `VIDEO_VOZ=google` y su llave en el `.env`, el video sale sin voz (lo dice el tablero). La oficina
 nunca publica: subirlo como borrador sigue siendo de Johan.
+
+## ADR-025: La oficina se ve en Lion Platform y Lion, el jefe, revisa cada trabajo (20 dic 2026)
+
+**Contexto.** Johan (llamada, 20 dic 2026): quiere ver en Lion Platform cómo trabajan sus agentes, como "botsitos"
+que se vean trabajando, qué hacen, cada cuánto trabajan y qué hicieron en su último informe. Y aclaró que el jefe es
+Lion: "él va a ser el que valide lo que hagan los demás". ADR-022 había descartado un jefe con IA.
+
+**Decisión.**
+- AGentVents escribe; Lion Platform solo lee, en la misma base (esquema `social`, migración 008):
+  - `social.agente`: catálogo (nombre, puesto, qué hace mientras trabaja, tarea de PM2 y su `cron`). Lo escribe
+    `scripts/registrarAgentes.js` en cada instalación, tomando la hora de `ecosystem.oracle.config.js`.
+  - `social.job_run` (ya lo usaban el recolector y los mensajes) suma `tenant_id`, `resumen` (primera línea del
+    informe, máx. 300 letras, nunca textos de clientes), `espera_aprobacion`, `revision` y `revision_motivo`.
+- `services/oficina/registro.js` anota cada corrida (RUNNING → OK/FAILED). Si la base falla, el agente trabaja igual.
+- Lion revisa con reglas fijas, **sin IA** (`services/oficina/lion.js`): el video necesita archivo, guion que cumpla la
+  ficha, descripción con GUÍA y duración de 5 a 90 s; el estudio necesita 10 virales y alguna recomendación; el
+  analista se aprueba y avisa si no hubo videos. Lo devuelto no espera el ✅ y su archivo no llega a Telegram: llega el
+  motivo. Johan sigue dando el ✅ final antes de publicar. El jefe deja de estar "descartado" en el tablero.
+
+**Por qué.** Una sola fuente de verdad (la base) y cero tokens. Para recordarlo: "control de calidad = el que revisa
+antes de que salga de la fábrica".
