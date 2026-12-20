@@ -455,3 +455,11 @@ oficina, el analista y el reporte de referentes cuando no reciben `--tenant`.
 **Por qué.** Por nombre no hay que saber qué número le tocó al negocio en cada base, y el seed es idempotente (si ya
 está, no hace nada). Se hizo por la API y no con una migración de Flyway porque la V28 la tiene otro PR abierto de
 lion-platform-api. Para recordarlo: "buscar por nombre, no por número".
+
+## ADR-030: Videos muy coloridos por defecto
+
+**Contexto:** Johan, 20 dic 2026: "la idea es que cambie cada 3 segundos para que la gente no se aburra y está muy colorido". El cambio de toma cada 3 s ya estaba (ADR-011, `VIDEO_SEGUNDOS_TOMA`).
+
+**Decisión:** cada toma (video o foto de fondo) pasa por `eq=saturation=1.5:contrast=1.06` en FFmpeg. Se cambia con `VIDEO_SATURACION` (o la opción `saturacion` del productor); 1 deja los colores como vienen. Aplica a todo lo que arma el productor: video del día, oficina y avatar.
+
+**Consecuencia:** el salón de pruebas aplica sus estilos encima del video ya armado, así que en los estilos que también suben la saturación el color sale más fuerte; si un estilo gana en el salón, ese manda.

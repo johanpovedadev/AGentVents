@@ -106,7 +106,7 @@ pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --a
 
 Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
 
-**El video del día termina en tu bandeja de Jarvis** (`/publicar`): con ✅ sale como reel en Instagram y video en Facebook, y queda registrado para el analista. `--sin-bandeja` lo deja solo en `data/videos/`. Cambia de toma cada 3 segundos (`VIDEO_SEGUNDOS_TOMA`). Los guiones usan los números reales del estudio de pilates (96 mensajes en 15 chats en una semana), sin su nombre ni teléfonos.
+**El video del día termina en tu bandeja de Jarvis** (`/publicar`): con ✅ sale como reel en Instagram y video en Facebook, y queda registrado para el analista. `--sin-bandeja` lo deja solo en `data/videos/`. Cambia de toma cada 3 segundos (`VIDEO_SEGUNDOS_TOMA`). Sale muy colorido: saturación 1,5 en cada toma (`VIDEO_SATURACION`, 1 = como viene). Los guiones usan los números reales del estudio de pilates (96 mensajes en 15 chats en una semana), sin su nombre ni teléfonos.
 
 **Analista semanal:**
 

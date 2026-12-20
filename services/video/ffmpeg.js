@@ -33,8 +33,22 @@ function inputArgs(toma) {
   return ['-ss', String(toma.start), '-t', String(toma.duration), '-i', toma.path];
 }
 
-function tomaFilter(toma, i) {
-  const base = `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1`;
+// Johan, 20 dic 2026: "que cambie cada 3 segundos para que la gente no se aburra y esté muy colorido".
+// Saturación 1,5 y un poco más de contraste: colores vivos sin que la piel se vea naranja. 1 = sin cambio.
+const SATURACION = 1.5;
+
+/** Saturación válida: un número entre 0 y 3; si no, la de por defecto. */
+function saturacionDe(valor) {
+  const n = Number(valor);
+  return valor !== undefined && valor !== null && valor !== '' && Number.isFinite(n) && n >= 0 && n <= 3 ? n : SATURACION;
+}
+
+function colorFilter(saturacion) {
+  return saturacion === 1 ? '' : `,eq=saturation=${saturacion}:contrast=1.06`;
+}
+
+function tomaFilter(toma, i, saturacion = SATURACION) {
+  const base = `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1${colorFilter(saturacion)}`;
   if (toma.tipo === 'foto') {
     const frames = Math.max(1, Math.round(toma.duration * FPS));
     return `${base},zoompan=z='min(zoom+0.0007,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${W}x${H}:fps=${FPS},format=yuv420p[v${i}]`;
@@ -70,14 +84,14 @@ function personajeFilters(personaje, firstIndex, from) {
 }
 
 /** Argumentos de FFmpeg para el video completo. personaje = { cerrada, abierta, habla: [{start,end}] } opcional. */
-function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS, personaje }) {
+function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS, personaje, saturacion = SATURACION }) {
   if (!plan || plan.length === 0) throw new Error('El plan no tiene tomas.');
   const args = ['-y', '-hide_banner', '-loglevel', 'error'];
   plan.forEach((t) => args.push(...inputArgs(t)));
   const audioIndex = plan.length;
   args.push('-i', audioPath);
 
-  const filters = plan.map(tomaFilter);
+  const filters = plan.map((t, i) => tomaFilter(t, i, saturacionDe(saturacion)));
   filters.push(`${plan.map((_, i) => `[v${i}]`).join('')}concat=n=${plan.length}:v=1:a=0[cat]`);
   let last = 'cat';
   if (personaje) {
@@ -156,4 +170,4 @@ function probeDuration(file, { bin = process.env.FFPROBE_PATH || 'ffprobe', exec
   });
 }
 
-module.exports = { buildArgs, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM };
+module.exports = { buildArgs, saturacionDe, SATURACION, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM };

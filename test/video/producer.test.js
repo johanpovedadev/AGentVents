@@ -177,3 +177,17 @@ test('produceVideo con Lion sin tus fotos (servidor): sale sobre los fondos de l
   assert.equal(conFotos.data.aviso, null, 'con tus fotos no hay aviso');
   assert.ok(fs.readdirSync(FONDOS_DIR).filter((f) => f.endsWith('.png')).length >= 4, 'los fondos vienen en el repo');
 });
+
+test('produceVideo: colores vivos por defecto; VIDEO_SATURACION=1 los deja como vienen', async () => {
+  const carpeta = archivo(['a.mp4']);
+  const salidaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salida-'));
+  const filtros = [];
+  const run = async (args) => { if (args.includes('-filter_complex')) filtros.push(args[args.indexOf('-filter_complex') + 1]); };
+  const base = { tenantId: 1, carpeta, texto: 'Hola, soy Lion.', titular: 'Color', salidaDir, formato: 'viajes' };
+  await produceVideo(base, { requireProduct: licensed, run, probe: async () => 20, now: NOW, env: {} });
+  await produceVideo(base, { requireProduct: licensed, run, probe: async () => 20, now: NOW, env: { VIDEO_SATURACION: '1' } });
+  await produceVideo({ ...base, saturacion: 1.6 }, { requireProduct: licensed, run, probe: async () => 20, now: NOW, env: {} });
+  assert.match(filtros[0], /eq=saturation=1\.5/);
+  assert.doesNotMatch(filtros[1], /eq=/);
+  assert.match(filtros[2], /eq=saturation=1\.6/);
+});
