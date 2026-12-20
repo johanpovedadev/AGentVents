@@ -12,7 +12,7 @@ const { buildReferentesReport } = require('../services/social/referentesReport')
 async function main() {
   const a = parseArgs(process.argv.slice(2));
   const r = await buildReferentesReport({
-    tenantId: a.tenant || process.env.SOCIAL_TENANT_ID,
+    tenantId: a.tenant,
     igCuentas: list(a.cuentas),
     ytCanales: list(a.canales),
     busquedas: list(a.buscar),
