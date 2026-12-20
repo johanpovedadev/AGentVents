@@ -23,6 +23,11 @@ const { probeCompetitors, formatProbe } = require('./competitorProbe');
  *   - TikTok: NO se lee. La única vía es Apify, que es de pago (ADR-009); se activa solo con el sí de Johan.
  *   - Cuentas: REFERENTES_IG y REFERENTES_YOUTUBE en el .env (separadas por coma) o los valores por defecto.
  *   - Si una red falla, las demás igual salen en el mensaje.
+ *   - Tenant: el que se pase, o SOCIAL_TENANT_ID, o 1 (la cuenta de Johan), igual que la oficina de agentes. El
+ *     20 dic 2026 la primera corrida en Oracle falló con "Falta el tenant" porque ese .env no tiene SOCIAL_TENANT_ID.
+ *   - Llave de YouTube: YOUTUBE_API_KEY o, si no está, GOOGLE_API_KEY o la llave de Google de la voz
+ *     (GOOGLE_TTS_API_KEY), que es del mismo proyecto de Google Cloud. Si esa llave no tiene permiso para YouTube
+ *     Data API, YouTube responde con el motivo y el mensaje lo muestra.
  */
 const IG_POR_DEFECTO = ['danmartell', 'hormozi'];
 const YOUTUBE_POR_DEFECTO = ['@DanMartell', '@AlexHormozi'];
@@ -44,6 +49,15 @@ function cuentasNuevas(ganadores, conocidas) {
   return nuevas;
 }
 
+/** La llave de API de Google que sirve para YouTube y de dónde salió (null si no hay ninguna). */
+function llaveYoutube(env) {
+  for (const nombre of ['YOUTUBE_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_TTS_API_KEY']) {
+    const v = String(env[nombre] || '').trim();
+    if (v) return { llave: v, nombre };
+  }
+  return null;
+}
+
 function lista(valor, porDefecto) {
   const items = String(valor || '').split(',').map((s) => s.trim()).filter(Boolean);
   return items.length ? items : porDefecto;
@@ -52,6 +66,10 @@ function lista(valor, porDefecto) {
 /** Arma el texto del reporte. `deps` permite probarlo sin red (pruebas con datos simulados). */
 async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas, top = TOP_POR_DEFECTO } = {}, deps = {}) {
   const env = deps.env || process.env;
+  const tenant = tenantId || env.SOCIAL_TENANT_ID || '1';
+  const llave = llaveYoutube(env);
+  // Los conectores de YouTube leen YOUTUBE_API_KEY: si la llave salió de otra variable, se la pasamos así.
+  if (llave && !String(env.YOUTUBE_API_KEY || '').trim()) env.YOUTUBE_API_KEY = llave.llave;
   const buscar = deps.findVirals || findVirals;
   const sondear = deps.probeCompetitors || probeCompetitors;
   const cuentasIg = igCuentas && igCuentas.length ? igCuentas : lista(env.REFERENTES_IG, IG_POR_DEFECTO);
@@ -65,7 +83,7 @@ async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas
 
   let ig;
   try {
-    ig = await buscar({ tenantId, fuente: 'instagram', cuentas: cuentasIg, top });
+    ig = await buscar({ tenantId: tenant, fuente: 'instagram', cuentas: cuentasIg, top });
   } catch (error) {
     ig = { success: false, error: error.message };
   }
@@ -76,22 +94,22 @@ async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas
     partes.push(`📸 Instagram no se pudo leer: ${ig.error}`);
   }
 
-  if (!env.YOUTUBE_API_KEY) {
-    partes.push('▶️ YouTube no se pudo leer: falta YOUTUBE_API_KEY.');
+  if (!llave) {
+    partes.push('▶️ YouTube no se pudo leer: falta YOUTUBE_API_KEY (una llave de API de Google Cloud con YouTube Data API v3 activada) en el .env.');
   } else {
     try {
-      const r = await sondear(canalesYt, { key: env.YOUTUBE_API_KEY, fetchImpl: deps.fetchImpl });
+      const r = await sondear(canalesYt, { key: llave.llave, fetchImpl: deps.fetchImpl });
       ytOk = r.canales.some((c) => !c.error);
       partes.push(formatProbe(r).replace('🔭 Competencia en YouTube (prueba)', '▶️ YouTube'));
     } catch (error) {
-      partes.push(`▶️ YouTube no se pudo leer: ${error.message}`);
+      partes.push(`▶️ YouTube no se pudo leer: ${error.message}${llave.nombre === 'YOUTUBE_API_KEY' ? '' : ` (usé ${llave.nombre}; si no tiene permiso para YouTube, crea YOUTUBE_API_KEY)`}`);
     }
   }
 
   let nuevas = [];
   let nicho;
   try {
-    nicho = await buscar({ tenantId, fuente: 'youtube', terms: palabras, top });
+    nicho = await buscar({ tenantId: tenant, fuente: 'youtube', terms: palabras, top });
   } catch (error) {
     nicho = { success: false, error: error.message };
   }
@@ -105,7 +123,7 @@ async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas
   }
 
   partes.push('🎵 TikTok: apagado. Solo se puede leer con Apify, que es de pago, y espera tu sí.');
-  return { ok: igOk || ytOk || nichoOk, texto: partes.join('\n\n'), cuentasIg, canalesYt, palabras, nuevas };
+  return { ok: igOk || ytOk || nichoOk, texto: partes.join('\n\n'), tenant, llaveYoutube: llave && llave.nombre, cuentasIg, canalesYt, palabras, nuevas };
 }
 
-module.exports = { buildReferentesReport, lista, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO };
+module.exports = { buildReferentesReport, lista, llaveYoutube, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO };

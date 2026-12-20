@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildReferentesReport, lista, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO } = require('../../services/social/referentesReport');
+const { buildReferentesReport, lista, llaveYoutube, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO } = require('../../services/social/referentesReport');
 
 // Todo con datos simulados: sin red, sin base de datos y sin IA real (regla 4 del ecosistema).
 const virales = {
@@ -109,7 +109,7 @@ test('si Instagram falla, YouTube igual sale; sin llave de YouTube se avisa', as
   });
   assert.equal(nada.ok, false);
   assert.match(nada.texto, /Instagram no se pudo leer: sin red/);
-  assert.match(nada.texto, /falta YOUTUBE_API_KEY/);
+  assert.match(nada.texto, /falta YOUTUBE_API_KEY \(una llave de API de Google Cloud/);
 });
 
 test('un error de YouTube no tumba el reporte', async () => {
@@ -120,4 +120,38 @@ test('un error de YouTube no tumba el reporte', async () => {
   });
   assert.equal(r.ok, true);
   assert.match(r.texto, /YouTube no se pudo leer: cuota agotada/);
+});
+
+test('sin tenant ni SOCIAL_TENANT_ID usa el 1 (la cuenta de Johan), como la primera corrida en Oracle', async () => {
+  const tenants = [];
+  const r = await buildReferentesReport({}, {
+    env: { YOUTUBE_API_KEY: 'k' },
+    findVirals: async (a) => { tenants.push(a.tenantId); return a.fuente === 'youtube' ? nicho : virales; },
+    probeCompetitors: async () => youtube
+  });
+  assert.deepEqual(tenants, ['1', '1']);
+  assert.equal(r.tenant, '1');
+  const otro = await buildReferentesReport({}, { env: { SOCIAL_TENANT_ID: '7' }, findVirals: async () => virales });
+  assert.equal(otro.tenant, '7');
+});
+
+test('llave de YouTube: YOUTUBE_API_KEY, luego GOOGLE_API_KEY, luego la de la voz', () => {
+  assert.deepEqual(llaveYoutube({ YOUTUBE_API_KEY: 'y', GOOGLE_TTS_API_KEY: 't' }), { llave: 'y', nombre: 'YOUTUBE_API_KEY' });
+  assert.deepEqual(llaveYoutube({ GOOGLE_API_KEY: 'g', GOOGLE_TTS_API_KEY: 't' }), { llave: 'g', nombre: 'GOOGLE_API_KEY' });
+  assert.deepEqual(llaveYoutube({ YOUTUBE_API_KEY: ' ', GOOGLE_TTS_API_KEY: 't' }), { llave: 't', nombre: 'GOOGLE_TTS_API_KEY' });
+  assert.equal(llaveYoutube({}), null);
+});
+
+test('con solo la llave de la voz, YouTube la usa y si falla dice qué hacer', async () => {
+  const env = { GOOGLE_TTS_API_KEY: 't' };
+  let llaveUsada;
+  const r = await buildReferentesReport({ tenantId: 1 }, {
+    env,
+    findVirals: async () => virales,
+    probeCompetitors: async (refs, opts) => { llaveUsada = opts.key; throw new Error('API key not valid for this API'); }
+  });
+  assert.equal(llaveUsada, 't');
+  assert.equal(env.YOUTUBE_API_KEY, 't', 'los conectores de YouTube la leen de YOUTUBE_API_KEY');
+  assert.equal(r.llaveYoutube, 'GOOGLE_TTS_API_KEY');
+  assert.match(r.texto, /usé GOOGLE_TTS_API_KEY; si no tiene permiso para YouTube, crea YOUTUBE_API_KEY/);
 });
