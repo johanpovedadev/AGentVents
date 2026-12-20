@@ -2,6 +2,9 @@
 
 Módulo vendible de Lion Platform. Se usa primero en las cuentas propias (piloto) y luego se vende a clientes como el producto `SOCIAL`. Estado a la fecha de esta versión: ✅ hecho · 🟡 parcial · ⏳ pendiente.
 
+> Requisitos del agente de TikTok, el estudio de virales y la oficina de agentes de contenido: ver
+> [`requisitos-contenido.md`](requisitos-contenido.md) (20 dic 2026).
+
 ## Fases
 
 | Fase | Contenido | Estado |
