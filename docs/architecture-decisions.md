@@ -255,3 +255,26 @@ recordarlo: "OAuth es prestar la llave una vez; refresh token es la llave que du
 navega: la IA no puede agregar datos nuevos y marca "(por confirmar)" lo dudoso; esa verificación queda para Johan al
 revisar el borrador.
 
+
+## ADR-020: Tu cuenta de TikTok se mide gratis por la Display API oficial (20 dic 2026)
+
+**Contexto.** Johan publica primero en TikTok (desde el borrador que deja el publicador, ADR-017), pero el analista
+solo medía Instagram. La única forma de leer TikTok era Apify (ADR-009), que es de pago y Johan no aceptó el precio.
+
+**Decisión.**
+- `services/social/connectors/tiktokPropio.js` lee TU cuenta con la Display API: `GET /v2/user/info/` (seguidores y
+  número de videos, scope `user.info.stats`) y `POST /v2/video/list/` (vistas, likes, comentarios y compartidos de cada
+  video público, scope `video.list`). Máximo 3 páginas de 20 por corrida. Guardados, alcance y tiempo visto: `null`.
+- Mismo token que el publicador; la autorización pide los scopes de `TIKTOK_SCOPES` (por defecto solo `video.upload`,
+  para no romper lo que ya está aprobado). Llega apagado: `TIKTOK_PROPIO=apagado | simulado | api`.
+- El recolector usa este conector para la cuenta propia de TikTok (`is_competitor = false`); Apify queda solo para la
+  competencia. Lo simulado nunca se guarda.
+- El analista enlaza cada video del día con el primer video tuyo de TikTok publicado en las 72 h siguientes
+  (`video_job.tiktok_media_id`, migración 007), suma las vistas de las dos redes y avisa si TikTok deja de traer datos.
+  `tiktok_publish_id` es el id del borrador y no sirve para medir.
+
+**Por qué.** Es oficial, gratis y es la red donde más se publica. Para recordarlo: "Display API = la vitrina de TUS
+videos; Research API = la de todos, pero solo para investigadores".
+
+**Límite.** La API no entrega los mensajes directos de TikTok: los chats con GUÍA se siguen contando por Instagram y
+Messenger. La app necesita aprobados los scopes de lectura en developers.tiktok.com.

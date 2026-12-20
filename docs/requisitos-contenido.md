@@ -55,23 +55,23 @@ medido); el orquestador es "el despertador" que abre la llave cada mañana.
 | TIK-RF-01 | Buscar virales de TikTok del nicho por palabras o hashtags, con el número de vistas contra lo normal de su creador. | 🟡 código listo (`connectors/tiktok.js`), apagado: necesita Apify aprobado (ADR-009) |
 | TIK-RF-02 | Armar el video del día animado con Lion, vertical 1080×1920, toma cada 3 s, subtítulos y voz de Lion. | ✅ `services/video/videoDelDia.js` |
 | TIK-RF-03 | Mandar el video maestro sin música a TikTok como **borrador** (Johan pone la música y publica allá). | ✅ `publisher/tiktokPublisher.js` |
-| TIK-RF-04 | Leer la cuenta propia de TikTok **gratis por la API oficial**: seguidores, número de videos y, por video, vistas, likes, comentarios y compartidos. | ⏳ `connectors/tiktokPropio.js` (este lote) |
-| TIK-RF-05 | El recolector diario usa la API oficial para la cuenta propia de TikTok y deja Apify solo para la competencia. | ⏳ `collector.js` (este lote) |
-| TIK-RF-06 | Enlazar cada video del día con su video publicado en TikTok, aunque se haya publicado a mano desde el borrador (mismo método que Instagram: el primer video propio publicado después de armarlo). | ⏳ migración 007 + `analista.js` (este lote) |
-| TIK-RF-07 | El analista semanal muestra las vistas de TikTok junto a las de Instagram y avisa si TikTok no trae datos. | ⏳ `analista.js` (este lote) |
-| TIK-RF-08 | Autorizar TikTok una sola vez con los permisos que Johan elija (`TIKTOK_SCOPES`), sin cambiar los de hoy si no lo pide. | ⏳ `tiktokPublisher.urlAutorizacion` (este lote) |
+| TIK-RF-04 | Leer la cuenta propia de TikTok **gratis por la API oficial**: seguidores, número de videos y, por video, vistas, likes, comentarios y compartidos. | ✅ `connectors/tiktokPropio.js` |
+| TIK-RF-05 | El recolector diario usa la API oficial para la cuenta propia de TikTok y deja Apify solo para la competencia. | ✅ `collector.js` (`connectorFor`) |
+| TIK-RF-06 | Enlazar cada video del día con su video publicado en TikTok, aunque se haya publicado a mano desde el borrador (mismo método que Instagram: el primer video propio publicado después de armarlo). | ✅ migración 007 + `analista.enlazarTiktok` |
+| TIK-RF-07 | El analista semanal muestra las vistas de TikTok junto a las de Instagram y avisa si TikTok no trae datos. | ✅ `analista.js` (`revisarTiktok`, vistas por red) |
+| TIK-RF-08 | Autorizar TikTok una sola vez con los permisos que Johan elija (`TIKTOK_SCOPES`), sin cambiar los de hoy si no lo pide. | ✅ `tiktokPublisher.scopes` |
 
 ### Requisitos no funcionales
 
 | ID | Categoría | Requisito | Estado |
 |---|---|---|---|
-| TIK-RNF-01 | Legal | Solo API oficial (Display API `video.list` y `user.info.stats`). Apify sigue apagado salvo aprobación escrita. | ⏳ |
-| TIK-RNF-02 | Costo | Leer la cuenta propia no cuesta plata. | ⏳ |
-| TIK-RNF-03 | Pruebas | Modo `simulado` con datos fijos que nunca se guardan; las pruebas no llaman a TikTok. | ⏳ |
-| TIK-RNF-04 | Datos | Dato que TikTok no entrega (guardados, alcance) = `null`, nunca 0. | ⏳ |
+| TIK-RNF-01 | Legal | Solo API oficial (Display API `video.list` y `user.info.stats`). Apify sigue apagado salvo aprobación escrita. | ✅ |
+| TIK-RNF-02 | Costo | Leer la cuenta propia no cuesta plata. | ✅ |
+| TIK-RNF-03 | Pruebas | Modo `simulado` con datos fijos que nunca se guardan; las pruebas no llaman a TikTok. | ✅ |
+| TIK-RNF-04 | Datos | Dato que TikTok no entrega (guardados, alcance) = `null`, nunca 0. | ✅ |
 | TIK-RNF-05 | Seguridad | El token de TikTok vive en `.env` (`TIKTOK_REFRESH_TOKEN`); nunca en logs, commits ni mensajes. | ✅ |
-| TIK-RNF-06 | Producción | La lectura llega **apagada** (`TIKTOK_PROPIO=apagado`) y se enciende con el `.env`. | ⏳ |
-| TIK-RNF-07 | Límite | Hasta 20 videos por página y como máximo 3 páginas por corrida (60 videos), para no gastar el cupo. | ⏳ |
+| TIK-RNF-06 | Producción | La lectura llega **apagada** (`TIKTOK_PROPIO=apagado`) y se enciende con el `.env`. | ✅ |
+| TIK-RNF-07 | Límite | Hasta 20 videos por página y como máximo 3 páginas por corrida (60 videos), para no gastar el cupo. | ✅ |
 
 ---
 
@@ -108,7 +108,7 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 
 | # | Agente | Dónde vive | Estado |
 |---|---|---|---|
-| 1 | Analista | `video/analista.js` | ✅ (+ TikTok en este lote) |
+| 1 | Analista | `video/analista.js` | ✅ (Instagram y TikTok) |
 | 2 | Editor (video del día) | `video/videoDelDia.js`, `producer.js` | ✅ |
 | 3 | El que escribe la descripción | `branding/agenteBranding.js` | 🟡 la arma, pero no llegaba al post → se arregla en este lote |
 | 4 | Investigador de virales | `social/viralFinder.js` + estudio semanal | ✅ (+ estudio en este lote) |
