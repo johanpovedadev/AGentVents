@@ -218,3 +218,40 @@ seguimientos "validar otros mensajes o qué oferta de valor podemos brindarles".
 
 **Riesgo.** Mandar por una API no oficial puede hacer que WhatsApp bloquee el número si se manda mucho; por eso pocos
 mensajes al día, pausas largas y parada ante cualquier aviso.
+
+## ADR-019: Reporte y agente del blog en Oracle por las API de Google (20 dic 2026)
+
+**Contexto.** El reporte del blog (jueves) y el agente del blog (viernes) eran tareas de Cowork que leían Search
+Console, AdSense y el Planificador de palabras clave en el Chrome del PC de Johan y editaban en Blogger con el mouse.
+El 18 dic fallaron por el límite semanal de Claude, y sin el PC prendido no corren. Johan: "subamos los del blog". Con
+los datos del reporte vio que lo que más rinde es actualizar las guías de "cómo llegar".
+
+**Decisión.**
+- Permiso de Google UNA vez desde el PC (`scripts\windows\autorizar_google_blog.bat` → `scripts/blogAutorizar.js`):
+  OAuth con regreso a 127.0.0.1 (el puerto se revisa antes, regla de Johan), con el mismo cliente OAuth del proyecto
+  de Google Cloud que ya usa YouTube. El refresh token queda en el `.env` (`GOOGLE_BLOG_REFRESH_TOKEN`) y
+  `mudar_agentvents_oracle.bat` lo sube al servidor (`~/agentvents/.env`, permisos 600). Nunca se escribe en un chat.
+- Permisos pedidos: `webmasters.readonly`, `adsense.readonly`, `blogger` y `adwords` (este último para no volver a
+  autorizar cuando llegue el token de desarrollador de Google Ads).
+- `scripts/blogReporte.js` (PM2, jueves 5:50): Search Console (28 días vs 28 anteriores, páginas y consultas), AdSense
+  (7 y 28 días) y las entradas de Blogger. Recomienda 2 entradas con muchas impresiones y CTR bajo o puesto 5–20, sin
+  tocar lo actualizado hace menos de 60 días; las guías de "cómo llegar" pesan el doble (`BLOG_PRIORIDAD`). Guarda
+  `data/blog/reporte_<fecha>.json` y manda el resumen a Jarvis.
+- `scripts/blogAgente.js` (PM2, viernes 6:10): toma la primera recomendación sin borrador pendiente, le pasa a la IA la
+  entrada y las búsquedas reales de Search Console, revisa la propuesta (no más corta, "En resumen", datos
+  estructurados válidos, sin precios nuevos, solo el WhatsApp 573138777115, sin comentarios HTML) y la deja como
+  BORRADOR en Blogger con la etiqueta `propuesta-actualizacion`. Si no pasa la revisión no guarda nada.
+- Publicar es `scripts/blogPublicar.js --borrador <id>`, sin tarea programada: solo cuando Johan dice "sí". Copia la
+  propuesta sobre la entrada original (PATCH) y borra el borrador.
+- IA: DeepSeek (compatible con OpenAI) o Gemini, solo con `ALLOW_REAL_AI=1`; en pruebas, `redactorSimulado`.
+- Planificador de palabras clave por la API de Google Ads (`services/blog/keywordPlanner.js`): listo pero apagado
+  hasta tener `GOOGLE_ADS_DEVELOPER_TOKEN` y `GOOGLE_ADS_CUSTOMER_ID`.
+- `instalar_agentvents.sh` ahora conserva `data/` entre versiones (antes cada actualización la dejaba vacía).
+
+**Por qué.** Las API oficiales de Google no necesitan navegador ni el PC, y casi no gastan en el servidor. Para
+recordarlo: "OAuth es prestar la llave una vez; refresh token es la llave que dura; access token es el pase de una hora".
+
+**Límite.** La tarea de Cowork verificaba precios y horarios en sitios oficiales con el navegador. El servidor no
+navega: la IA no puede agregar datos nuevos y marca "(por confirmar)" lo dudoso; esa verificación queda para Johan al
+revisar el borrador.
+

@@ -43,17 +43,20 @@ echo "== 4. Migraciones del esquema social"
 (cd "$NUEVO" && node scripts/migrate.js)
 
 echo "== 5. Cambio de version (la anterior queda en ~/agentvents.anterior)"
-pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio >/dev/null 2>&1 || true
+pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente >/dev/null 2>&1 || true
 rm -rf ~/agentvents.anterior
 [ -d "$DEST" ] && mv "$DEST" ~/agentvents.anterior
 mv "$NUEVO" "$DEST"
+# Lo que el servidor guarda en data/ (envíos de ventas, reportes y borradores del blog) no viene en el paquete: se pasa
+# de la versión anterior para no perderlo en cada actualización.
+if [ -d ~/agentvents.anterior/data ]; then cp -a ~/agentvents.anterior/data "$DEST/"; fi
 rm -f ~/agentvents_oracle.tgz
 
 echo "== 6. Tareas en PM2"
 cd "$DEST"
 # Solo se registran: cada una corre a su hora (cron_restart). Se paran ya para que no corran ahora mismo.
 pm2 start deploy/oracle/ecosystem.oracle.config.js >/dev/null
-pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio >/dev/null
+pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente >/dev/null
 pm2 save >/dev/null
 pm2 ls | grep -E "agentvents|name"
 
@@ -82,6 +85,17 @@ const { createEvolutionWhatsapp } = require('./services/evolutionWhatsapp');
   console.log(await wa.isConnected() ? '313 conectado en Evolution: OK' : '313 NO conectado: en Jarvis /vincular johan313');
   console.log('Envío de ventas desde el servidor:', process.env.VENTAS_ENVIO === '1' ? 'PRENDIDO' : 'apagado (VENTAS_ENVIO=1 para prenderlo)');
 })().catch((e) => console.log('No pude revisar Evolution:', e.message));
+"
+
+echo "== 10. Google del blog (Search Console, AdSense, Blogger; no muestra ninguna llave)"
+node -e "
+require('dotenv').config();
+const g = require('./services/blog/googleAuth');
+(async () => {
+  if (g.mode() !== 'api') { console.log('Blog:', g.motivoApagado()); return; }
+  await g.crearSesionGoogle().accessToken();
+  console.log('Google del blog conectado: OK (reporte jueves 5:50, borrador viernes 6:10)');
+})().catch((e) => console.log('Google del blog falla:', e.message));
 "
 
 echo LISTO_AGENTVENTS
