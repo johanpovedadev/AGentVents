@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildReferentesReport, lista, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO } = require('../../services/social/referentesReport');
+const { buildReferentesReport, lista, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO } = require('../../services/social/referentesReport');
 
 // Todo con datos simulados: sin red, sin base de datos y sin IA real (regla 4 del ecosistema).
 const virales = {
@@ -23,6 +23,23 @@ const youtube = {
   temas: { cuenta: { 'agenda y citas': 0 }, huecos: ['agenda y citas'] }
 };
 
+// Búsqueda abierta en YouTube: un creador nuevo y uno que ya es referente (no se repite como "nuevo").
+const nicho = {
+  success: true,
+  data: {
+    simulado: true, plataforma: 'youtube', buscados: 60, busqueda: 'agendar citas whatsapp', avisos: [],
+    ganadores: [
+      { author: { handle: 'AgendaFacil' }, metrics: { views: 120000 }, score: 6, base: 'autor', normal: 20000, muestraBase: 12, explicacion: {} },
+      { author: { handle: '@DanMartell' }, metrics: { views: 900000 }, score: 3, base: 'autor', normal: 300000, muestraBase: 30, explicacion: {} }
+    ]
+  }
+};
+
+test('cuentas nuevas: solo creadores que no están ya en la lista, sin repetir', () => {
+  assert.deepEqual(cuentasNuevas([...nicho.data.ganadores, nicho.data.ganadores[0], { author: {} }], ['danmartell']), ['AgendaFacil']);
+  assert.deepEqual(cuentasNuevas(undefined, []), []);
+});
+
 test('cuentas por defecto: Dan Martell y Alex Hormozi en Instagram y YouTube', () => {
   assert.deepEqual(IG_POR_DEFECTO, ['danmartell', 'hormozi']);
   assert.deepEqual(YOUTUBE_POR_DEFECTO, ['@DanMartell', '@AlexHormozi']);
@@ -31,14 +48,19 @@ test('cuentas por defecto: Dan Martell y Alex Hormozi en Instagram y YouTube', (
 });
 
 test('un solo mensaje con Instagram, YouTube y el aviso de TikTok', async () => {
-  let pedido;
+  const pedidos = [];
   const r = await buildReferentesReport({ tenantId: 1 }, {
     env: { YOUTUBE_API_KEY: 'k' },
-    findVirals: async (args) => { pedido = args; return virales; },
+    findVirals: async (args) => { pedidos.push(args); return args.fuente === 'youtube' ? nicho : virales; },
     probeCompetitors: async (refs, opts) => { assert.deepEqual(refs, YOUTUBE_POR_DEFECTO); assert.equal(opts.key, 'k'); return youtube; }
   });
-  assert.equal(pedido.fuente, 'instagram');
-  assert.deepEqual(pedido.cuentas, IG_POR_DEFECTO);
+  assert.equal(pedidos[0].fuente, 'instagram');
+  assert.deepEqual(pedidos[0].cuentas, IG_POR_DEFECTO);
+  assert.equal(pedidos[1].fuente, 'youtube');
+  assert.deepEqual(pedidos[1].terms, BUSQUEDAS_POR_DEFECTO);
+  assert.match(r.texto, /🔎 Otras cuentas del nicho/);
+  assert.match(r.texto, /🆕 Cuentas nuevas que pegaron esta semana: @agendafacil\./);
+  assert.deepEqual(r.nuevas, ['AgendaFacil']);
   assert.equal(r.ok, true);
   assert.match(r.texto, /^📊 Reporte semanal de referentes: @danmartell, @hormozi/);
   assert.match(r.texto, /@hormozi · 3\.000\.000 vistas · 4\.2×/);
@@ -50,13 +72,25 @@ test('un solo mensaje con Instagram, YouTube y el aviso de TikTok', async () => 
 test('las cuentas del .env reemplazan las de por defecto', async () => {
   let cuentas;
   let canales;
+  let terminos;
   await buildReferentesReport({ tenantId: 1 }, {
-    env: { REFERENTES_IG: 'otra', REFERENTES_YOUTUBE: '@otro', YOUTUBE_API_KEY: 'k' },
-    findVirals: async (a) => { cuentas = a.cuentas; return virales; },
+    env: { REFERENTES_IG: 'otra', REFERENTES_YOUTUBE: '@otro', REFERENTES_BUSQUEDAS: 'uñas, barberías', YOUTUBE_API_KEY: 'k' },
+    findVirals: async (a) => { if (a.fuente === 'youtube') { terminos = a.terms; return nicho; } cuentas = a.cuentas; return virales; },
     probeCompetitors: async (refs) => { canales = refs; return youtube; }
   });
   assert.deepEqual(cuentas, ['otra']);
   assert.deepEqual(canales, ['@otro']);
+  assert.deepEqual(terminos, ['uñas', 'barberías']);
+});
+
+test('si la búsqueda abierta falla, lo demás sigue y se avisa', async () => {
+  const r = await buildReferentesReport({ tenantId: 1, busquedas: ['x'] }, {
+    env: {},
+    findVirals: async (a) => (a.fuente === 'youtube' ? { success: false, error: 'falta YOUTUBE_API_KEY' } : virales)
+  });
+  assert.equal(r.ok, true);
+  assert.match(r.texto, /Otras cuentas del nicho no se pudieron buscar: falta YOUTUBE_API_KEY/);
+  assert.doesNotMatch(r.texto, /🆕/);
 });
 
 test('si Instagram falla, YouTube igual sale; sin llave de YouTube se avisa', async () => {

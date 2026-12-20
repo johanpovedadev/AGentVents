@@ -5,7 +5,7 @@ const { buildReferentesReport } = require('../services/social/referentesReport')
 
 /**
  * Reporte semanal de referentes (Martell y Hormozi por defecto). Uso:
- *   node scripts/reporteReferentes.js [--tenant 1] [--cuentas danmartell,hormozi] [--canales @DanMartell,@AlexHormozi] [--top 5] [--telegram]
+ *   node scripts/reporteReferentes.js [--tenant 1] [--cuentas danmartell,hormozi] [--canales @DanMartell,@AlexHormozi] [--buscar "agendar citas whatsapp"] [--top 5] [--telegram]
  * En Oracle lo corre PM2 el domingo a las 8:00 (agentvents-referentes) con --telegram.
  * Prueba sin red: IG_VIRALES=simulado (Instagram) y sin YOUTUBE_API_KEY.
  */
@@ -15,6 +15,7 @@ async function main() {
     tenantId: a.tenant || process.env.SOCIAL_TENANT_ID,
     igCuentas: list(a.cuentas),
     ytCanales: list(a.canales),
+    busquedas: list(a.buscar),
     top: Number(a.top || 5)
   });
   console.log(r.texto);

@@ -14,13 +14,35 @@ const { probeCompetitors, formatProbe } = require('./competitorProbe');
  *     social.viral_video y los ganchos en el banco de ganchos (ADR-016), como cualquier búsqueda.
  *   - YouTube: la prueba de competencia (competitorProbe): suscriptores, cada cuánto publican, sus 3 videos con más
  *     vistas y los temas del dueño de pyme que no tocan. ~3 unidades de cuota por canal.
+ *   - Otras cuentas del nicho (20 dic 2026, Johan: "que vaya buscando en esas cuentas y en todas las cuentas"):
+ *     el buscador de virales con fuente `youtube` busca Shorts por palabras del nicho (REFERENTES_BUSQUEDAS) en
+ *     CUALQUIER canal, no solo en los referentes, y el reporte lista los creadores nuevos que pegaron para que
+ *     Johan decida si los agrega. ~100 unidades de cuota por palabra (4 palabras ≈ 430 de 10.000 diarias).
+ *     Instagram no permite esto gratis: su búsqueda por hashtag no da vistas ni autor (ADR-013), así que en
+ *     Instagram se leen solo las cuentas de la lista.
  *   - TikTok: NO se lee. La única vía es Apify, que es de pago (ADR-009); se activa solo con el sí de Johan.
  *   - Cuentas: REFERENTES_IG y REFERENTES_YOUTUBE en el .env (separadas por coma) o los valores por defecto.
  *   - Si una red falla, las demás igual salen en el mensaje.
  */
 const IG_POR_DEFECTO = ['danmartell', 'hormozi'];
 const YOUTUBE_POR_DEFECTO = ['@DanMartell', '@AlexHormozi'];
+const BUSQUEDAS_POR_DEFECTO = ['agendar citas whatsapp', 'conseguir clientes negocio', 'automatizar whatsapp negocio', 'clientes estudio de pilates'];
 const TOP_POR_DEFECTO = 5;
+
+function normalizarCuenta(c) {
+  return String(c || '').replace(/^@/, '').toLowerCase();
+}
+
+/** Creadores que pegaron en la búsqueda abierta y que todavía no están en la lista de referentes. */
+function cuentasNuevas(ganadores, conocidas) {
+  const ya = new Set(conocidas.map(normalizarCuenta));
+  const nuevas = [];
+  for (const v of ganadores || []) {
+    const h = v.author && v.author.handle;
+    if (h && !ya.has(normalizarCuenta(h)) && !nuevas.includes(h)) nuevas.push(h);
+  }
+  return nuevas;
+}
 
 function lista(valor, porDefecto) {
   const items = String(valor || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -28,16 +50,18 @@ function lista(valor, porDefecto) {
 }
 
 /** Arma el texto del reporte. `deps` permite probarlo sin red (pruebas con datos simulados). */
-async function buildReferentesReport({ tenantId, igCuentas, ytCanales, top = TOP_POR_DEFECTO } = {}, deps = {}) {
+async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas, top = TOP_POR_DEFECTO } = {}, deps = {}) {
   const env = deps.env || process.env;
   const buscar = deps.findVirals || findVirals;
   const sondear = deps.probeCompetitors || probeCompetitors;
   const cuentasIg = igCuentas && igCuentas.length ? igCuentas : lista(env.REFERENTES_IG, IG_POR_DEFECTO);
   const canalesYt = ytCanales && ytCanales.length ? ytCanales : lista(env.REFERENTES_YOUTUBE, YOUTUBE_POR_DEFECTO);
+  const palabras = busquedas && busquedas.length ? busquedas : lista(env.REFERENTES_BUSQUEDAS, BUSQUEDAS_POR_DEFECTO);
 
   const partes = [`📊 Reporte semanal de referentes: ${cuentasIg.map((c) => `@${c.replace(/^@/, '')}`).join(', ')}`];
   let igOk = false;
   let ytOk = false;
+  let nichoOk = false;
 
   let ig;
   try {
@@ -64,8 +88,24 @@ async function buildReferentesReport({ tenantId, igCuentas, ytCanales, top = TOP
     }
   }
 
+  let nuevas = [];
+  let nicho;
+  try {
+    nicho = await buscar({ tenantId, fuente: 'youtube', terms: palabras, top });
+  } catch (error) {
+    nicho = { success: false, error: error.message };
+  }
+  if (nicho.success) {
+    nichoOk = true;
+    nuevas = cuentasNuevas(nicho.data.ganadores, [...cuentasIg, ...canalesYt]);
+    partes.push(`🔎 Otras cuentas del nicho (cualquier canal de YouTube)\n${formatVirals(nicho)}`);
+    if (nuevas.length) partes.push(`🆕 Cuentas nuevas que pegaron esta semana: ${nuevas.map((h) => `@${normalizarCuenta(h)}`).join(', ')}. Si te sirven, agrégalas a la lista de referentes.`);
+  } else {
+    partes.push(`🔎 Otras cuentas del nicho no se pudieron buscar: ${nicho.error}`);
+  }
+
   partes.push('🎵 TikTok: apagado. Solo se puede leer con Apify, que es de pago, y espera tu sí.');
-  return { ok: igOk || ytOk, texto: partes.join('\n\n'), cuentasIg, canalesYt };
+  return { ok: igOk || ytOk || nichoOk, texto: partes.join('\n\n'), cuentasIg, canalesYt, palabras, nuevas };
 }
 
-module.exports = { buildReferentesReport, lista, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO };
+module.exports = { buildReferentesReport, lista, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO };
