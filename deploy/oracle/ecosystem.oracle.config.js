@@ -14,11 +14,21 @@ const base = {
   env: { NODE_ENV: 'production', TZ: 'America/Bogota' },
 };
 
+/**
+ * Las tareas que no anotan sus corridas solas pasan por scripts/conRegistro.js (ADR-026), para que la pantalla
+ * "Oficina" de Lion Platform muestre cuándo trabajaron y qué dijeron. `soloEstado` no guarda su mensaje (puede traer
+ * nombres de clientes).
+ */
+function conRegistro(job, tarea, { soloEstado = false } = {}) {
+  const args = [job, ...(soloEstado ? ['--solo-estado'] : []), tarea.script, ...(tarea.args ? [tarea.args] : [])].join(' ');
+  return { ...tarea, script: 'scripts/conRegistro.js', args, job };
+}
+
 const tareas = [
   // Informes (antes en PM2 del PC)
-  { name: 'agentvents-seguimientos', script: 'scripts/runScheduledReport.js', args: 'seguimientos', cron_restart: '0 6 * * 1-6' },
-  { name: 'agentvents-ventas', script: 'scripts/runScheduledReport.js', args: 'ventas', cron_restart: '10 8 * * 1' },
-  { name: 'agentvents-marketing', script: 'scripts/runScheduledReport.js', args: 'marketing', cron_restart: '20 8 * * 1' },
+  conRegistro('seguimientos', { name: 'agentvents-seguimientos', script: 'scripts/runScheduledReport.js', args: 'seguimientos', cron_restart: '0 6 * * 1-6' }),
+  conRegistro('informe-ventas', { name: 'agentvents-ventas', script: 'scripts/runScheduledReport.js', args: 'ventas', cron_restart: '10 8 * * 1' }),
+  conRegistro('informe-marketing', { name: 'agentvents-marketing', script: 'scripts/runScheduledReport.js', args: 'marketing', cron_restart: '20 8 * * 1' }),
   // Redes (antes en GitHub Actions: social-collect.yml y social-inbox.yml)
   { name: 'agentvents-redes-metricas', script: 'scripts/collectSocial.js', cron_restart: '47 6 * * *' },
   { name: 'agentvents-redes-mensajes', script: 'scripts/collectMessages.js', cron_restart: '43 */2 * * *' },
@@ -27,17 +37,20 @@ const tareas = [
   { name: 'agentvents-analista', script: 'scripts/analistaSemanal.js', args: '--telegram', cron_restart: '30 7 * * 1' },
   // Envío del plan de ventas por el 313 en Evolution (20 dic 2026): lunes a viernes 9:35, después del plan de las 6:00.
   // Solo manda con VENTAS_ENVIO=1 en el .env (apagado mientras siga la tarea de Cowork del PC que hace lo mismo).
-  { name: 'agentvents-ventas-envio', script: 'scripts/enviarPlanVentas.js', cron_restart: '35 9 * * 1-5' },
+  conRegistro('ventas-313', { name: 'agentvents-ventas-envio', script: 'scripts/enviarPlanVentas.js', cron_restart: '35 9 * * 1-5' }, { soloEstado: true }),
   // Blog (20 dic 2026, ADR-019): antes eran tareas de Cowork en el Chrome del PC. El reporte solo lee Google; el agente
   // deja UN borrador en Blogger (publicar espera el sí de Johan). Sin GOOGLE_BLOG_REFRESH_TOKEN avisan y no hacen nada.
-  { name: 'agentvents-blog-reporte', script: 'scripts/blogReporte.js', args: '--telegram', cron_restart: '50 5 * * 4' },
-  { name: 'agentvents-blog-agente', script: 'scripts/blogAgente.js', args: '--telegram', cron_restart: '10 6 * * 5' },
+  conRegistro('blog-reporte', { name: 'agentvents-blog-reporte', script: 'scripts/blogReporte.js', args: '--telegram', cron_restart: '50 5 * * 4' }),
+  conRegistro('blog-agente', { name: 'agentvents-blog-agente', script: 'scripts/blogAgente.js', args: '--telegram', cron_restart: '10 6 * * 5' }),
   // Referentes (20 dic 2026): domingo 8:00, reporte de Dan Martell y Alex Hormozi (Instagram y YouTube, gratis) a Jarvis.
-  { name: 'agentvents-referentes', script: 'scripts/reporteReferentes.js', args: '--telegram', cron_restart: '0 8 * * 0' },
+  conRegistro('referentes', { name: 'agentvents-referentes', script: 'scripts/reporteReferentes.js', args: '--telegram', cron_restart: '0 8 * * 0' }),
   // Oficina de contenido (20 dic 2026, ADR-024): todos los días 9:00. Lunes también el estudio de virales. Arma el video
   // con Lion sobre los fondos de la marca (tus fotos están en el PC) y te lo manda a Telegram; nunca publica.
-  { name: 'agentvents-oficina', script: 'scripts/oficina.js', args: '--telegram', cron_restart: '0 9 * * *' },
-  { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' },
+  // Video completo sin paso manual (ADR-027): la voz de Lion con Google (ALLOW_REAL_TTS prende solo la voz, no Gemini)
+  // y, si Lion lo aprueba, borrador en TikTok y Short privado en YouTube. Nunca en público.
+  { name: 'agentvents-oficina', script: 'scripts/oficina.js', args: '--telegram', cron_restart: '0 9 * * *',
+    env: { VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' } },
+  conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 
 // Procesos siempre prendidos (no son tareas con hora): el receptor del "timbre" de Meta para responder comentarios.
@@ -45,4 +58,5 @@ const servicios = [
   { name: 'agentvents-webhooks', script: 'scripts/socialWebhooks.js', autorestart: true },
 ];
 
-module.exports = { apps: [...tareas, ...servicios].map((t) => ({ ...base, ...t })), tareas, servicios };
+// El env de cada tarea se suma al de base (NODE_ENV y TZ siempre quedan).
+module.exports = { apps: [...tareas, ...servicios].map(({ job, ...t }) => ({ ...base, ...t, env: { ...base.env, ...(t.env || {}) } })), tareas, servicios };

@@ -126,12 +126,15 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 | OFI-RF-02 | El tablero solo mira si existen las variables del `.env`, nunca muestra su valor. | ✅ prueba "nunca muestra el valor" |
 | OFI-RF-03 | Jornada `pnpm oficina`: en orden fijo, lunes estudio de virales y todos los días video del día. El analista no se repite: ya corre los lunes 7:30 en su propia tarea. Se puede forzar uno con `--solo` (estudio, video o analista). | ✅ `oficina.jornada` |
 | OFI-RF-04 | Si un agente falla, la jornada sigue con los demás y el resumen dice cuál falló y por qué. | ✅ `oficina.jornada` |
-| OFI-RF-05 | La jornada nunca publica: el video queda en la bandeja y llega a Telegram esperando el ✅ de Johan. | ✅ `oficina.jornada` |
+| OFI-RF-05 | La jornada nunca publica en público: el video queda en la bandeja (y como borrador o privado, OFI-RF-11) y llega a Telegram esperando el ✅ de Johan. | ✅ `oficina.jornada` |
 | OFI-RF-06 | La publicación lleva la **descripción** de la marca (titular, firma de Lion, "escribe GUÍA") más los hashtags, no el texto que dice la voz. | ✅ `video/bandeja.textoDelPost` + `videoDelDia.js` |
 | OFI-RF-07 | Un solo resumen por Telegram al final de la jornada (con `--telegram`). | ✅ `oficina.jornada` |
 
 | OFI-RF-08 | Cada corrida queda anotada (corriendo, bien, falló, resumen corto, si espera ✅) para verla en la pantalla "Oficina" de Lion Platform. | ✅ `oficina/registro.js`, migración 008 |
 | OFI-RF-09 | Lion, el jefe, revisa el trabajo de cada agente con reglas fijas y lo aprueba o lo devuelve con el motivo antes de que llegue a Johan. | ✅ `oficina/lion.js` (ADR-025) |
+| OFI-RF-10 | El video de la oficina sale con la voz de Lion (Google) sin paso manual. | ✅ `ALLOW_REAL_TTS` en la tarea de PM2 (ADR-027) |
+| OFI-RF-11 | Si Lion aprueba el video, queda solo como borrador en TikTok y Short privado en YouTube; nunca en público. Instagram y Facebook esperan el ✅. | ✅ `oficina/subida.js` (ADR-027) |
+| OFI-RF-12 | El mensaje de Telegram trae el texto del post listo para pegar en el borrador de TikTok. | ✅ `oficina.videoDeLaJornada` |
 
 ### Requisitos no funcionales
 

@@ -10,7 +10,8 @@ const oficina = require('../services/oficina/oficina');
  *                                                         te llega el resumen y el video
  * En el servidor de Oracle corre sola todos los días a las 9:00 (agentvents-oficina, ADR-024).
  *   node scripts/oficina.js --tenant 1 --solo estudio     una sola tarea: estudio | video | analista
- * Nunca publica: el video queda en la bandeja de Jarvis esperando tu ✅. No se programa solo: eso lo decide Johan.
+ * Nunca publica en público: si Lion aprueba el video, queda como borrador en TikTok y Short privado en YouTube
+ * (OFICINA_SUBIR, ADR-027); Instagram y Facebook esperan tu ✅ en Jarvis.
  */
 function depsReales(env = process.env) {
   const db = require('../services/social/db');
@@ -35,6 +36,8 @@ function depsReales(env = process.env) {
       db,
       listProspects: String(tenantId) === String(env.SOCIAL_TENANT_ID || '1') ? require('../services/lionPlatformClient').listProspects : null
     }), formatAnalisis),
+    // Video aprobado: la oficina lo deja como borrador en TikTok y Short privado en YouTube (ADR-027).
+    subir: (r) => require('../services/oficina/subida').subirBorradores(r, { env }),
     formatEstudio,
     formatVideo: formatVideoDelDia,
     formatAnalista: formatAnalisis

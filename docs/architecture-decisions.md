@@ -358,3 +358,49 @@ Lion: "él va a ser el que valide lo que hagan los demás". ADR-022 había desca
 
 **Por qué.** Una sola fuente de verdad (la base) y cero tokens. Para recordarlo: "control de calidad = el que revisa
 antes de que salga de la fábrica".
+
+## ADR-026: Todos los agentes que corren en el servidor salen en la Oficina (20 dic 2026)
+
+**Contexto.** Johan (llamada, 20 dic 2026): "los agentes que estén funcionando, los agentes de WhatsApp, todos los
+agentes que tengamos corriendo". El blog, las ventas del 313, los referentes, los comentarios de YouTube y los informes
+corrían en PM2 sin anotar sus corridas.
+
+**Decisión.**
+- `scripts/conRegistro.js <job> [--solo-estado] <script> [args]` envuelve la tarea sin tocar su código: la corre como
+  proceso hijo, reenvía su salida y anota en `social.job_run` si salió bien (código 0) y la primera línea que imprimió.
+- En `ecosystem.oracle.config.js`, la función `conRegistro(job, tarea)` pone esa envoltura a seguimientos, informes de
+  ventas y marketing, ventas del 313, blog (reporte y agente), referentes y comentarios de YouTube. El recolector, los
+  mensajes, la oficina y el analista ya anotan solos.
+- Ventas del 313 va con `--solo-estado`: se anota "Terminó bien" o "Falló", nunca su mensaje, que puede traer nombres
+  de clientes.
+- El catálogo (`services/oficina/catalogo.js`) suma esos 8 agentes con su puesto y lo que hacen mientras trabajan.
+  Los bots de WhatsApp y Leo Financiero los pone Lion Platform desde su propia tabla `bots`.
+
+**Por qué.** Una sola forma de anotar, sin tocar cada tarea. Para recordarlo: "envoltura = sobre: la carta (la tarea)
+va igual, el sobre (el registro) solo anota cuándo salió y cómo llegó".
+
+## ADR-027: El video de la oficina sale completo, con voz, y se sube solo como borrador o privado (20 dic 2026)
+
+**Contexto.** Johan (llamada, 20 dic 2026): "ya quedó las claves de la API para que ya no se suba la voz manual, sino
+que haga todo el video completamente... automatizar todo el proceso de subir los videos desde que se crean". Su regla
+sigue: nada sale en público sin su ✅. Antes, la oficina de Oracle armaba el video sin voz si `ALLOW_REAL_AI` no estaba
+en 1, y el video solo llegaba a Telegram para que él lo subiera a mano.
+
+**Decisión.**
+- La tarea `agentvents-oficina` de PM2 lleva `VIDEO_VOZ=google` y `ALLOW_REAL_TTS=1`. `ALLOW_REAL_TTS` prende **solo**
+  la voz de Google (`voice.vozRealPermitida`), no el guion con Gemini ni el resto de la IA. La llave sigue siendo
+  `GOOGLE_TTS_API_KEY` del `.env`; el instalador solo dice si está, nunca la muestra.
+- Si Google no responde, el video no se arma y Lion lo devuelve con el motivo: no sale un video mudo como si nada.
+- Cuando Lion aprueba el video, `services/oficina/subida.js` lo deja como **borrador en TikTok** (bandeja de la app) y
+  como **Short privado en YouTube** (privacidad `private` fija, aunque `YOUTUBE_PRIVACIDAD` diga otra cosa).
+  `OFICINA_SUBIR` elige las redes (por defecto `tiktok,youtube`; `no` lo apaga) y solo acepta esas dos: Instagram y
+  Facebook publican de una vez por su API, así que siguen esperando el ✅ en Jarvis.
+- Cada red que subió queda anotada en la bandeja (`.hecho`) para que un ✅ después no la repita, y `social.video_job`
+  pasa a `esperando_aprobacion` con sus ids (`jobs.registrarBorradores`). Cuando Johan lo publica en TikTok, el
+  analista lo encuentra y lo pasa a `publicado`.
+- El borrador de TikTok llega sin texto (la API de bandeja no lo deja poner), así que el mensaje de Telegram trae la
+  descripción lista para copiar y pegar.
+- Un video sin voz no se sube. Una red sin conectar o que falla se cuenta en el resumen y no frena la otra.
+
+**Por qué.** Johan solo tiene que abrir TikTok, pegar el texto y publicar. Para recordarlo: "borrador = cajón cerrado;
+publicar = vitrina. La oficina llena el cajón; la vitrina la abre Johan".
