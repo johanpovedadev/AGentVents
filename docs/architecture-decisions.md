@@ -358,3 +358,23 @@ Lion: "él va a ser el que valide lo que hagan los demás". ADR-022 había desca
 
 **Por qué.** Una sola fuente de verdad (la base) y cero tokens. Para recordarlo: "control de calidad = el que revisa
 antes de que salga de la fábrica".
+
+## ADR-026: Todos los agentes que corren en el servidor salen en la Oficina (20 dic 2026)
+
+**Contexto.** Johan (llamada, 20 dic 2026): "los agentes que estén funcionando, los agentes de WhatsApp, todos los
+agentes que tengamos corriendo". El blog, las ventas del 313, los referentes, los comentarios de YouTube y los informes
+corrían en PM2 sin anotar sus corridas.
+
+**Decisión.**
+- `scripts/conRegistro.js <job> [--solo-estado] <script> [args]` envuelve la tarea sin tocar su código: la corre como
+  proceso hijo, reenvía su salida y anota en `social.job_run` si salió bien (código 0) y la primera línea que imprimió.
+- En `ecosystem.oracle.config.js`, la función `conRegistro(job, tarea)` pone esa envoltura a seguimientos, informes de
+  ventas y marketing, ventas del 313, blog (reporte y agente), referentes y comentarios de YouTube. El recolector, los
+  mensajes, la oficina y el analista ya anotan solos.
+- Ventas del 313 va con `--solo-estado`: se anota "Terminó bien" o "Falló", nunca su mensaje, que puede traer nombres
+  de clientes.
+- El catálogo (`services/oficina/catalogo.js`) suma esos 8 agentes con su puesto y lo que hacen mientras trabajan.
+  Los bots de WhatsApp y Leo Financiero los pone Lion Platform desde su propia tabla `bots`.
+
+**Por qué.** Una sola forma de anotar, sin tocar cada tarea. Para recordarlo: "envoltura = sobre: la carta (la tarea)
+va igual, el sobre (el registro) solo anota cuándo salió y cómo llegó".

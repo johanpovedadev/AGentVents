@@ -20,7 +20,7 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-blog-reporte'].cron_restart, '50 5 * * 4', 'reporte del blog: jueves, como la tarea de Cowork');
   assert.strictEqual(byName['agentvents-blog-agente'].cron_restart, '10 6 * * 5', 'borrador del blog: viernes');
   assert.strictEqual(byName['agentvents-referentes'].cron_restart, '0 8 * * 0', 'referentes: domingo 8:00');
-  assert.strictEqual(byName['agentvents-referentes'].args, '--telegram');
+  assert.strictEqual(byName['agentvents-referentes'].args, 'referentes scripts/reporteReferentes.js --telegram');
   assert.strictEqual(byName['agentvents-oficina'].cron_restart, '0 9 * * *', 'oficina de contenido: todos los días 9:00');
   assert.strictEqual(byName['agentvents-oficina'].args, '--telegram', 'el video llega a Telegram: Jarvis no ve la carpeta del servidor');
 });
@@ -52,4 +52,20 @@ test('el importador de chats de WhatsApp NO se muda (lee archivos del PC)', () =
 test('el instalador registra el catálogo de la oficina después de las migraciones', () => {
   const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
   assert.ok(sh.indexOf('scripts/registrarAgentes.js') > sh.indexOf('scripts/migrate.js'));
+});
+
+test('las tareas sin registro propio pasan por scripts/conRegistro.js con su job; ventas sin guardar su mensaje', () => {
+  const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
+  const root = path.resolve(__dirname, '..', '..');
+  for (const name of ['agentvents-seguimientos', 'agentvents-ventas', 'agentvents-marketing', 'agentvents-ventas-envio', 'agentvents-blog-reporte', 'agentvents-blog-agente', 'agentvents-referentes', 'agentvents-youtube-comentarios']) {
+    const app = byName[name];
+    assert.strictEqual(app.script, 'scripts/conRegistro.js', name);
+    const partes = app.args.split(' ');
+    const script = partes[1] === '--solo-estado' ? partes[2] : partes[1];
+    assert.ok(fs.existsSync(path.join(root, script)), `${name}: ${script}`);
+    assert.strictEqual(app.job, undefined, 'job no se le pasa a PM2');
+  }
+  assert.match(byName['agentvents-ventas-envio'].args, /^ventas-313 --solo-estado scripts\/enviarPlanVentas\.js$/);
+  assert.strictEqual(byName['agentvents-seguimientos'].args, 'seguimientos scripts/runScheduledReport.js seguimientos');
+  assert.strictEqual(byName['agentvents-redes-metricas'].script, 'scripts/collectSocial.js', 'el recolector ya anota solo');
 });

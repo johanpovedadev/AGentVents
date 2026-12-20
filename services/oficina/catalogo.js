@@ -14,7 +14,16 @@ const AGENTES = [
   { job: 'inbox', nombre: 'Escucha de mensajes', rol: 'lee los mensajes de Instagram y Messenger, como los que dicen GUÍA', haciendo: 'leyendo tus mensajes nuevos', pm2: 'agentvents-redes-mensajes' },
   { job: 'estudio', nombre: 'Investigador de virales', rol: 'estudia qué duración, hora y gancho rinden más', haciendo: 'estudiando los virales de la semana', pm2: 'agentvents-oficina', cron: '0 9 * * 1' },
   { job: 'video', nombre: 'Editor del video del día', rol: 'arma el video con Lion: guion, descripción con GUÍA y voz', haciendo: 'armando el video del día con Lion', pm2: 'agentvents-oficina' },
-  { job: 'analista', nombre: 'Analista semanal', rol: 'mide qué video trajo chats con GUÍA y propone la semana', haciendo: 'midiendo qué video trajo chats con GUÍA', pm2: 'agentvents-analista' }
+  { job: 'analista', nombre: 'Analista semanal', rol: 'mide qué video trajo chats con GUÍA y propone la semana', haciendo: 'midiendo qué video trajo chats con GUÍA', pm2: 'agentvents-analista' },
+  // Los demás agentes que ya corren en el servidor (20 dic 2026, ADR-026): anotan sus corridas con scripts/conRegistro.js.
+  { job: 'referentes', nombre: 'Espía de referentes', rol: 'mira qué publican Dan Martell, Alex Hormozi y el nicho', haciendo: 'revisando las cuentas de referentes', pm2: 'agentvents-referentes' },
+  { job: 'youtube-comentarios', nombre: 'Agente de comentarios', rol: 'contesta los comentarios de YouTube', haciendo: 'contestando comentarios de YouTube', pm2: 'agentvents-youtube-comentarios' },
+  { job: 'blog-reporte', nombre: 'Reportero del blog', rol: 'mira Search Console y AdSense y elige qué entradas mejorar', haciendo: 'leyendo las visitas del blog', pm2: 'agentvents-blog-reporte' },
+  { job: 'blog-agente', nombre: 'Escritor del blog', rol: 'deja un borrador mejorado en Blogger (publicar espera tu sí)', haciendo: 'escribiendo el borrador del blog', pm2: 'agentvents-blog-agente' },
+  { job: 'seguimientos', nombre: 'Planeador de ventas', rol: 'arma el plan de seguimientos y negocios nuevos del día', haciendo: 'armando el plan de ventas del día', pm2: 'agentvents-seguimientos' },
+  { job: 'ventas-313', nombre: 'Vendedor del 313', rol: 'manda el plan de ventas por el WhatsApp 313 (solo con VENTAS_ENVIO=1)', haciendo: 'mandando mensajes del plan por el 313', pm2: 'agentvents-ventas-envio' },
+  { job: 'informe-ventas', nombre: 'Informe de ventas', rol: 'resume las ventas de la semana a Jarvis', haciendo: 'armando el informe de ventas', pm2: 'agentvents-ventas' },
+  { job: 'informe-marketing', nombre: 'Informe de marketing', rol: 'resume el marketing de la semana a Jarvis', haciendo: 'armando el informe de marketing', pm2: 'agentvents-marketing' }
 ];
 
 /** El catálogo con la hora de cada uno tomada de PM2. */
