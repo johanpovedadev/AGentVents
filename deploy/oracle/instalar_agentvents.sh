@@ -47,7 +47,7 @@ echo "== 4. Migraciones del esquema social"
 (cd "$NUEVO" && node scripts/registrarAgentes.js)
 
 echo "== 5. Cambio de version (la anterior queda en ~/agentvents.anterior)"
-pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina >/dev/null 2>&1 || true
+pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina agentvents-salon >/dev/null 2>&1 || true
 rm -rf ~/agentvents.anterior
 [ -d "$DEST" ] && mv "$DEST" ~/agentvents.anterior
 mv "$NUEVO" "$DEST"
@@ -60,7 +60,7 @@ echo "== 6. Tareas en PM2"
 cd "$DEST"
 # Solo se registran: cada una corre a su hora (cron_restart). Se paran ya para que no corran ahora mismo.
 pm2 start deploy/oracle/ecosystem.oracle.config.js >/dev/null
-pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina >/dev/null
+pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina agentvents-salon >/dev/null
 pm2 save >/dev/null
 pm2 ls | grep -E "agentvents|name"
 

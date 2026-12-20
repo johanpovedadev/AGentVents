@@ -35,9 +35,10 @@ function textoDelPost({ titular, texto, descripcion, hashtags = [] }) {
 
 /**
  * prueba: 'MANUAL' o 'SS_PERFORMANCE' deja la pieza como reel de prueba de Instagram (solo para no seguidores).
+ * lote: { experimento, estilo, gancho, ronda } la marca como versión del salón de pruebas (un ✅ para todo el lote).
  * Sin redes, van las conectadas (redesDelDia).
  */
-function enviarABandeja({ archivo, titular, texto, descripcion, hashtags, jobId, redes, prueba }, { fs = nodeFs, d = queue.dirs(), env = process.env } = {}) {
+function enviarABandeja({ archivo, titular, texto, descripcion, hashtags, jobId, redes, prueba, lote }, { fs = nodeFs, d = queue.dirs(), env = process.env } = {}) {
   const destino = redes && redes.length ? redes : redesDelDia(env);
   queue.ensure(d);
   const nombre = path.basename(archivo);
@@ -51,6 +52,7 @@ function enviarABandeja({ archivo, titular, texto, descripcion, hashtags, jobId,
     if (!queue.GRADUACIONES.includes(prueba)) throw new Error(`Reel de prueba: usa MANUAL o SS_PERFORMANCE (llegó ${prueba}).`);
     fs.writeFileSync(path.join(d.pending, `${stem}.prueba`), prueba);
   }
+  if (lote) fs.writeFileSync(path.join(d.pending, `${stem}.lote`), JSON.stringify(lote));
   return nombre;
 }
 

@@ -47,6 +47,9 @@ const tareas = [
   // Oficina de contenido (20 dic 2026, ADR-024): todos los días 9:00. Lunes también el estudio de virales. Arma el video
   // con Lion sobre los fondos de la marca (tus fotos están en el PC) y te lo manda a Telegram; nunca publica.
   { name: 'agentvents-oficina', script: 'scripts/oficina.js', args: '--telegram', cron_restart: '0 9 * * *' },
+  // Salón de pruebas de Instagram (ADR-028): cada 15 min de 7 a 22 sube lo que ya tiene tu ✅, mide a las 72 h y arma el
+  // siguiente lote. Publicar siempre espera tu ✅ en /publicar de Jarvis.
+  conRegistro('salon', { name: 'agentvents-salon', script: 'scripts/salonPruebas.js', args: '--telegram', cron_restart: '*/15 7-22 * * *' }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 
