@@ -148,4 +148,25 @@ async function importProspects(rows) {
   return lionRequest('/prospects/import', { method: 'POST', body: JSON.stringify({ prospects: rows }) });
 }
 
-module.exports = { importProspects, createProspect, listProspects, listTenants, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };
+/** Mensajes del chat guardados en el CRM (la escucha del 313 los llena). Cada uno trae direction INBOUND/OUTBOUND. */
+async function listMessages(prospectId) {
+  return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/messages`);
+}
+
+/** Marca que se le escribió (lastOutreachSentAt). `sentAt` en ISO. */
+async function markOutreachSent(prospectId, sentAt) {
+  return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/outreach-sent`, {
+    method: 'POST',
+    body: JSON.stringify({ sentAt })
+  });
+}
+
+/** Cambia la etapa (por ejemplo SIN_WHATSAPP). */
+async function updateStage(prospectId, stage) {
+  return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/stage`, {
+    method: 'PATCH',
+    body: JSON.stringify({ stage })
+  });
+}
+
+module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };

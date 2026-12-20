@@ -25,6 +25,15 @@ poner() { # poner CLAVE VALOR: reemplaza o agrega la linea en el .env
 poner DATABASE_URL "postgresql://postgres:${PGPASS}@127.0.0.1:5432/lionplatform"
 poner DATABASE_SSL false
 poner LION_PLATFORM_BASE_URL "http://127.0.0.1:8081/api/v1"
+# WhatsApp del 313 por Evolution (mismo servidor): la clave la deja escucha_313.sh de saas-bot en ~/lion-stack/.env.
+EVOKEY=$(grep -E '^EVOLUTION_APIKEY=' "$STACK_ENV" | tail -1 | cut -d= -f2-)
+if [ -n "$EVOKEY" ]; then
+  poner EVOLUTION_URL "http://127.0.0.1:8090"
+  poner EVOLUTION_APIKEY "$EVOKEY"
+  poner EVOLUTION_INSTANCE "johan313"
+else
+  echo "   (sin EVOLUTION_APIKEY en $STACK_ENV: el envío de ventas queda sin WhatsApp hasta correr escucha_313.sh)"
+fi
 chmod 600 "$NUEVO/.env"
 
 echo "== 3. Dependencias"
@@ -34,7 +43,7 @@ echo "== 4. Migraciones del esquema social"
 (cd "$NUEVO" && node scripts/migrate.js)
 
 echo "== 5. Cambio de version (la anterior queda en ~/agentvents.anterior)"
-pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista >/dev/null 2>&1 || true
+pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio >/dev/null 2>&1 || true
 rm -rf ~/agentvents.anterior
 [ -d "$DEST" ] && mv "$DEST" ~/agentvents.anterior
 mv "$NUEVO" "$DEST"
@@ -44,7 +53,7 @@ echo "== 6. Tareas en PM2"
 cd "$DEST"
 # Solo se registran: cada una corre a su hora (cron_restart). Se paran ya para que no corran ahora mismo.
 pm2 start deploy/oracle/ecosystem.oracle.config.js >/dev/null
-pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista >/dev/null
+pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio >/dev/null
 pm2 save >/dev/null
 pm2 ls | grep -E "agentvents|name"
 
@@ -63,5 +72,16 @@ const db = require('./services/social/db');
 "
 echo "== 8. Llaves de las redes (no muestra ninguna llave)"
 node scripts/revisarLlaves.js || echo "Alguna llave falla: mira la linea con la X."
+
+echo "== 9. WhatsApp del 313 en Evolution (para el envío de ventas; no manda nada)"
+node -e "
+require('dotenv').config();
+const { createEvolutionWhatsapp } = require('./services/evolutionWhatsapp');
+(async () => {
+  const wa = createEvolutionWhatsapp();
+  console.log(await wa.isConnected() ? '313 conectado en Evolution: OK' : '313 NO conectado: en Jarvis /vincular johan313');
+  console.log('Envío de ventas desde el servidor:', process.env.VENTAS_ENVIO === '1' ? 'PRENDIDO' : 'apagado (VENTAS_ENVIO=1 para prenderlo)');
+})().catch((e) => console.log('No pude revisar Evolution:', e.message));
+"
 
 echo LISTO_AGENTVENTS

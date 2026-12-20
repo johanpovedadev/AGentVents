@@ -12,3 +12,6 @@ data/videos/
 
 # Archivo de Johan para los videos (viajes, videos y fotos suyos, personalidad): nunca al repo
 data/archivo/
+
+data/plan_ventas/
+data/ventas_enviados.json
