@@ -119,10 +119,20 @@ async function subirBorrador({ archivo }, { env = process.env, fetchImpl = globa
   }
 }
 
+/**
+ * Permisos que se piden al autorizar. Por defecto solo video.upload (subir borradores). Para que el analista lea tu
+ * TikTok (ADR-021) se agregan los de lectura: TIKTOK_SCOPES=video.upload,user.info.basic,user.info.stats,video.list.
+ * Cada scope tiene que estar aprobado para la app en developers.tiktok.com.
+ */
+function scopes(env = process.env) {
+  const lista = String(env.TIKTOK_SCOPES || 'video.upload').split(',').map((s) => s.trim()).filter(Boolean);
+  return [...new Set(lista.length ? lista : ['video.upload'])].join(',');
+}
+
 /** Enlace para autorizar la app una vez (Login Kit). El state evita que otra página se haga pasar por la respuesta. */
 function urlAutorizacion({ env = process.env, state }) {
   if (!env.TIKTOK_CLIENT_KEY || !env.TIKTOK_REDIRECT_URI) throw new Error('Faltan TIKTOK_CLIENT_KEY y TIKTOK_REDIRECT_URI en el .env.');
-  const q = new URLSearchParams({ client_key: env.TIKTOK_CLIENT_KEY, scope: 'video.upload', response_type: 'code', redirect_uri: env.TIKTOK_REDIRECT_URI, state });
+  const q = new URLSearchParams({ client_key: env.TIKTOK_CLIENT_KEY, scope: scopes(env), response_type: 'code', redirect_uri: env.TIKTOK_REDIRECT_URI, state });
   return `${AUTH}?${q.toString()}`;
 }
 
@@ -138,4 +148,4 @@ async function canjearCodigo(code, { env = process.env, fetchImpl = globalThis.f
   return { refreshToken: body.refresh_token, scope: body.scope || null, openId: body.open_id || null };
 }
 
-module.exports = { mode, disabledReason, pedazos, tokenDeAcceso, subirBorrador, urlAutorizacion, canjearCodigo, UN_PEDAZO_MAX, PEDAZO };
+module.exports = { mode, disabledReason, pedazos, tokenDeAcceso, subirBorrador, scopes, urlAutorizacion, canjearCodigo, UN_PEDAZO_MAX, PEDAZO };
