@@ -1,0 +1,158 @@
+# Requisitos — Agente de TikTok, estudio de virales y oficina de agentes de contenido
+
+Versión del 20 dic 2026. Pedido de Johan (voz, 20 dic 2026): "Y los tres que faltan empieza a dar requisitos
+funcionales y no funcionales. Y empieza a crear." Los tres son: (1) el agente de TikTok con el armado de videos,
+(2) el estudio de videos virales del nicho y (3) la oficina de 9 agentes de contenido.
+
+Estado: ✅ hecho · 🟡 parcial · ⏳ pendiente. Cada fila dice dónde vive en el código.
+
+## En fácil, primero
+
+Piensa en una cocina pequeña que saca **un video al día** para conseguir clientes del agente de citas:
+
+1. Alguien mira qué videos le están funcionando a otros (el **estudio de virales**).
+2. Alguien escribe la idea con la voz de Lion y arma el video animado (el **armado de videos**).
+3. El video sale primero a **TikTok** como borrador (tú le pones la música allá) y luego a Instagram y YouTube.
+4. Alguien mide qué video trajo chats con la palabra **GUÍA**, en TikTok y en Instagram (el **analista**).
+5. Un **tablero** dice qué empleado de la cocina está listo y a cuál le falta algo (una llave, un permiso).
+
+La meta no son las vistas: son los chats con GUÍA que terminan en un cliente del agente de citas.
+
+**Término técnico:** es un *pipeline* (línea de producción) de agentes con un *orquestador* programado.
+**Truco para recordarlo:** *pipeline* = "tubería": lo que entra por un lado (un viral) sale por el otro (un video
+medido); el orquestador es "el despertador" que abre la llave cada mañana.
+
+## Qué ya existía (revisado en `develop`, commit c3d525d, 396 pruebas en verde)
+
+- Buscador de virales con *outlier score* contra el propio creador (YouTube Shorts e Instagram gratis; TikTok solo
+  con Apify, apagado porque es de pago): `services/social/viralFinder.js`, ADR-009, 013, 014, 016.
+- Banco de ganchos validados: `services/social/ganchos.js`, `pnpm ganchos`.
+- Video del día animado con Lion: guion → marca → voz Google → FFmpeg → bandeja: `services/video/*`, ADR-010 a 012.
+- Reparto del video maestro: TikTok borrador, Instagram reel (y reels de prueba), YouTube privado, Facebook:
+  `services/publisher/*`, ADR-017.
+- Analista semanal que cuenta GUÍA en las 48 h siguientes: `services/video/analista.js` (**solo Instagram**).
+
+## Huecos encontrados
+
+1. **TikTok no se mide.** Johan publica primero en TikTok, pero el analista solo lee Instagram y la única forma de leer
+   la cuenta propia de TikTok era Apify (de pago, rechazado). La **Display API oficial** de TikTok sí entrega gratis
+   las vistas, likes, comentarios y compartidos de los videos públicos de quien autoriza (scope `video.list`).
+2. **La descripción con GUÍA no llegaba a la publicación.** La marca arma la descripción (titular, firma de Lion y
+   "escribe GUÍA"), pero la bandeja publicaba el titular y el texto que dice la voz.
+3. **No hay estudio semanal.** Los virales se guardan en `social.viral_video`, pero nadie resume cada semana qué
+   duración, qué hora, qué tipo de gancho y qué tema rinden más.
+4. **La oficina no tiene tablero ni jornada.** Cada agente se corre con su comando y nadie dice cuál está listo, cuál
+   está apagado y por qué. El doc "Oficina de 9 agentes" descartó un jefe con IA: una tarea programada hace de jefe.
+
+---
+
+## Módulo 1 — Agente de TikTok y armado de videos
+
+### Requisitos funcionales
+
+| ID | Requisito | Estado |
+|---|---|---|
+| TIK-RF-01 | Buscar virales de TikTok del nicho por palabras o hashtags, con el número de vistas contra lo normal de su creador. | 🟡 código listo (`connectors/tiktok.js`), apagado: necesita Apify aprobado (ADR-009) |
+| TIK-RF-02 | Armar el video del día animado con Lion, vertical 1080×1920, toma cada 3 s, subtítulos y voz de Lion. | ✅ `services/video/videoDelDia.js` |
+| TIK-RF-03 | Mandar el video maestro sin música a TikTok como **borrador** (Johan pone la música y publica allá). | ✅ `publisher/tiktokPublisher.js` |
+| TIK-RF-04 | Leer la cuenta propia de TikTok **gratis por la API oficial**: seguidores, número de videos y, por video, vistas, likes, comentarios y compartidos. | ⏳ `connectors/tiktokPropio.js` (este lote) |
+| TIK-RF-05 | El recolector diario usa la API oficial para la cuenta propia de TikTok y deja Apify solo para la competencia. | ⏳ `collector.js` (este lote) |
+| TIK-RF-06 | Enlazar cada video del día con su video publicado en TikTok, aunque se haya publicado a mano desde el borrador (mismo método que Instagram: el primer video propio publicado después de armarlo). | ⏳ migración 007 + `analista.js` (este lote) |
+| TIK-RF-07 | El analista semanal muestra las vistas de TikTok junto a las de Instagram y avisa si TikTok no trae datos. | ⏳ `analista.js` (este lote) |
+| TIK-RF-08 | Autorizar TikTok una sola vez con los permisos que Johan elija (`TIKTOK_SCOPES`), sin cambiar los de hoy si no lo pide. | ⏳ `tiktokPublisher.urlAutorizacion` (este lote) |
+
+### Requisitos no funcionales
+
+| ID | Categoría | Requisito | Estado |
+|---|---|---|---|
+| TIK-RNF-01 | Legal | Solo API oficial (Display API `video.list` y `user.info.stats`). Apify sigue apagado salvo aprobación escrita. | ⏳ |
+| TIK-RNF-02 | Costo | Leer la cuenta propia no cuesta plata. | ⏳ |
+| TIK-RNF-03 | Pruebas | Modo `simulado` con datos fijos que nunca se guardan; las pruebas no llaman a TikTok. | ⏳ |
+| TIK-RNF-04 | Datos | Dato que TikTok no entrega (guardados, alcance) = `null`, nunca 0. | ⏳ |
+| TIK-RNF-05 | Seguridad | El token de TikTok vive en `.env` (`TIKTOK_REFRESH_TOKEN`); nunca en logs, commits ni mensajes. | ✅ |
+| TIK-RNF-06 | Producción | La lectura llega **apagada** (`TIKTOK_PROPIO=apagado`) y se enciende con el `.env`. | ⏳ |
+| TIK-RNF-07 | Límite | Hasta 20 videos por página y como máximo 3 páginas por corrida (60 videos), para no gastar el cupo. | ⏳ |
+
+---
+
+## Módulo 2 — Estudio de videos virales del nicho
+
+### Requisitos funcionales
+
+| ID | Requisito | Estado |
+|---|---|---|
+| VIR-RF-01 | Buscar virales gratis en YouTube Shorts e Instagram (Business Discovery) y guardarlos con su *score*. | ✅ `viralFinder.js` |
+| VIR-RF-02 | Clasificar el gancho de cada viral por tipo y validarlo si rindió 2× su creador. | ✅ `ganchos.js` |
+| VIR-RF-03 | Estudio semanal: con los virales de los últimos 14 días, decir qué **duración**, qué **hora de publicación (Bogotá)**, qué **tipo de gancho**, qué **tema** y qué **red** tienen el *score* mediano más alto. | ⏳ `services/social/estudioVirales.js` (este lote) |
+| VIR-RF-04 | Mostrar los 5 virales con más *score* con su enlace, para mirarlos (adaptar la idea, nunca copiar el video). | ⏳ (este lote) |
+| VIR-RF-05 | Dar 3 recomendaciones para el próximo video, cada una sacada de un número del estudio (duración, gancho, hora). | ⏳ (este lote) |
+| VIR-RF-06 | Guardar el estudio como archivo Markdown en `data/estudios/AAAA-MM-DD.md` y mandarlo resumido por Telegram con `--telegram`. | ⏳ `scripts/estudioVirales.js`, `pnpm estudio-virales` (este lote) |
+| VIR-RF-07 | Decir cuántos virales entraron al estudio y avisar cuando son pocos (menos de 10) para sacar conclusiones. | ⏳ (este lote) |
+
+### Requisitos no funcionales
+
+| ID | Categoría | Requisito | Estado |
+|---|---|---|---|
+| VIR-RNF-01 | Datos | Ninguna cifra sale de un modelo: todo número es una cuenta sobre `social.viral_video`. | ⏳ |
+| VIR-RNF-02 | Datos | Un viral sin duración o sin fecha no cuenta en esa tabla (no se inventa un valor). | ⏳ |
+| VIR-RNF-03 | Multi-tenant | La consulta filtra por `tenant_id` y exige licencia `SOCIAL`; sin licencia falla cerrado. | ⏳ |
+| VIR-RNF-04 | Costo | El estudio solo lee la base: cero llamadas a redes y cero tokens de IA. | ⏳ |
+| VIR-RNF-05 | Legal | Respeta la regla de Instagram del 30 abr 2026: el estudio recomienda adaptar, nunca republicar. | ⏳ |
+
+---
+
+## Módulo 3 — Oficina de 9 agentes de contenido
+
+De los 9 del anuncio, 7 son reales y útiles para Johan; el **jefe con IA** y la **clonación de cara** quedan
+descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve", 19 dic 2026).
+
+| # | Agente | Dónde vive | Estado |
+|---|---|---|---|
+| 1 | Analista | `video/analista.js` | ✅ (+ TikTok en este lote) |
+| 2 | Editor (video del día) | `video/videoDelDia.js`, `producer.js` | ✅ |
+| 3 | El que escribe la descripción | `branding/agenteBranding.js` | 🟡 la arma, pero no llegaba al post → se arregla en este lote |
+| 4 | Investigador de virales | `social/viralFinder.js` + estudio semanal | ✅ (+ estudio en este lote) |
+| 5 | Publicador | `publisher/publishQueued.js` | ✅ con ✅ de Johan |
+| 6 | Marca | `branding/ficha.js` | ✅ |
+| 7 | Guionista | `video/guion.js` (dentro del editor) | ✅ |
+| 8 | Jefe | — | Descartado: lo reemplaza la jornada programada |
+| 9 | Clonación de cara | — | Descartado: costo y confianza |
+
+### Requisitos funcionales
+
+| ID | Requisito | Estado |
+|---|---|---|
+| OFI-RF-01 | Tablero `pnpm oficina --estado`: los 9 agentes con estado `listo`, `falta algo`, `apagado` o `descartado`, y en palabras de negocio qué le falta a cada uno (por ejemplo "falta la llave de voz de Google"). | ⏳ `services/oficina/oficina.js` (este lote) |
+| OFI-RF-02 | El tablero solo mira si existen las variables del `.env`, nunca muestra su valor. | ⏳ (este lote) |
+| OFI-RF-03 | Jornada `pnpm oficina`: en orden fijo, lunes estudio de virales, todos los días video del día, domingo analista. Se puede forzar uno con `--solo estudio|video|analista`. | ⏳ (este lote) |
+| OFI-RF-04 | Si un agente falla, la jornada sigue con los demás y el resumen dice cuál falló y por qué. | ⏳ (este lote) |
+| OFI-RF-05 | La jornada nunca publica: el video queda en la bandeja esperando el ✅ de Johan. | ⏳ (este lote) |
+| OFI-RF-06 | La publicación lleva la **descripción** de la marca (titular, firma de Lion, "escribe GUÍA") más los hashtags, no el texto que dice la voz. | ⏳ `video/bandeja.js` + `videoDelDia.js` (este lote) |
+| OFI-RF-07 | Un solo resumen por Telegram al final de la jornada (con `--telegram`). | ⏳ (este lote) |
+
+### Requisitos no funcionales
+
+| ID | Categoría | Requisito | Estado |
+|---|---|---|---|
+| OFI-RNF-01 | Simplicidad | Sin un "jefe" con IA: la jornada es código con orden fijo (ADR-020). | ⏳ |
+| OFI-RNF-02 | Producción | La jornada no se programa sola en Oracle ni en PM2: programarla es decisión de Johan. | ⏳ |
+| OFI-RNF-03 | Pruebas | Todos los agentes se inyectan, así la jornada se prueba sin red, sin FFmpeg y sin IA. | ⏳ |
+| OFI-RNF-04 | Multi-tenant | Exige tenant y licencia `SOCIAL` (cada agente la verifica). | ⏳ |
+| OFI-RNF-05 | Servicios | No abre puertos: no necesita registrar nada en `config/ports.json`. | ✅ |
+
+---
+
+## Requisitos no funcionales comunes a los tres
+
+| ID | Requisito |
+|---|---|
+| CON-RNF-01 | Gitflow: una rama por módulo desde `develop`, PR documentado con "Qué cambia", "Por qué" y "Cómo probar". |
+| CON-RNF-02 | Pruebas con IA simulada; `ALLOW_REAL_AI=1` solo a propósito. Cobertura mínima 80 % (líneas, funciones, ramas). |
+| CON-RNF-03 | Nada se publica en redes sin el ✅ de Johan. |
+| CON-RNF-04 | Videos animados con Lion: el sistema nunca le pide a Johan grabarse (regla del 20 dic 2026). |
+| CON-RNF-05 | Textos para Johan en español fácil; lo técnico va en el código y en los ADR. |
+
+## Fuera de alcance de este lote
+
+Clonación de cara, jefe con IA, Apify para TikTok (sigue esperando la decisión de precio), música por API en TikTok,
+programar la jornada en Oracle o PM2 (lo hace Johan desde su PC).
