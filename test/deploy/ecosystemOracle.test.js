@@ -8,8 +8,9 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   assert.deepStrictEqual(Object.keys(byName).sort(), [
     'agentvents-analista', 'agentvents-marketing', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-seguimientos', 'agentvents-ventas',
-    'agentvents-webhooks', 'agentvents-youtube-comentarios',
+    'agentvents-ventas-envio', 'agentvents-webhooks', 'agentvents-youtube-comentarios',
   ]);
+  assert.strictEqual(byName['agentvents-ventas-envio'].cron_restart, '35 9 * * 1-5', 'ventas por WhatsApp: lunes a viernes, después del plan');
   assert.strictEqual(byName['agentvents-youtube-comentarios'].cron_restart, '*/15 7-22 * * *', 'YouTube no tiene webhook: cada 15 min de día');
   assert.strictEqual(byName['agentvents-seguimientos'].cron_restart, '0 6 * * 1-6');
   assert.strictEqual(byName['agentvents-redes-mensajes'].cron_restart, '43 */2 * * *');

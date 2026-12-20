@@ -290,3 +290,78 @@ test('primer mensaje a un negocio de citas habla de citas, no de menú ni domici
   assert.match(prompt, /negocio de citas/);
   assert.match(prompt, /agenda las citas/);
 });
+
+// ---- 20 dic 2026: 5 nuevos al día, "para revisar" a quien ya lleva 2 seguimientos y plan guardado para el envío ----
+const fsPlan = require('fs');
+const osPlan = require('os');
+const pathPlan = require('path');
+
+test('nuevos por día: 5 por defecto (antes 10)', () => {
+  assert.equal(plan.DEFAULT_NEW_LIMIT, 5);
+});
+
+test('plan: quien ya lleva 2 seguimientos enviados no repite; va a "para revisar" con oferta de valor (IA simulada)', async () => {
+  const dir = fsPlan.mkdtempSync(pathPlan.join(osPlan.tmpdir(), 'plan-ventas-'));
+  const notas = [];
+  const client = {
+    listProspects: async () => ({ success: true, data: P }),
+    addNote: async (id, d) => { notas.push([id, d]); return { success: true }; }
+  };
+  const enviadosStore = memStore({ 1: { nuevo: '2026-11-01', seguimientos: ['2026-11-05', '2026-11-10'] } });
+  const prompts = [];
+  const writer = async (prompt) => {
+    prompts.push(prompt);
+    if (prompt.includes('no están funcionando')) return 'Hola Javier, te propongo instalarlo yo mismo en una videollamada de 20 minutos. ¿Te sirve el jueves en la mañana?';
+    return 'Hola, ¿retomamos lo que hablamos esta semana?';
+  };
+  const r = await plan.generateFollowUpPlan(client, { today: TODAY, newLimit: 0, enviadosStore, planDir: dir, writer, promoStore: memStore() });
+  assert.equal(r.reviewCount, 1);
+  assert.match(r.data, /🔁 Para revisar 2026-11-16: 1 prospecto\(s\) ya llevan 2 o más seguimientos/);
+  assert.match(r.data, /R1\. 🔥 Javier \(API WhatsApp\) · 2 seguimientos/);
+  assert.match(r.data, /no se envía solo/);
+  assert.ok(prompts.some((p) => p.includes('ya recibió 2 mensajes de seguimiento') && p.includes('videollamada de 20 minutos')));
+  assert.ok(notas.some(([id, d]) => id === 1 && d.startsWith('PROPUESTA 2026-11-16: ')));
+  assert.ok(!notas.some(([id, d]) => id === 1 && d.startsWith('PLAN ')), 'no le sale otro seguimiento igual');
+  const guardado = JSON.parse(fsPlan.readFileSync(r.planGuardado, 'utf8'));
+  assert.deepEqual(guardado.map((x) => x.code), ['S1', 'S2', 'S3']);
+  assert.ok(!guardado.some((x) => x.prospectId === 1));
+  assert.deepEqual(Object.keys(guardado[0]).sort(), ['businessName', 'code', 'lastOutreachSentAt', 'phone', 'prospectId', 'stage', 'text']);
+});
+
+test('para revisar sin IA o con IA que trae precio: plantilla con una oferta de valor, sin precio ni enlace', async () => {
+  const out = await plan.writeReviewMessages([{ p: P[1], count: 3 }], async () => 'Te lo dejo en $30.000 https://x.co');
+  assert.equal(out[0].fromAi, false);
+  assert.match(out[0].text, /^Hola Gym, soy Johan 🦁 No te quiero llenar de mensajes/);
+  assert.doesNotMatch(out[0].text, /\$|http/);
+  const sinIa = await plan.writeReviewMessages([{ p: P[0], count: 2 }]);
+  assert.ok(plan.VALUE_OFFERS.some((o) => sinIa[0].text.includes(o)));
+  const falla = await plan.writeReviewMessages([{ p: P[0], count: 2 }], async () => { throw new Error('sin cuota'); });
+  assert.equal(falla[0].fromAi, false);
+  assert.equal(plan.formatReview([], TODAY), '');
+});
+
+test('plan: si no se puede guardar el archivo, el plan igual sale; planDir:false no lo guarda', async () => {
+  const client = { listProspects: async () => ({ success: true, data: P }) };
+  const bloqueado = pathPlan.join(fsPlan.mkdtempSync(pathPlan.join(osPlan.tmpdir(), 'plan-')), 'archivo');
+  fsPlan.writeFileSync(bloqueado, 'no soy carpeta');
+  const r = await plan.generateFollowUpPlan(client, { today: TODAY, newLimit: 0, enviadosStore: memStore(), planDir: bloqueado, promoStore: memStore() });
+  assert.equal(r.success, true);
+  assert.equal(r.planGuardado, null);
+  const r2 = await plan.generateFollowUpPlan(client, { today: TODAY, newLimit: 0, enviadosStore: memStore(), planDir: false, promoStore: memStore() });
+  assert.equal(r2.planGuardado, null);
+});
+
+test('el texto del plan dice quién envía: el servidor con VENTAS_ENVIO=1, si no la tarea de Cowork', async () => {
+  const client = { listProspects: async () => ({ success: true, data: P }) };
+  const antes = process.env.VENTAS_ENVIO;
+  try {
+    process.env.VENTAS_ENVIO = '1';
+    const r = await plan.generateFollowUpPlan(client, { today: TODAY, newLimit: 0, enviadosStore: memStore(), planDir: false, promoStore: memStore() });
+    assert.match(r.data, /Se envían solos desde el 313 en el servidor/);
+    delete process.env.VENTAS_ENVIO;
+    const r2 = await plan.generateFollowUpPlan(client, { today: TODAY, newLimit: 0, enviadosStore: memStore(), planDir: false, promoStore: memStore() });
+    assert.match(r2.data, /Los envía la tarea de Cowork/);
+  } finally {
+    if (antes === undefined) delete process.env.VENTAS_ENVIO; else process.env.VENTAS_ENVIO = antes;
+  }
+});

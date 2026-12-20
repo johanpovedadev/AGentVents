@@ -81,7 +81,17 @@ Los informes y las tareas de redes corren en el servidor de Oracle junto al CRM,
 | `agentvents-marketing` | lunes 8:20 | PM2 del PC |
 | `agentvents-redes-metricas` | diario 6:47 (solo avisa fallas reales) | GitHub Actions (`social-collect.yml`) |
 | `agentvents-analista` | lunes 7:30 (resumen de la semana a Jarvis) | nuevo (19 dic 2026) |
+| `agentvents-ventas-envio` | lun–vie 9:35 (manda el plan por el 313 en Evolution; **solo con `VENTAS_ENVIO=1`**) | tarea de Cowork del PC |
 | `agentvents-redes-mensajes` | cada 2 h (avisa solo mensajes nuevos; fallas, solo a las 7 a. m.; sin redes conectadas, nada) | GitHub Actions (`social-inbox.yml`) |
+
+**Ventas por WhatsApp desde el servidor (20 dic 2026).** El plan de las 6:00 deja los mensajes del día en
+`data/plan_ventas/<fecha>.json` y `agentvents-ventas-envio` los manda por el 313 (Evolution, instancia `johan313`) con las
+mismas reglas de la tarea de Cowork: máximo 5 nuevos al día, seguimientos solo a quien respondió alguna vez, pausas de 4
+a 9 minutos, de 9:30 a 11:30 (o 2:30 a 5:30), y para todo si WhatsApp avisa un límite o bloqueo. A quien ya lleva 2
+seguimientos no se le repite: el plan le propone a Johan un mensaje nuevo con una oferta de valor (sección "Para
+revisar"). Está **apagado** hasta que se ponga `VENTAS_ENVIO=1` en el `.env` del PC y se vuelva a correr el `.bat`;
+antes hay que apagar la tarea de Cowork "Ventas: enviar el plan de Jarvis", para que no salga nada doble. El paso 9 del
+instalador dice si el 313 está conectado. Para ver qué mandaría sin mandar nada: `node scripts/enviarPlanVentas.js --revisar`.
 
 4. El importador de chats de WhatsApp (`agentvents-importar-chats`) **se queda en el PC**: lee los archivos de `data\chats_entrantes` de ese PC y habla con el CRM por su URL pública.
 5. Para cambiar una clave: se edita el `.env` del PC y se vuelve a correr el `.bat` (es idempotente; la versión anterior queda en `~/agentvents.anterior`).

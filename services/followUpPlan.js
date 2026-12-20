@@ -26,7 +26,8 @@ const CLOSED_STAGES = new Set(['PERDIDO', 'CLIENTE_ACTIVO', 'CERRADO_GANADO', 'C
 const TEMP_ORDER = { HOT: 0, WARM: 1, COLD: 2 };
 const TEMP_ICON = { HOT: '🔥', WARM: '🟡', COLD: '🔵' };
 const DEFAULT_LIMIT = 8;
-const DEFAULT_NEW_LIMIT = 10;
+// 20 dic 2026 (Johan): "que sean menos, por ahí 5 diarios y seguimientos". Antes eran 10.
+const DEFAULT_NEW_LIMIT = Number(process.env.VENTAS_NUEVOS_DIA) > 0 ? Number(process.env.VENTAS_NUEVOS_DIA) : 5;
 const TECHNIQUE_SINCE = '2026-11-27';
 const RESUGGEST_DAYS = 21;
 // Regla de Johan (27 nov 2026, "la idea sería siempre llegar a acuerdos, déjalo en reglas"): cada mensaje busca cerrar
@@ -388,9 +389,21 @@ async function writeMessages(items, writer) {
   return out;
 }
 
+/** Quién manda el plan: el servidor de Oracle si VENTAS_ENVIO=1, si no la tarea de Cowork del PC (como antes). */
+function envioTexto(tipo) {
+  if (process.env.VENTAS_ENVIO === '1') {
+    return tipo === 'S'
+      ? 'Se envían solos desde el 313 en el servidor, de 9:30 a 11:30, si pasan la revisión y el contacto ya respondió alguna vez'
+      : 'se envían solos desde el 313 de 9:30 a 11:30, uno cada 4 a 9 minutos, si pasan la revisión';
+  }
+  return tipo === 'S'
+    ? 'Los envía la tarea de Cowork desde tu WhatsApp si pasan la revisión'
+    : 'la tarea de Cowork los envía de 9:30 a 11:30, uno cada 4 a 9 minutos, si pasan la revisión';
+}
+
 function formatPlan(planned, today) {
   if (!planned.length) return `🗓️ Plan de seguimiento ${today}\n✅ Hoy no hay contactos con seguimiento pendiente.`;
-  const lines = [`🗓️ Plan de seguimiento ${today} — ${planned.length} contacto(s). Los envía Cowork desde tu WhatsApp cuando le digas "sí" (o "sí menos S2 y N5"); el enlace es por si quieres mandar alguno tú:`];
+  const lines = [`🗓️ Plan de seguimiento ${today} — ${planned.length} contacto(s). ${envioTexto('S')}; el enlace es por si quieres mandar alguno tú:`];
   planned.forEach(({ p, text }, i) => {
     const icon = TEMP_ICON[p.temperature] || '⚪';
     const late = p.nextActionDate < today ? ` (vencía ${p.nextActionDate})` : '';
@@ -405,7 +418,7 @@ function formatPlan(planned, today) {
 
 function formatNew(planned, today) {
   if (!planned.length) return `🆕 Negocios nuevos ${today}\n⚠️ Ya no quedan negocios por contactar con celular: toca buscar más prospectos.`;
-  const lines = [`🆕 ${planned.length} negocios nuevos para hoy (Cowork los envía de 9:30 a 11:30, uno cada 4 a 9 minutos, cuando le digas "sí"):`];
+  const lines = [`🆕 ${planned.length} negocios nuevos para hoy (${envioTexto('N')}):`];
   planned.forEach(({ p, text }, i) => {
     const extra = [p.businessType, p.zone || p.city, p.googleRating ? `⭐ ${p.googleRating}` : ''].filter(Boolean).join(' · ');
     lines.push('');
@@ -432,6 +445,76 @@ function fileStore(file = path.join(__dirname, '..', 'data', 'ventas_sugeridos.j
   };
 }
 
+// ---- Para revisar (20 dic 2026) -------------------------------------------------------------------------------------
+// Johan: "si ya va más de 2 o 3 veces, para el seguimiento necesitamos validar otros mensajes, porque los que estamos
+// enviando no están funcionando, o qué oferta de valor podemos brindarles para cerrar". A quien ya lleva
+// VENTAS_MAX_SEGUIMIENTOS (2) seguimientos enviados no se le manda otro igual: el plan le propone a Johan un mensaje
+// NUEVO con una oferta de valor, y él decide si lo manda (no se envía solo).
+const MAX_SEGUIMIENTOS = Number(process.env.VENTAS_MAX_SEGUIMIENTOS) > 0 ? Number(process.env.VENTAS_MAX_SEGUIMIENTOS) : 2;
+const VALUE_OFFERS = [
+  'un video corto de cómo contestaría el asistente con SU agenda y SUS preguntas de siempre, hecho para ellos',
+  '7 días de prueba gratis en su propio WhatsApp, sin compromiso, y si no le sirve se desconecta',
+  'instalarlo yo mismo y dejarlo funcionando en una videollamada de 20 minutos, sin que tenga que aprender nada',
+  'un mes gratis a cambio de contar su experiencia en un video corto si le sirvió'
+];
+
+/** Mensaje nuevo de respaldo (sin IA) para quien ya lleva varios seguimientos: otra oferta de valor, no lo mismo. */
+function reviewTemplate(p, i = 0) {
+  const name = firstName(p.businessName);
+  const oferta = VALUE_OFFERS[(Number(p.id) || i) % VALUE_OFFERS.length];
+  return `${name ? `Hola ${name}` : 'Hola'}, soy Johan 🦁 No te quiero llenar de mensajes, así que te propongo algo distinto: ${oferta}. Si no es el momento, me dices y te escribo más adelante. ¿Te sirve que lo hagamos esta semana?`;
+}
+
+async function writeReviewMessages(items, writer) {
+  const out = [];
+  for (const [i, { p, count }] of items.entries()) {
+    let text = '';
+    if (writer) {
+      try {
+        const prompt = [
+          `Este prospecto ya recibió ${count} mensajes de seguimiento y no se ha cerrado: los mensajes que le mandamos no están funcionando.`,
+          'Escribe UN mensaje nuevo de WhatsApp (máximo 3 líneas, español de Colombia, cercano) que NO repita "retomar lo que hablamos". Ofrece UNA de estas ofertas de valor, la que mejor le sirva: ' + VALUE_OFFERS.join('; ') + '.',
+          'REGLAS: sin precios, sin enlaces, sin comillas, sin inventar datos del negocio. Termina con una pregunta para acordar el siguiente paso con fecha. Lo firma Johan; no uses "Service Store VIP".',
+          AGREEMENT_RULE,
+          `Nombre: ${p.businessName}`,
+          `Próximo paso que tenía: ${p.nextStep || 'sin dato'}`,
+          `Contexto: ${p.priorityReason || 'sin contexto'}`
+        ].join('\n');
+        text = String(await writer(prompt) || '').trim().replace(/^["“]|["”]$/g, '');
+        if (/https?:\/\/|\$\s?\d/.test(text)) text = '';
+      } catch (_) {
+        text = '';
+      }
+    }
+    out.push({ p, count, text: text || reviewTemplate(p, i), fromAi: Boolean(text) });
+  }
+  return out;
+}
+
+function formatReview(items, today) {
+  if (!items.length) return '';
+  const lines = [`🔁 Para revisar ${today}: ${items.length} prospecto(s) ya llevan ${MAX_SEGUIMIENTOS} o más seguimientos sin cerrar. Lo que les mandamos no está funcionando, así que no les sale otro igual. Te propongo un mensaje nuevo con una oferta de valor; no se envía solo, lo mandas tú si te gusta:`];
+  items.forEach(({ p, count, text }, i) => {
+    lines.push('');
+    lines.push(`R${i + 1}. ${TEMP_ICON[p.temperature] || '⚪'} ${p.businessName} · ${count} seguimientos`);
+    lines.push(`   💬 ${text}`);
+    lines.push(`   📲 ${waLink(p, text)}`);
+  });
+  return lines.join('\n');
+}
+
+/** Lo que la tarea de envío del servidor necesita de cada mensaje del plan (se guarda en data/plan_ventas/<fecha>.json). */
+function planItems(today, groups) {
+  const out = [];
+  for (const [prefix, list] of groups) {
+    list.forEach(({ p, text }, i) => out.push({
+      code: `${prefix}${i + 1}`, prospectId: p.id, businessName: p.businessName, phone: p.phone, stage: p.stage,
+      lastOutreachSentAt: p.lastOutreachSentAt || null, text
+    }));
+  }
+  return out;
+}
+
 /**
  * @param {{ listProspects: Function }} client
  * @param {{ today: string, writer?: Function, limit?: number, newLimit?: number, store?: { load: Function, save: Function } }} opts
@@ -450,9 +533,18 @@ async function generateFollowUpPlan(client, opts) {
     promoStore.save(promoSent);
   }
   const promoIds = new Set(promo.map(({ p }) => p.id));
-  const due = selectDue(res.data.filter((p) => !promoIds.has(p && p.id)), opts.today, opts.limit);
+  // Los que ya llevan 2 seguimientos enviados (según la tarea de envío del servidor) van a "para revisar".
+  const enviadosStore = opts.enviadosStore || require('./salesSender').fileStore();
+  const enviados = enviadosStore.load() || {};
+  const { seguimientosEnviados } = require('./salesSender');
+  const dueAll = selectDue(res.data.filter((p) => !promoIds.has(p && p.id)), opts.today, Infinity);
+  const toReview = dueAll.filter((p) => seguimientosEnviados(enviados, p.id) >= MAX_SEGUIMIENTOS)
+    .map((p) => ({ p, count: seguimientosEnviados(enviados, p.id) }));
+  const reviewIds = new Set(toReview.map(({ p }) => p.id));
+  const due = dueAll.filter((p) => !reviewIds.has(p.id)).slice(0, opts.limit === undefined ? DEFAULT_LIMIT : opts.limit);
   const planned = await writeMessages(due, opts.writer);
-  const parts = [formatPromo(promo, opts.today), formatPlan(planned, opts.today)].filter(Boolean);
+  const review = await writeReviewMessages(toReview, opts.writer);
+  const parts = [formatPromo(promo, opts.today), formatPlan(planned, opts.today), formatReview(review, opts.today)].filter(Boolean);
   let fresh = [];
   const newLimit = opts.newLimit === undefined ? DEFAULT_NEW_LIMIT : opts.newLimit;
   if (newLimit > 0) {
@@ -486,7 +578,18 @@ async function generateFollowUpPlan(client, opts) {
       } catch (_) { /* la nota es un extra: el plan sigue */ }
     }
   }
-  return { success: true, data: parts.join('\n\n'), count: planned.length, newCount: fresh.length, promoCount: promo.length, logged };
+  for (const { p, text } of review) {
+    try { if (typeof client.addNote === 'function') await client.addNote(p.id, `PROPUESTA ${opts.today}: ${text}`); } catch (_) { /* extra */ }
+  }
+  // El plan queda en el servidor para la tarea de envío (scripts/enviarPlanVentas.js). Si no se puede guardar, el plan
+  // igual sale por Telegram y la tarea de envío avisa que no encontró plan.
+  let planGuardado = null;
+  if (opts.planDir !== false) {
+    try {
+      planGuardado = require('./salesSender').guardarPlan(opts.today, planItems(opts.today, [['P', promo], ['S', planned], ['N', fresh]]), opts.planDir);
+    } catch (_) { planGuardado = null; }
+  }
+  return { success: true, data: parts.join('\n\n'), count: planned.length, newCount: fresh.length, promoCount: promo.length, reviewCount: review.length, logged, planGuardado };
 }
 
 /** Nota del plan en el CRM. La tarea de envío busca exactamente este formato: "PLAN <fecha> <código>: <mensaje>". */
@@ -511,5 +614,6 @@ module.exports = {
   selectionRank, nicheOffer, CITAS,
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
   selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
-  PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo
+  PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo,
+  reviewTemplate, writeReviewMessages, formatReview, planItems, MAX_SEGUIMIENTOS, VALUE_OFFERS, DEFAULT_NEW_LIMIT
 };

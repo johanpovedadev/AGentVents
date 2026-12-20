@@ -193,3 +193,28 @@ La PNL se trata como lo que el público entiende por ella: tiene poca evidencia 
 **Lo que hace Johan (no lo puede hacer un agente):** pedir en developers.tiktok.com el producto Content Posting API con `video.upload` y registrar la dirección de regreso; autorizar su TikTok una vez (`pnpm tiktok-autorizar`) y poner el refresh token en el `.env`; poner música en el borrador de TikTok y publicarlo; pasar a público el Short privado; decidir en Instagram qué reel de prueba pasa a sus seguidores.
 
 **Consecuencias:** TikTok sigue teniendo un paso a mano (la música), que es justo lo que Johan quiere hacer allá. Si TikTok aprueba algún día la auditoría, se puede cambiar a Direct Post sin tocar el resto. La Audio API puede tener menos canciones que la app.
+
+
+## ADR-018: Ventas por WhatsApp desde Oracle con Evolution, sin navegador (20 dic 2026)
+
+**Contexto.** El envío del plan de ventas corría como tarea de Cowork con el Chrome del PC de Johan (WhatsApp Web). Si
+el PC estaba apagado o se acababa la cuota de Claude, no salía nada. El 313 ya está vinculado en Evolution en Oracle
+(escucha y estados). Johan: "pásalo", "que sean menos, por ahí 5 diarios y seguimientos", y a quien ya lleva 2 o 3
+seguimientos "validar otros mensajes o qué oferta de valor podemos brindarles".
+
+**Decisión.**
+- `scripts/enviarPlanVentas.js` (PM2, lun–vie 9:35) manda el plan por `POST /message/sendText/johan313` de Evolution.
+- El plan de las 6:00 guarda los mensajes en `data/plan_ventas/<fecha>.json`; el envío los lee de ahí (sin leer las
+  notas de cientos de prospectos).
+- Mismas validaciones de la tarea de Cowork (`services/salesSender.js`), máximo 5 nuevos, seguimiento solo si respondió
+  alguna vez, pausas al azar de 4 a 9 min, horario de oficina, parada inmediata ante límite o bloqueo.
+- Lo enviado queda en `data/ventas_enviados.json` y en el CRM (outreach-sent, próximo paso y nota "ENVIADO").
+- Con 2 seguimientos enviados (`VENTAS_MAX_SEGUIMIENTOS`), el plan no repite: propone un mensaje nuevo con oferta de valor
+  y lo deja como nota "PROPUESTA" en el CRM. No se envía solo.
+- Apagado por defecto (`VENTAS_ENVIO=1` lo prende), para no mandar doble con la tarea de Cowork.
+
+**Por qué.** Sin navegador gasta casi nada en el servidor y no depende del PC ni de la cuota de Claude. Para recordarlo:
+"Evolution es el teléfono; el plan es la lista; el envío solo marca".
+
+**Riesgo.** Mandar por una API no oficial puede hacer que WhatsApp bloquee el número si se manda mucho; por eso pocos
+mensajes al día, pausas largas y parada ante cualquier aviso.

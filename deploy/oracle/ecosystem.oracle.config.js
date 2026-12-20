@@ -25,6 +25,9 @@ const tareas = [
   // Agente de comentarios (12 dic 2026): YouTube no tiene webhook, se revisa cada 15 min de 7 a. m. a 10 p. m.
   // Analista semanal (19 dic 2026): lunes 7:30, después de la foto de métricas de las 6:47. Manda el resumen a Jarvis.
   { name: 'agentvents-analista', script: 'scripts/analistaSemanal.js', args: '--telegram', cron_restart: '30 7 * * 1' },
+  // Envío del plan de ventas por el 313 en Evolution (20 dic 2026): lunes a viernes 9:35, después del plan de las 6:00.
+  // Solo manda con VENTAS_ENVIO=1 en el .env (apagado mientras siga la tarea de Cowork del PC que hace lo mismo).
+  { name: 'agentvents-ventas-envio', script: 'scripts/enviarPlanVentas.js', cron_restart: '35 9 * * 1-5' },
   { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' },
 ];
 
