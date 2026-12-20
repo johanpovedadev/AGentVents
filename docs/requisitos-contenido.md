@@ -110,34 +110,34 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 |---|---|---|---|
 | 1 | Analista | `video/analista.js` | ✅ (Instagram y TikTok) |
 | 2 | Editor (video del día) | `video/videoDelDia.js`, `producer.js` | ✅ |
-| 3 | El que escribe la descripción | `branding/agenteBranding.js` | 🟡 la arma, pero no llegaba al post → se arregla en este lote |
+| 3 | El que escribe la descripción | `branding/agenteBranding.js` + `video/bandeja.js` | ✅ la descripción con GUÍA ya llega al post |
 | 4 | Investigador de virales | `social/viralFinder.js` + `social/estudioVirales.js` | ✅ (con estudio semanal) |
 | 5 | Publicador | `publisher/publishQueued.js` | ✅ con ✅ de Johan |
 | 6 | Marca | `branding/ficha.js` | ✅ |
 | 7 | Guionista | `video/guion.js` (dentro del editor) | ✅ |
-| 8 | Jefe | — | Descartado: lo reemplaza la jornada programada |
+| 8 | Jefe | `oficina/oficina.js` (jornada, sin IA) | Descartado como IA: lo reemplaza `pnpm oficina` |
 | 9 | Clonación de cara | — | Descartado: costo y confianza |
 
 ### Requisitos funcionales
 
 | ID | Requisito | Estado |
 |---|---|---|
-| OFI-RF-01 | Tablero `pnpm oficina --estado`: los 9 agentes con estado `listo`, `falta algo`, `apagado` o `descartado`, y en palabras de negocio qué le falta a cada uno (por ejemplo "falta la llave de voz de Google"). | ⏳ `services/oficina/oficina.js` (este lote) |
-| OFI-RF-02 | El tablero solo mira si existen las variables del `.env`, nunca muestra su valor. | ⏳ (este lote) |
-| OFI-RF-03 | Jornada `pnpm oficina`: en orden fijo, lunes estudio de virales, todos los días video del día, domingo analista. Se puede forzar uno con `--solo estudio|video|analista`. | ⏳ (este lote) |
-| OFI-RF-04 | Si un agente falla, la jornada sigue con los demás y el resumen dice cuál falló y por qué. | ⏳ (este lote) |
-| OFI-RF-05 | La jornada nunca publica: el video queda en la bandeja esperando el ✅ de Johan. | ⏳ (este lote) |
-| OFI-RF-06 | La publicación lleva la **descripción** de la marca (titular, firma de Lion, "escribe GUÍA") más los hashtags, no el texto que dice la voz. | ⏳ `video/bandeja.js` + `videoDelDia.js` (este lote) |
-| OFI-RF-07 | Un solo resumen por Telegram al final de la jornada (con `--telegram`). | ⏳ (este lote) |
+| OFI-RF-01 | Tablero `pnpm oficina --estado`: los 9 agentes con estado `listo`, `falta algo`, `apagado` o `descartado`, y en palabras de negocio qué le falta a cada uno (por ejemplo "falta la llave de voz de Google"). | ✅ `services/oficina/oficina.js` (`estadoOficina`) |
+| OFI-RF-02 | El tablero solo mira si existen las variables del `.env`, nunca muestra su valor. | ✅ prueba "nunca muestra el valor" |
+| OFI-RF-03 | Jornada `pnpm oficina`: en orden fijo, lunes estudio de virales, todos los días video del día, domingo analista. Se puede forzar uno con `--solo` (estudio, video o analista). | ✅ `oficina.jornada` |
+| OFI-RF-04 | Si un agente falla, la jornada sigue con los demás y el resumen dice cuál falló y por qué. | ✅ `oficina.jornada` |
+| OFI-RF-05 | La jornada nunca publica: el video queda en la bandeja esperando el ✅ de Johan. | ✅ `oficina.jornada` |
+| OFI-RF-06 | La publicación lleva la **descripción** de la marca (titular, firma de Lion, "escribe GUÍA") más los hashtags, no el texto que dice la voz. | ✅ `video/bandeja.textoDelPost` + `videoDelDia.js` |
+| OFI-RF-07 | Un solo resumen por Telegram al final de la jornada (con `--telegram`). | ✅ `oficina.jornada` |
 
 ### Requisitos no funcionales
 
 | ID | Categoría | Requisito | Estado |
 |---|---|---|---|
-| OFI-RNF-01 | Simplicidad | Sin un "jefe" con IA: la jornada es código con orden fijo (ADR-022). | ⏳ |
-| OFI-RNF-02 | Producción | La jornada no se programa sola en Oracle ni en PM2: programarla es decisión de Johan. | ⏳ |
-| OFI-RNF-03 | Pruebas | Todos los agentes se inyectan, así la jornada se prueba sin red, sin FFmpeg y sin IA. | ⏳ |
-| OFI-RNF-04 | Multi-tenant | Exige tenant y licencia `SOCIAL` (cada agente la verifica). | ⏳ |
+| OFI-RNF-01 | Simplicidad | Sin un "jefe" con IA: la jornada es código con orden fijo (ADR-022). | ✅ |
+| OFI-RNF-02 | Producción | La jornada no se programa sola en Oracle ni en PM2: programarla es decisión de Johan. | ✅ |
+| OFI-RNF-03 | Pruebas | Todos los agentes se inyectan, así la jornada se prueba sin red, sin FFmpeg y sin IA. | ✅ |
+| OFI-RNF-04 | Multi-tenant | Exige tenant y licencia `SOCIAL` (cada agente la verifica). | ✅ |
 | OFI-RNF-05 | Servicios | No abre puertos: no necesita registrar nada en `config/ports.json`. | ✅ |
 
 ---

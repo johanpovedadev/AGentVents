@@ -278,3 +278,25 @@ videos; Research API = la de todos, pero solo para investigadores".
 
 **Límite.** La API no entrega los mensajes directos de TikTok: los chats con GUÍA se siguen contando por Instagram y
 Messenger. La app necesita aprobados los scopes de lectura en developers.tiktok.com.
+
+## ADR-022: La oficina de agentes se dirige con una jornada fija, sin un "jefe" con IA (20 dic 2026)
+
+**Contexto.** El anuncio de la "oficina de 9 agentes" trae un jefe que reparte el trabajo. El doc "Oficina de 9
+agentes: qué es real y qué te sirve" (19 dic 2026) concluyó que Johan trabaja solo y el orden es siempre el mismo
+(buscar, armar, describir, publicar con ✅, medir), así que un jefe con IA gasta tokens sin decidir nada nuevo. Faltaba
+saber de un vistazo qué agente está listo y qué le falta.
+
+**Decisión.**
+- `services/oficina/oficina.js` + `pnpm oficina`:
+  - `--estado`: tablero de los 9 agentes (listo, falta algo, descartado) con el motivo en palabras de negocio. Solo
+    revisa si la variable existe en el `.env`; nunca muestra su valor.
+  - Jornada: en hora de Bogotá, lunes estudio de virales, todos los días video del día, domingo analista. `--solo`
+    fuerza una tarea. Si una falla, sigue con las demás; un solo resumen a Jarvis con `--telegram`.
+- La jornada nunca publica (el video queda en la bandeja para el ✅) y **no se programa sola**: ponerla en PM2 u Oracle
+  es decisión de Johan.
+- La descripción con "Escribe GUÍA" que arma la marca ahora sí es el texto del post (`bandeja.textoDelPost`).
+
+**Por qué.** Código con orden fijo = cero tokens, fácil de probar y de explicar en una entrevista. Para recordarlo:
+"orquestador = director de orquesta: no toca, solo dice quién entra".
+
+**Descartados.** Jefe con IA (lo reemplaza la jornada) y clonación de cara (costo y etiqueta de IA; Lion es animado).
