@@ -52,6 +52,7 @@ services/
     viralFinder.js       buscador de videos virales (YouTube Shorts o Instagram gratis, TikTok de pago) + por qué pegaron (ADR-009, ADR-013, ADR-014)
     connectors/youtubeVirales.js  Shorts más vistos del nicho por la YouTube Data API (gratis)
     connectors/instagramVirales.js  reels de cuentas de referencia por Business Discovery (gratis, ADR-014)
+    estudioVirales.js    estudio semanal: duración, hora, gancho, tema y red que más rinden (solo lee la base, sin IA)
     ganchos.js           banco de ganchos: tipo de gancho, competencia o cuenta grande, validado si rindió 2× su creador (ADR-016)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
     collector.js         recolector diario
@@ -82,7 +83,7 @@ services/
 migrations/              SQL del esquema social
 assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
-scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal
+scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales
 ```
 
 ## Agregar una red nueva

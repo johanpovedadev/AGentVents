@@ -83,21 +83,21 @@ medido); el orquestador es "el despertador" que abre la llave cada mañana.
 |---|---|---|
 | VIR-RF-01 | Buscar virales gratis en YouTube Shorts e Instagram (Business Discovery) y guardarlos con su *score*. | ✅ `viralFinder.js` |
 | VIR-RF-02 | Clasificar el gancho de cada viral por tipo y validarlo si rindió 2× su creador. | ✅ `ganchos.js` |
-| VIR-RF-03 | Estudio semanal: con los virales de los últimos 14 días, decir qué **duración**, qué **hora de publicación (Bogotá)**, qué **tipo de gancho**, qué **tema** y qué **red** tienen el *score* mediano más alto. | ⏳ `services/social/estudioVirales.js` (este lote) |
-| VIR-RF-04 | Mostrar los 5 virales con más *score* con su enlace, para mirarlos (adaptar la idea, nunca copiar el video). | ⏳ (este lote) |
-| VIR-RF-05 | Dar 3 recomendaciones para el próximo video, cada una sacada de un número del estudio (duración, gancho, hora). | ⏳ (este lote) |
-| VIR-RF-06 | Guardar el estudio como archivo Markdown en `data/estudios/AAAA-MM-DD.md` y mandarlo resumido por Telegram con `--telegram`. | ⏳ `scripts/estudioVirales.js`, `pnpm estudio-virales` (este lote) |
-| VIR-RF-07 | Decir cuántos virales entraron al estudio y avisar cuando son pocos (menos de 10) para sacar conclusiones. | ⏳ (este lote) |
+| VIR-RF-03 | Estudio semanal: con los virales de los últimos 14 días, decir qué **duración**, qué **hora de publicación (Bogotá)**, qué **tipo de gancho**, qué **tema** y qué **red** tienen el *score* mediano más alto. | ✅ `services/social/estudioVirales.js` |
+| VIR-RF-04 | Mostrar los 5 virales con más *score* con su enlace, para mirarlos (adaptar la idea, nunca copiar el video). | ✅ `estudioVirales.analizar` |
+| VIR-RF-05 | Dar 3 recomendaciones para el próximo video, cada una sacada de un número del estudio (duración, gancho, hora). | ✅ `estudioVirales.analizar` |
+| VIR-RF-06 | Guardar el estudio como archivo Markdown en `data/estudios/AAAA-MM-DD.md` y mandarlo resumido por Telegram con `--telegram`. | ✅ `scripts/estudioVirales.js`, `pnpm estudio-virales` |
+| VIR-RF-07 | Decir cuántos virales entraron al estudio y avisar cuando son pocos (menos de 10) para sacar conclusiones. | ✅ `estudioVirales.analizar` |
 
 ### Requisitos no funcionales
 
 | ID | Categoría | Requisito | Estado |
 |---|---|---|---|
-| VIR-RNF-01 | Datos | Ninguna cifra sale de un modelo: todo número es una cuenta sobre `social.viral_video`. | ⏳ |
-| VIR-RNF-02 | Datos | Un viral sin duración o sin fecha no cuenta en esa tabla (no se inventa un valor). | ⏳ |
-| VIR-RNF-03 | Multi-tenant | La consulta filtra por `tenant_id` y exige licencia `SOCIAL`; sin licencia falla cerrado. | ⏳ |
-| VIR-RNF-04 | Costo | El estudio solo lee la base: cero llamadas a redes y cero tokens de IA. | ⏳ |
-| VIR-RNF-05 | Legal | Respeta la regla de Instagram del 30 abr 2026: el estudio recomienda adaptar, nunca republicar. | ⏳ |
+| VIR-RNF-01 | Datos | Ninguna cifra sale de un modelo: todo número es una cuenta sobre `social.viral_video`. | ✅ |
+| VIR-RNF-02 | Datos | Un viral sin duración o sin fecha no cuenta en esa tabla (no se inventa un valor). | ✅ |
+| VIR-RNF-03 | Multi-tenant | La consulta filtra por `tenant_id` y exige licencia `SOCIAL`; sin licencia falla cerrado. | ✅ |
+| VIR-RNF-04 | Costo | El estudio solo lee la base: cero llamadas a redes y cero tokens de IA. | ✅ |
+| VIR-RNF-05 | Legal | Respeta la regla de Instagram del 30 abr 2026: el estudio recomienda adaptar, nunca republicar. | ✅ |
 
 ---
 
@@ -111,7 +111,7 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 | 1 | Analista | `video/analista.js` | ✅ (+ TikTok en este lote) |
 | 2 | Editor (video del día) | `video/videoDelDia.js`, `producer.js` | ✅ |
 | 3 | El que escribe la descripción | `branding/agenteBranding.js` | 🟡 la arma, pero no llegaba al post → se arregla en este lote |
-| 4 | Investigador de virales | `social/viralFinder.js` + estudio semanal | ✅ (+ estudio en este lote) |
+| 4 | Investigador de virales | `social/viralFinder.js` + `social/estudioVirales.js` | ✅ (con estudio semanal) |
 | 5 | Publicador | `publisher/publishQueued.js` | ✅ con ✅ de Johan |
 | 6 | Marca | `branding/ficha.js` | ✅ |
 | 7 | Guionista | `video/guion.js` (dentro del editor) | ✅ |
