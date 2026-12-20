@@ -28,6 +28,10 @@ const tareas = [
   // Envío del plan de ventas por el 313 en Evolution (20 dic 2026): lunes a viernes 9:35, después del plan de las 6:00.
   // Solo manda con VENTAS_ENVIO=1 en el .env (apagado mientras siga la tarea de Cowork del PC que hace lo mismo).
   { name: 'agentvents-ventas-envio', script: 'scripts/enviarPlanVentas.js', cron_restart: '35 9 * * 1-5' },
+  // Blog (20 dic 2026, ADR-019): antes eran tareas de Cowork en el Chrome del PC. El reporte solo lee Google; el agente
+  // deja UN borrador en Blogger (publicar espera el sí de Johan). Sin GOOGLE_BLOG_REFRESH_TOKEN avisan y no hacen nada.
+  { name: 'agentvents-blog-reporte', script: 'scripts/blogReporte.js', args: '--telegram', cron_restart: '50 5 * * 4' },
+  { name: 'agentvents-blog-agente', script: 'scripts/blogAgente.js', args: '--telegram', cron_restart: '10 6 * * 5' },
   { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' },
 ];
 

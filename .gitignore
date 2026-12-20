@@ -15,3 +15,6 @@ data/archivo/
 
 data/plan_ventas/
 data/ventas_enviados.json
+
+# Reportes y borradores del blog que guarda el servidor
+data/blog/

@@ -82,6 +82,8 @@ Los informes y las tareas de redes corren en el servidor de Oracle junto al CRM,
 | `agentvents-redes-metricas` | diario 6:47 (solo avisa fallas reales) | GitHub Actions (`social-collect.yml`) |
 | `agentvents-analista` | lunes 7:30 (resumen de la semana a Jarvis) | nuevo (19 dic 2026) |
 | `agentvents-ventas-envio` | lun–vie 9:35 (manda el plan por el 313 en Evolution; **solo con `VENTAS_ENVIO=1`**) | tarea de Cowork del PC |
+| `agentvents-blog-reporte` | jueves 5:50 (Search Console + AdSense; recomienda 2 entradas) | tarea de Cowork del PC |
+| `agentvents-blog-agente` | viernes 6:10 (deja UN borrador en Blogger; publicar espera el sí) | tarea de Cowork del PC |
 | `agentvents-redes-mensajes` | cada 2 h (avisa solo mensajes nuevos; fallas, solo a las 7 a. m.; sin redes conectadas, nada) | GitHub Actions (`social-inbox.yml`) |
 
 **Ventas por WhatsApp desde el servidor (20 dic 2026).** El plan de las 6:00 deja los mensajes del día en
@@ -92,6 +94,20 @@ seguimientos no se le repite: el plan le propone a Johan un mensaje nuevo con un
 revisar"). Está **apagado** hasta que se ponga `VENTAS_ENVIO=1` en el `.env` del PC y se vuelva a correr el `.bat`;
 antes hay que apagar la tarea de Cowork "Ventas: enviar el plan de Jarvis", para que no salga nada doble. El paso 9 del
 instalador dice si el 313 está conectado. Para ver qué mandaría sin mandar nada: `node scripts/enviarPlanVentas.js --revisar`.
+
+**Blog desde el servidor (20 dic 2026, ADR-019).** Para prenderlo, una sola vez en el PC:
+
+1. En Google Cloud (proyecto de la cuenta Master Tecno Reparaciones, el mismo de YouTube) > APIs y servicios > Biblioteca,
+   habilita **Google Search Console API**, **AdSense Management API** y **Blogger API v3** (y, cuando llegue el permiso,
+   **Google Ads API**).
+2. Doble clic en `scripts\windows\autorizar_google_blog.bat`: se abre Google, entras con la cuenta del blog y aceptas.
+   La llave queda en el `.env` del PC y el mismo `.bat` corre `mudar_agentvents_oracle.bat`, que la sube al servidor
+   (`~/agentvents/.env`). El paso 10 del instalador dice si quedó conectado.
+3. Apaga en Cowork "Reporte semanal del blog (jueves)" y "Agente del blog (viernes, publica en Chrome)" para que no corran doble.
+
+Si Google responde `redirect_uri_mismatch`, en Credenciales agrega `http://127.0.0.1:8765/` al cliente OAuth. Si la
+pantalla de consentimiento está en "Prueba", Google vence el permiso a los 7 días: pásala a "En producción".
+Publicar un borrador: `node scripts/blogPublicar.js --borrador <id>` (el id sale en el mensaje del viernes).
 
 4. El importador de chats de WhatsApp (`agentvents-importar-chats`) **se queda en el PC**: lee los archivos de `data\chats_entrantes` de ese PC y habla con el CRM por su URL pública.
 5. Para cambiar una clave: se edita el `.env` del PC y se vuelve a correr el `.bat` (es idempotente; la versión anterior queda en `~/agentvents.anterior`).
