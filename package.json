@@ -13,6 +13,7 @@
     "inbox": "node scripts/collectMessages.js",
     "add-account": "node scripts/addAccount.js",
     "virales": "node scripts/buscarVirales.js",
+    "referentes": "node scripts/reporteReferentes.js",
     "video": "node scripts/armarVideo.js",
     "video-del-dia": "node scripts/videoDelDia.js",
     "marca": "node scripts/verFicha.js",

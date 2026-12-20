@@ -32,6 +32,8 @@ const tareas = [
   // deja UN borrador en Blogger (publicar espera el sí de Johan). Sin GOOGLE_BLOG_REFRESH_TOKEN avisan y no hacen nada.
   { name: 'agentvents-blog-reporte', script: 'scripts/blogReporte.js', args: '--telegram', cron_restart: '50 5 * * 4' },
   { name: 'agentvents-blog-agente', script: 'scripts/blogAgente.js', args: '--telegram', cron_restart: '10 6 * * 5' },
+  // Referentes (20 dic 2026): domingo 8:00, reporte de Dan Martell y Alex Hormozi (Instagram y YouTube, gratis) a Jarvis.
+  { name: 'agentvents-referentes', script: 'scripts/reporteReferentes.js', args: '--telegram', cron_restart: '0 8 * * 0' },
   { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' },
 ];
 
