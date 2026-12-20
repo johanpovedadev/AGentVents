@@ -103,3 +103,12 @@ test('vozDeLaFicha: Google usa la voz de la ficha de Lion si el .env no trae GOO
   fs.writeFileSync(ruta, JSON.stringify({ vozTTS: null }));
   assert.equal(vozDeLaFicha({ BRANDING_FICHA: ruta }), null);
 });
+
+test('voz google: ALLOW_REAL_TTS=1 prende solo la voz (la oficina de Oracle), sin prender el resto de la IA', async () => {
+  const { razonGoogleApagada, vozRealPermitida } = require('../../services/video/voice');
+  assert.equal(vozRealPermitida({}), false);
+  assert.equal(vozRealPermitida({ ALLOW_REAL_TTS: '1' }), true);
+  assert.equal(vozRealPermitida({ ALLOW_REAL_AI: '1' }), true);
+  assert.match(razonGoogleApagada({ ALLOW_REAL_TTS: '1' }), /GOOGLE_TTS_API_KEY/);
+  assert.equal(razonGoogleApagada({ ALLOW_REAL_TTS: '1', GOOGLE_TTS_API_KEY: 'g' }), null);
+});

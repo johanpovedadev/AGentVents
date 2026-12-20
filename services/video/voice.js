@@ -63,8 +63,16 @@ async function vozClonada({ texto, dir }, { fs, probe, env, fetchImpl }) {
   return { path: out, durationS, voz: 'clonada' };
 }
 
+/**
+ * ALLOW_REAL_TTS=1 prende SOLO la voz de Google (no el guion con Gemini ni nada más). Lo pone la oficina de Oracle en su
+ * tarea de PM2 (ADR-027) para que el video salga con voz sin paso manual. Las pruebas nunca lo ponen: usan fetch falso.
+ */
+function vozRealPermitida(env) {
+  return env.ALLOW_REAL_AI === '1' || env.ALLOW_REAL_TTS === '1';
+}
+
 function razonGoogleApagada(env) {
-  if (env.ALLOW_REAL_AI !== '1') return 'La voz de Google usa la cuota de tu cuenta: solo corre con ALLOW_REAL_AI=1.';
+  if (!vozRealPermitida(env)) return 'La voz de Google usa la cuota de tu cuenta: solo corre con ALLOW_REAL_AI=1 o ALLOW_REAL_TTS=1.';
   if (!env.GOOGLE_TTS_API_KEY) return 'Falta GOOGLE_TTS_API_KEY en el .env (llave de API con Text-to-Speech activado).';
   return null;
 }
@@ -104,4 +112,4 @@ async function prepareVoice({ voz = 'simulada', texto, audio, dir }, deps) {
   return vozSimulada({ texto, dir }, d);
 }
 
-module.exports = { prepareVoice, razonClonadaApagada, razonGoogleApagada, idiomaDeVoz, vozDeLaFicha, vozGoogle, VOCES, GOOGLE_VOZ_DEFECTO };
+module.exports = { prepareVoice, razonClonadaApagada, razonGoogleApagada, vozRealPermitida, idiomaDeVoz, vozDeLaFicha, vozGoogle, VOCES, GOOGLE_VOZ_DEFECTO };
