@@ -81,6 +81,7 @@ Los informes y las tareas de redes corren en el servidor de Oracle junto al CRM,
 | `agentvents-marketing` | lunes 8:20 | PM2 del PC |
 | `agentvents-redes-metricas` | diario 6:47 (solo avisa fallas reales) | GitHub Actions (`social-collect.yml`) |
 | `agentvents-analista` | lunes 7:30 (resumen de la semana a Jarvis) | nuevo (19 dic 2026) |
+| `agentvents-referentes` | domingo 8:00 (reporte de Dan Martell y Alex Hormozi a Jarvis) | nuevo (20 dic 2026) |
 | `agentvents-ventas-envio` | lun–vie 9:35 (manda el plan por el 313 en Evolution; **solo con `VENTAS_ENVIO=1`**) | tarea de Cowork del PC |
 | `agentvents-blog-reporte` | jueves 5:50 (Search Console + AdSense; recomienda 2 entradas) | tarea de Cowork del PC |
 | `agentvents-blog-agente` | viernes 6:10 (deja UN borrador en Blogger; publicar espera el sí) | tarea de Cowork del PC |

@@ -255,3 +255,14 @@ recordarlo: "OAuth es prestar la llave una vez; refresh token es la llave que du
 navega: la IA no puede agregar datos nuevos y marca "(por confirmar)" lo dudoso; esa verificación queda para Johan al
 revisar el borrador.
 
+
+## ADR-020: Reporte semanal de referentes (Martell y Hormozi) gratis, en Oracle (20 dic 2026)
+
+**Contexto.** Johan: "yo no ponerme a analizar video por video, sino que se haga automático y que me llegue el reporte", sobre las cuentas de Dan Martell y Alex Hormozi. Instagram no deja leer esos perfiles sin iniciar sesión, y TikTok solo se puede leer con Apify, que es de pago (ADR-009).
+
+**Decisión.** `scripts/reporteReferentes.js` (PM2 en Oracle, `agentvents-referentes`, domingo 8:00) junta en un solo mensaje para Jarvis:
+- Instagram: el buscador de virales con fuente `instagram` (Business Discovery, ADR-014) sobre `REFERENTES_IG` (por defecto `danmartell,hormozi`): los reels que rinden 2× o más de lo normal de su propia cuenta, con gancho, tema, formato y cómo adaptarlo. Los ganadores y ganchos se guardan como en cualquier búsqueda.
+- YouTube: la prueba de competencia (`competitorProbe`) sobre `REFERENTES_YOUTUBE` (por defecto `@DanMartell,@AlexHormozi`): suscriptores, frecuencia, top 3 y temas del dueño de pyme que no tocan. ~6 unidades de cuota de 10.000 diarias.
+- TikTok: apagado; el mensaje lo dice. Se activa solo con el sí de Johan a Apify.
+
+**Consecuencias.** Cero costo en APIs. La explicación de cada ganador usa la IA real solo con `ALLOW_REAL_AI=1` (unos pocos videos por semana). Business Discovery solo lee cuentas Business o Creator; si alguna no se puede leer, el mensaje lo avisa y sigue con las demás. Se instala con `mudar_agentvents_oracle.bat` desde el PC.
