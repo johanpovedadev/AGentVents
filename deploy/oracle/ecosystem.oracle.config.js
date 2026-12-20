@@ -46,7 +46,10 @@ const tareas = [
   conRegistro('referentes', { name: 'agentvents-referentes', script: 'scripts/reporteReferentes.js', args: '--telegram', cron_restart: '0 8 * * 0' }),
   // Oficina de contenido (20 dic 2026, ADR-024): todos los días 9:00. Lunes también el estudio de virales. Arma el video
   // con Lion sobre los fondos de la marca (tus fotos están en el PC) y te lo manda a Telegram; nunca publica.
-  { name: 'agentvents-oficina', script: 'scripts/oficina.js', args: '--telegram', cron_restart: '0 9 * * *' },
+  // Video completo sin paso manual (ADR-027): la voz de Lion con Google (ALLOW_REAL_TTS prende solo la voz, no Gemini)
+  // y, si Lion lo aprueba, borrador en TikTok y Short privado en YouTube. Nunca en público.
+  { name: 'agentvents-oficina', script: 'scripts/oficina.js', args: '--telegram', cron_restart: '0 9 * * *',
+    env: { VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' } },
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 
@@ -55,4 +58,5 @@ const servicios = [
   { name: 'agentvents-webhooks', script: 'scripts/socialWebhooks.js', autorestart: true },
 ];
 
-module.exports = { apps: [...tareas, ...servicios].map(({ job, ...t }) => ({ ...base, ...t })), tareas, servicios };
+// El env de cada tarea se suma al de base (NODE_ENV y TZ siempre quedan).
+module.exports = { apps: [...tareas, ...servicios].map(({ job, ...t }) => ({ ...base, ...t, env: { ...base.env, ...(t.env || {}) } })), tareas, servicios };

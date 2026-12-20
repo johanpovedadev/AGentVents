@@ -55,7 +55,7 @@ const AGENTES = [
     revisar(env) {
       const voz = String(env.VIDEO_VOZ || 'simulada').toLowerCase();
       if (voz === 'google') {
-        if (env.ALLOW_REAL_AI !== '1' || !tiene(env, 'GOOGLE_TTS_API_KEY')) return falta('la voz de Lion necesita GOOGLE_TTS_API_KEY y ALLOW_REAL_AI=1');
+        if (!require('../video/voice').vozRealPermitida(env) || !tiene(env, 'GOOGLE_TTS_API_KEY')) return falta('la voz de Lion necesita GOOGLE_TTS_API_KEY y ALLOW_REAL_TTS=1 (o ALLOW_REAL_AI=1)');
         return listo('con la voz de Lion (Google)');
       }
       if (voz === 'simulada') return falta('sale sin voz: pon VIDEO_VOZ=google y GOOGLE_TTS_API_KEY');
@@ -165,7 +165,16 @@ async function jornada({ tenantId, solo, fecha } = {}, deps = {}) {
       const formato = deps[`format${t[0].toUpperCase()}${t.slice(1)}`];
       // Lion, el jefe, revisa el trabajo antes de que te llegue (lion.js). Sin revisor inyectado, no hay revisión.
       const revision = (r && r.revisionLion) || (deps.revisar ? deps.revisar(t, r) : null);
-      pasos.push({ tarea: t, ok: Boolean(r && r.success), texto: formato ? formato(r) : (r && r.error) || '', resultado: r || null, revision });
+      const paso = { tarea: t, ok: Boolean(r && r.success), texto: formato ? formato(r) : (r && r.error) || '', resultado: r || null, revision };
+      // Video aprobado por Lion: la oficina lo deja sola como borrador o privado (subida.js, ADR-027). Nunca en público.
+      if (t === 'video' && paso.ok && revision && revision.veredicto === 'aprobado' && deps.subir) {
+        try {
+          paso.subida = await deps.subir(r);
+        } catch (error) {
+          paso.subida = { success: false, error: error.message, data: { subidas: [], avisos: [] } };
+        }
+      }
+      pasos.push(paso);
     } catch (error) {
       pasos.push({ tarea: t, ok: false, texto: `Error: ${error.message}` });
     }
@@ -180,7 +189,16 @@ function videoDeLaJornada(result) {
   const data = paso && paso.resultado && paso.resultado.data;
   if (!data || !data.video || !data.video.archivo) return null;
   const titular = data.guion && data.guion.titular ? `: ${data.guion.titular}` : '';
-  return { archivo: data.video.archivo, caption: `🎬 Video del día con Lion${titular}\nSi te gusta, súbelo como borrador a TikTok. Nada se publicó solo.` };
+  const subidas = (paso.subida && paso.subida.data && paso.subida.data.subidas) || [];
+  const enTiktok = subidas.some((x) => x.red === 'tiktok' && x.ok);
+  const enYoutube = subidas.some((x) => x.red === 'youtube' && x.ok);
+  const donde = [enTiktok && 'como borrador en tu TikTok', enYoutube && 'como Short privado en YouTube'].filter(Boolean).join(' y ');
+  const siguiente = donde
+    ? `Ya quedó ${donde}. Ábrelo en la app, pega el texto de abajo y publícalo tú. Nada salió en público.`
+    : 'Si te gusta, súbelo como borrador a TikTok. Nada se publicó solo.';
+  // El borrador de TikTok llega sin texto (su API no lo deja poner), así que va aquí para copiarlo.
+  const texto = String((data.guion && data.guion.descripcion) || '').trim();
+  return { archivo: data.video.archivo, caption: [`🎬 Video del día con Lion${titular}`, siguiente, texto].filter(Boolean).join('\n\n') };
 }
 
 const NOMBRE_TAREA = { estudio: 'Estudio de virales', video: 'Video del día', analista: 'Analista semanal' };
@@ -193,6 +211,7 @@ function formatJornada(result) {
   for (const p of pasos) {
     lineas.push('', `${p.ok ? '✅' : '❌'} ${NOMBRE_TAREA[p.tarea]}`, p.texto);
     if (p.revision) lineas.push(lion.lineaLion(p.revision));
+    if (p.subida) lineas.push(require('./subida').formatSubida(p.subida));
   }
   return lineas.join('\n');
 }

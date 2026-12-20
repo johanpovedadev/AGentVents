@@ -85,7 +85,7 @@ Los informes y las tareas de redes corren en el servidor de Oracle junto al CRM,
 | `agentvents-ventas-envio` | lun–vie 9:35 (manda el plan por el 313 en Evolution; **solo con `VENTAS_ENVIO=1`**) | tarea de Cowork del PC |
 | `agentvents-blog-reporte` | jueves 5:50 (Search Console + AdSense; recomienda 2 entradas) | tarea de Cowork del PC |
 | `agentvents-blog-agente` | viernes 6:10 (deja UN borrador en Blogger; publicar espera el sí) | tarea de Cowork del PC |
-| `agentvents-oficina` | diario 9:00 (lunes también el estudio de virales; arma el video con Lion y te lo manda a Telegram; nunca publica) | nuevo (20 dic 2026, ADR-024) |
+| `agentvents-oficina` | diario 9:00 (lunes también el estudio de virales; arma el video con Lion y su voz de Google; si Lion lo aprueba queda como borrador en TikTok y Short privado en YouTube, y te llega a Telegram con el texto para pegar; nunca en público) | 20 dic 2026, ADR-024 y ADR-027 |
 | `agentvents-redes-mensajes` | cada 2 h (avisa solo mensajes nuevos; fallas, solo a las 7 a. m.; sin redes conectadas, nada) | GitHub Actions (`social-inbox.yml`) |
 
 **Ventas por WhatsApp desde el servidor (20 dic 2026).** El plan de las 6:00 deja los mensajes del día en
