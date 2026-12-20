@@ -7,7 +7,7 @@ const config = require('../../deploy/oracle/ecosystem.oracle.config.js');
 test('el servidor corre los 3 informes, las tareas de redes y el receptor de webhooks, cada uno a su hora', () => {
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   assert.deepStrictEqual(Object.keys(byName).sort(), [
-    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-seguimientos', 'agentvents-ventas',
+    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-seguimientos', 'agentvents-ventas',
     'agentvents-ventas-envio', 'agentvents-webhooks', 'agentvents-youtube-comentarios',
   ]);
   assert.strictEqual(byName['agentvents-ventas-envio'].cron_restart, '35 9 * * 1-5', 'ventas por WhatsApp: lunes a viernes, después del plan');
@@ -21,6 +21,16 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-blog-agente'].cron_restart, '10 6 * * 5', 'borrador del blog: viernes');
   assert.strictEqual(byName['agentvents-referentes'].cron_restart, '0 8 * * 0', 'referentes: domingo 8:00');
   assert.strictEqual(byName['agentvents-referentes'].args, '--telegram');
+  assert.strictEqual(byName['agentvents-oficina'].cron_restart, '0 9 * * *', 'oficina de contenido: todos los días 9:00');
+  assert.strictEqual(byName['agentvents-oficina'].args, '--telegram', 'el video llega a Telegram: Jarvis no ve la carpeta del servidor');
+});
+
+test('el instalador registra y para la oficina, y avisa si falta FFmpeg sin instalarlo', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  assert.match(sh, /pm2 delete [^\n]*agentvents-oficina/);
+  assert.match(sh, /pm2 stop [^\n]*agentvents-oficina/);
+  assert.match(sh, /command -v ffmpeg/);
+  assert.doesNotMatch(sh, /^\s*sudo apt-get/m, 'no instala nada en el servidor por su cuenta');
 });
 
 test('cada tarea termina sola, en hora de Bogotá, y su script existe en el repo', () => {

@@ -124,9 +124,9 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 |---|---|---|
 | OFI-RF-01 | Tablero `pnpm oficina --estado`: los 9 agentes con estado `listo`, `falta algo`, `apagado` o `descartado`, y en palabras de negocio qué le falta a cada uno (por ejemplo "falta la llave de voz de Google"). | ✅ `services/oficina/oficina.js` (`estadoOficina`) |
 | OFI-RF-02 | El tablero solo mira si existen las variables del `.env`, nunca muestra su valor. | ✅ prueba "nunca muestra el valor" |
-| OFI-RF-03 | Jornada `pnpm oficina`: en orden fijo, lunes estudio de virales, todos los días video del día, domingo analista. Se puede forzar uno con `--solo` (estudio, video o analista). | ✅ `oficina.jornada` |
+| OFI-RF-03 | Jornada `pnpm oficina`: en orden fijo, lunes estudio de virales y todos los días video del día. El analista no se repite: ya corre los lunes 7:30 en su propia tarea. Se puede forzar uno con `--solo` (estudio, video o analista). | ✅ `oficina.jornada` |
 | OFI-RF-04 | Si un agente falla, la jornada sigue con los demás y el resumen dice cuál falló y por qué. | ✅ `oficina.jornada` |
-| OFI-RF-05 | La jornada nunca publica: el video queda en la bandeja esperando el ✅ de Johan. | ✅ `oficina.jornada` |
+| OFI-RF-05 | La jornada nunca publica: el video queda en la bandeja y llega a Telegram esperando el ✅ de Johan. | ✅ `oficina.jornada` |
 | OFI-RF-06 | La publicación lleva la **descripción** de la marca (titular, firma de Lion, "escribe GUÍA") más los hashtags, no el texto que dice la voz. | ✅ `video/bandeja.textoDelPost` + `videoDelDia.js` |
 | OFI-RF-07 | Un solo resumen por Telegram al final de la jornada (con `--telegram`). | ✅ `oficina.jornada` |
 
@@ -135,7 +135,9 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 | ID | Categoría | Requisito | Estado |
 |---|---|---|---|
 | OFI-RNF-01 | Simplicidad | Sin un "jefe" con IA: la jornada es código con orden fijo (ADR-022). | ✅ |
-| OFI-RNF-02 | Producción | La jornada no se programa sola en Oracle ni en PM2: programarla es decisión de Johan. | ✅ |
+| OFI-RNF-02 | Producción | La jornada corre en Oracle solo porque Johan lo pidió (20 dic 2026): todos los días a las 9:00 en PM2 (`agentvents-oficina`, ADR-024). | ✅ |
+| OFI-RNF-06 | Servidor | En el servidor no están las fotos de Johan: el video con Lion sale sobre los fondos de la marca (`assets/fondos`) y el archivo llega a Telegram, porque Jarvis no ve esa carpeta. | ✅ |
+| OFI-RNF-07 | Servidor | Si falta FFmpeg en el servidor, el instalador lo avisa y no instala nada por su cuenta. | ✅ |
 | OFI-RNF-03 | Pruebas | Todos los agentes se inyectan, así la jornada se prueba sin red, sin FFmpeg y sin IA. | ✅ |
 | OFI-RNF-04 | Multi-tenant | Exige tenant y licencia `SOCIAL` (cada agente la verifica). | ✅ |
 | OFI-RNF-05 | Servicios | No abre puertos: no necesita registrar nada en `config/ports.json`. | ✅ |
@@ -155,4 +157,4 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 ## Fuera de alcance de este lote
 
 Clonación de cara, jefe con IA, Apify para TikTok (sigue esperando la decisión de precio), música por API en TikTok,
-programar la jornada en Oracle o PM2 (lo hace Johan desde su PC).
+y publicar en redes sin el ✅ de Johan.

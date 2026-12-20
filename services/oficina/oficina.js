@@ -9,8 +9,9 @@ const tiktokPropio = require('../social/connectors/tiktokPropio');
  *   1. El TABLERO (pnpm oficina -- --estado): dice de cada empleado si está listo, si le falta algo (una llave, un
  *      permiso) o si está apagado o descartado, en palabras de negocio. Solo mira si la llave EXISTE; nunca la muestra.
  *   2. La JORNADA (pnpm oficina): el "jefe" sin IA. Cada día corre lo que toca, en orden fijo: los lunes el estudio de
- *      virales, todos los días el video del día (queda en la bandeja para tu ✅) y los domingos el analista. Si uno
- *      falla, sigue con los demás y te dice cuál y por qué. Nunca publica.
+ *      virales y todos los días el video del día (queda en la bandeja y te llega a Telegram para tu ✅). El analista
+ *      ya tiene su propia hora en el servidor (lunes 7:30, agentvents-analista), así que la jornada no lo repite; se
+ *      corre a mano con --solo analista. Si uno falla, sigue con los demás y te dice cuál y por qué. Nunca publica.
  *
  * Técnico: orquestador determinista con dependencias inyectadas (estudio, video, analista) para probar sin red, sin
  * FFmpeg y sin IA. El día se calcula en hora de Bogotá (UTC-5). Cada agente sigue verificando su licencia SOCIAL.
@@ -131,18 +132,16 @@ function diaBogota(fecha) {
   return new Date(fecha.getTime() + OFFSET_BOGOTA_H * 3600 * 1000).getUTCDay();
 }
 
-/** Qué toca hoy: lunes estudio, todos los días video, domingo analista. `solo` fuerza una tarea. */
+/**
+ * Qué toca hoy: lunes estudio y video, los demás días video. El analista no entra solo porque ya corre los lunes a
+ * las 7:30 en su propia tarea del servidor (no se repite); `solo` fuerza cualquiera de las tres.
+ */
 function plan(fecha, solo) {
   if (solo) {
     if (!TAREAS.includes(solo)) throw new Error(`--solo acepta ${TAREAS.join(', ')} (llegó "${solo}").`);
     return [solo];
   }
-  const dia = diaBogota(fecha);
-  const tareas = [];
-  if (dia === 1) tareas.push('estudio');
-  tareas.push('video');
-  if (dia === 0) tareas.push('analista');
-  return tareas;
+  return diaBogota(fecha) === 1 ? ['estudio', 'video'] : ['video'];
 }
 
 /**
@@ -163,12 +162,21 @@ async function jornada({ tenantId, solo, fecha } = {}, deps = {}) {
     try {
       const r = await deps[t]({ tenantId });
       const formato = deps[`format${t[0].toUpperCase()}${t.slice(1)}`];
-      pasos.push({ tarea: t, ok: Boolean(r && r.success), texto: formato ? formato(r) : (r && r.error) || '' });
+      pasos.push({ tarea: t, ok: Boolean(r && r.success), texto: formato ? formato(r) : (r && r.error) || '', resultado: r || null });
     } catch (error) {
       pasos.push({ tarea: t, ok: false, texto: `Error: ${error.message}` });
     }
   }
   return { success: pasos.every((p) => p.ok), data: { dia: DIAS[diaBogota(hoy)], tareas, pasos } };
+}
+
+/** El video que armó la jornada, para mandarlo a Telegram: { archivo, caption } o null si no hubo video. */
+function videoDeLaJornada(result) {
+  const paso = result && result.data && result.data.pasos.find((p) => p.tarea === 'video' && p.ok);
+  const data = paso && paso.resultado && paso.resultado.data;
+  if (!data || !data.video || !data.video.archivo) return null;
+  const titular = data.guion && data.guion.titular ? `: ${data.guion.titular}` : '';
+  return { archivo: data.video.archivo, caption: `🎬 Video del día con Lion${titular}\nSi te gusta, súbelo como borrador a TikTok. Nada se publicó solo.` };
 }
 
 const NOMBRE_TAREA = { estudio: 'Estudio de virales', video: 'Video del día', analista: 'Analista semanal' };
@@ -199,4 +207,4 @@ function opcionesVideo(env = process.env, list = (v) => String(v || '').split(',
   };
 }
 
-module.exports = { AGENTES, estadoOficina, formatEstado, plan, diaBogota, jornada, formatJornada, opcionesVideo, TAREAS };
+module.exports = { AGENTES, estadoOficina, formatEstado, plan, diaBogota, jornada, formatJornada, videoDeLaJornada, opcionesVideo, TAREAS };

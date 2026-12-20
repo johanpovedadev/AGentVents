@@ -56,4 +56,28 @@ async function postOne(message) {
   }
 }
 
-module.exports = { postToTelegram, splitMessage, MAX_CHARS };
+const MAX_CAPTION = 1024; // pie de foto o video en Telegram
+
+/**
+ * Manda un archivo de video al chat de Jarvis (sendVideo de la API de bots, multipart con FormData de Node 22).
+ * Sirve cuando el video se arma en un equipo donde Jarvis no ve la carpeta (el servidor de Oracle): te llega al chat
+ * para revisarlo y subirlo tú como borrador. El pie va recortado a 1024 caracteres, el límite de Telegram.
+ */
+async function sendVideo({ archivo, caption = '' }, { env = process.env, fetchImpl = globalThis.fetch, fs = require('node:fs') } = {}) {
+  if (!env.HERMES_BOT_TOKEN || !env.HERMES_CHAT_ID) return { success: false, error: 'Faltan las variables de entorno HERMES_BOT_TOKEN o HERMES_CHAT_ID.' };
+  try {
+    const form = new FormData();
+    form.append('chat_id', env.HERMES_CHAT_ID);
+    form.append('caption', String(caption).slice(0, MAX_CAPTION));
+    form.append('supports_streaming', 'true');
+    form.append('video', new Blob([fs.readFileSync(archivo)], { type: 'video/mp4' }), require('node:path').basename(archivo));
+    const response = await fetchImpl(`${TELEGRAM_BASE_URL}/bot${env.HERMES_BOT_TOKEN}/sendVideo`, { method: 'POST', body: form });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) return { success: false, error: `Telegram respondió ${response.status}: ${body.description || 'no recibió el video'}` };
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: `No pude mandar el video a Telegram: ${error.message}` };
+  }
+}
+
+module.exports = { postToTelegram, sendVideo, splitMessage, MAX_CHARS, MAX_CAPTION };

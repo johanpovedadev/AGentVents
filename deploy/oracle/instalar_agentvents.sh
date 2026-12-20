@@ -37,13 +37,15 @@ fi
 chmod 600 "$NUEVO/.env"
 
 echo "== 3. Dependencias"
+# La oficina de contenido (agentvents-oficina) arma el video con FFmpeg. No se instala solo: si falta, se avisa.
+command -v ffmpeg >/dev/null 2>&1 || echo "   AVISO: falta FFmpeg en el servidor; la oficina no podrá armar el video. Para instalarlo: sudo apt-get install -y ffmpeg"
 (cd "$NUEVO" && npm ci --omit=dev --no-audit --no-fund >/dev/null)
 
 echo "== 4. Migraciones del esquema social"
 (cd "$NUEVO" && node scripts/migrate.js)
 
 echo "== 5. Cambio de version (la anterior queda en ~/agentvents.anterior)"
-pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente >/dev/null 2>&1 || true
+pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina >/dev/null 2>&1 || true
 rm -rf ~/agentvents.anterior
 [ -d "$DEST" ] && mv "$DEST" ~/agentvents.anterior
 mv "$NUEVO" "$DEST"
@@ -56,7 +58,7 @@ echo "== 6. Tareas en PM2"
 cd "$DEST"
 # Solo se registran: cada una corre a su hora (cron_restart). Se paran ya para que no corran ahora mismo.
 pm2 start deploy/oracle/ecosystem.oracle.config.js >/dev/null
-pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente >/dev/null
+pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina >/dev/null
 pm2 save >/dev/null
 pm2 ls | grep -E "agentvents|name"
 

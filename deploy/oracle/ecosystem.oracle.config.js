@@ -34,6 +34,9 @@ const tareas = [
   { name: 'agentvents-blog-agente', script: 'scripts/blogAgente.js', args: '--telegram', cron_restart: '10 6 * * 5' },
   // Referentes (20 dic 2026): domingo 8:00, reporte de Dan Martell y Alex Hormozi (Instagram y YouTube, gratis) a Jarvis.
   { name: 'agentvents-referentes', script: 'scripts/reporteReferentes.js', args: '--telegram', cron_restart: '0 8 * * 0' },
+  // Oficina de contenido (20 dic 2026, ADR-024): todos los días 9:00. Lunes también el estudio de virales. Arma el video
+  // con Lion sobre los fondos de la marca (tus fotos están en el PC) y te lo manda a Telegram; nunca publica.
+  { name: 'agentvents-oficina', script: 'scripts/oficina.js', args: '--telegram', cron_restart: '0 9 * * *' },
   { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' },
 ];
 

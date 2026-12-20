@@ -63,6 +63,28 @@ async function guardarEnCola(db, job) {
  *   formato ('auto' por defecto: avatar el día del avatar y león los demás; o 'personaje', 'avatar', 'viajes'),
  *   avatar (video del avatar de Johan, ya con su voz), diaAvatar ('lunes' por defecto), personaje ('leon').
  */
+// Fondos propios de la marca (tools/dibujarFondos.py): Lion es animado y no necesita tus fotos para salir.
+const FONDOS_DIR = path.join(__dirname, '..', '..', 'assets', 'fondos');
+
+/**
+ * Lo que va detrás del video. Tus fotos y videos de viaje si están en este equipo. Si no están (por ejemplo en el
+ * servidor de Oracle, adonde no se suben) y el video es con Lion, sale sobre los fondos de la marca y lo avisa. Los
+ * videos solo de viajes sí necesitan tus fotos: ahí el error sigue.
+ */
+function materialDeFondo({ carpeta, formato, fondosDir = FONDOS_DIR }, fs) {
+  let material = [];
+  try {
+    material = archive.listMedia(carpeta, { fs });
+  } catch (error) {
+    if (formato !== 'personaje') throw error;
+  }
+  if (material.length > 0 || formato !== 'personaje') return { material, aviso: null };
+  return {
+    material: archive.listMedia(fondosDir, { fs }),
+    aviso: 'En este equipo no están tus fotos de viaje: Lion salió sobre los fondos de la marca.'
+  };
+}
+
 async function produceVideo(opts = {}, deps = {}) {
   const d = { ...defaultDeps(), ...deps };
   const { tenantId, carpeta, texto, titular, voz = 'simulada', audio, salidaDir, tomas = 8, evitar = [] } = opts;
@@ -82,7 +104,9 @@ async function produceVideo(opts = {}, deps = {}) {
   const trabajo = d.fs.mkdtempSync(path.join(opts.tmpDir || os.tmpdir(), 'video-'));
   try {
     const esAvatar = elegido.formato === 'avatar';
-    const material = esAvatar ? [{ path: opts.avatar, tipo: 'video' }] : archive.listMedia(carpeta, { fs: d.fs });
+    const { material, aviso: avisoMaterial } = esAvatar
+      ? { material: [{ path: opts.avatar, tipo: 'video' }], aviso: null }
+      : materialDeFondo({ carpeta, formato: elegido.formato, fondosDir: opts.fondosDir }, d.fs);
     if (material.length === 0) return { success: false, error: `La carpeta ${carpeta} no tiene videos ni fotos.` };
     const poses = elegido.formato === 'personaje' ? formatos.posesDe(opts.personaje || 'leon', { fs: d.fs }) : null;
 
@@ -122,7 +146,8 @@ async function produceVideo(opts = {}, deps = {}) {
 
     const clips = tomasPlan.map((t) => ({ path: t.path, tipo: t.tipo, inicio: t.start, duracion: t.duration }));
     const jobId = await guardarEnCola(d.db, { tenantId, formato: elegido.formato, tema: opts.tema, viralPermalink: opts.viralPermalink, titular, texto, voz: vozLista.voz, archivo, duracionS: vozLista.durationS, clips });
-    return { success: true, data: { formato: elegido.formato, aviso: elegido.aviso, archivo, duracionS: vozLista.durationS, voz: vozLista.voz, clips, jobId, subtitulos: Boolean(srtPath) } };
+    const aviso = [elegido.aviso, avisoMaterial].filter(Boolean).join(' ') || null;
+    return { success: true, data: { formato: elegido.formato, aviso, archivo, duracionS: vozLista.durationS, voz: vozLista.voz, clips, jobId, subtitulos: Boolean(srtPath) } };
   } catch (error) {
     return { success: false, error: error.message };
   } finally {
@@ -144,4 +169,4 @@ function formatResult(result) {
   ].join('\n');
 }
 
-module.exports = { produceVideo, formatResult, nombreSalida };
+module.exports = { materialDeFondo, FONDOS_DIR, produceVideo, formatResult, nombreSalida };
