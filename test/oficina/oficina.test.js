@@ -131,6 +131,9 @@ test('script: --estado muestra el tablero; la jornada usa el tenant del .env y -
   const r = await main(['--solo', 'analista'], { env: { SOCIAL_TENANT_ID: '9' }, deps: d });
   assert.equal(r.ok, true);
   assert.deepEqual(d.llamadas, [['analista', '9']]);
+  const porDefecto = deps();
+  await main(['--solo', 'analista'], { env: {}, deps: porDefecto });
+  assert.deepEqual(porDefecto.llamadas, [['analista', '1']], 'sin --tenant ni SOCIAL_TENANT_ID va el tenant 1 (en Oracle decía "Falta el tenant")');
   const sinValor = await main(['--tenant', '3', '--solo'], { env: {}, deps: deps() });
   assert.match(sinValor.texto, /Jornada del/);
   const real = depsReales({});

@@ -47,7 +47,9 @@ function depsReales(env = process.env) {
 async function main(argv = process.argv.slice(2), { env = process.env, deps } = {}) {
   const a = parseArgs(argv);
   if (a.estado) return { ok: true, texto: oficina.formatEstado(oficina.estadoOficina({ env })) };
-  const r = await oficina.jornada({ tenantId: a.tenant || env.SOCIAL_TENANT_ID, solo: a.solo === true ? undefined : a.solo }, deps || depsReales(env));
+  // Sin --tenant ni SOCIAL_TENANT_ID va el tenant 1, como el reporte de referentes (PR #52) y el salón: en Oracle la
+  // tarea corre sin --tenant y decía "Falta el tenant".
+  const r = await oficina.jornada({ tenantId: a.tenant || env.SOCIAL_TENANT_ID || '1', solo: a.solo === true ? undefined : a.solo }, deps || depsReales(env));
   return { ok: r.success, texto: oficina.formatJornada(r), video: oficina.videoDeLaJornada(r) };
 }
 
