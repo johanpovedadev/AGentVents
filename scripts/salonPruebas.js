@@ -13,9 +13,15 @@ const salon = require('../services/salon/salon');
  *       arma un lote ya, a mano.
  * Nunca publica sin tu ✅: los lotes quedan en /publicar de Jarvis como una sola tarjeta.
  */
-async function main(argv = process.argv.slice(2), { env = process.env, deps = {} } = {}) {
+async function main(argv = process.argv.slice(2), { env = process.env, deps = {}, tenantPropio = require('../services/negocioPropio').tenantPropio } = {}) {
   const a = parseArgs(argv);
-  const tenantId = a.tenant || env.SOCIAL_TENANT_ID || '1';
+  // Sin --tenant, tu negocio "Lion" de Lion Platform (el 1 es Mundo Helados). Si no existe se crea con SOCIAL prendido.
+  let tenantId = a.tenant;
+  if (!tenantId) {
+    const propio = await tenantPropio({ env });
+    if (!propio.success) return { ok: false, texto: `🧪 Salón de pruebas: ${propio.error}`, mosaico: null };
+    tenantId = propio.id;
+  }
   const db = deps.db || require('../services/social/db');
   if (argv[0] === 'armar') {
     const r = await salon.armarLote({

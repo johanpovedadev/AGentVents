@@ -23,8 +23,8 @@ const { probeCompetitors, formatProbe } = require('./competitorProbe');
  *   - TikTok: NO se lee. La única vía es Apify, que es de pago (ADR-009); se activa solo con el sí de Johan.
  *   - Cuentas: REFERENTES_IG y REFERENTES_YOUTUBE en el .env (separadas por coma) o los valores por defecto.
  *   - Si una red falla, las demás igual salen en el mensaje.
- *   - Tenant: el que se pase, o SOCIAL_TENANT_ID, o 1 (la cuenta de Johan), igual que la oficina de agentes. El
- *     20 dic 2026 la primera corrida en Oracle falló con "Falta el tenant" porque ese .env no tiene SOCIAL_TENANT_ID.
+ *   - Tenant: el que se pase (el script pasa tu negocio "Lion", services/negocioPropio.js), o SOCIAL_TENANT_ID, o 1
+ *     solo si se llama sin nada. Ojo: el 1 es Mundo Helados (20 dic 2026).
  *   - Llave de YouTube: YOUTUBE_API_KEY o, si no está, GOOGLE_API_KEY o la llave de Google de la voz
  *     (GOOGLE_TTS_API_KEY), que es del mismo proyecto de Google Cloud. Si esa llave no tiene permiso para YouTube
  *     Data API, YouTube responde con el motivo y el mensaje lo muestra.

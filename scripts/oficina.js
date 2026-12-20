@@ -13,7 +13,7 @@ const oficina = require('../services/oficina/oficina');
  * Nunca publica en público: si Lion aprueba el video, queda como borrador en TikTok y Short privado en YouTube
  * (OFICINA_SUBIR, ADR-027); Instagram y Facebook esperan tu ✅ en Jarvis.
  */
-function depsReales(env = process.env) {
+function depsReales(env = process.env, propioId = null) {
   const db = require('../services/social/db');
   const { estudioVirales, formatEstudio } = require('../services/social/estudioVirales');
   const { videoDelDia, formatVideoDelDia } = require('../services/video/videoDelDia');
@@ -34,7 +34,7 @@ function depsReales(env = process.env) {
       formatVideoDelDia, (r) => Boolean(r.data && r.data.video && r.data.video.archivo)),
     analista: anotar('analista', ({ tenantId }) => analisisSemanal({ tenantId }, {
       db,
-      listProspects: String(tenantId) === String(env.SOCIAL_TENANT_ID || '1') ? require('../services/lionPlatformClient').listProspects : null
+      listProspects: propioId && String(tenantId) === String(propioId) ? require('../services/lionPlatformClient').listProspects : null
     }), formatAnalisis),
     // Video aprobado: la oficina lo deja como borrador en TikTok y Short privado en YouTube (ADR-027).
     subir: (r) => require('../services/oficina/subida').subirBorradores(r, { env }),
@@ -44,12 +44,15 @@ function depsReales(env = process.env) {
   };
 }
 
-async function main(argv = process.argv.slice(2), { env = process.env, deps } = {}) {
+async function main(argv = process.argv.slice(2), { env = process.env, deps, tenantPropio = require('../services/negocioPropio').tenantPropio } = {}) {
   const a = parseArgs(argv);
   if (a.estado) return { ok: true, texto: oficina.formatEstado(oficina.estadoOficina({ env })) };
-  // Sin --tenant ni SOCIAL_TENANT_ID va el tenant 1, como el reporte de referentes (PR #52) y el salón: en Oracle la
-  // tarea corre sin --tenant y decía "Falta el tenant".
-  const r = await oficina.jornada({ tenantId: a.tenant || env.SOCIAL_TENANT_ID || '1', solo: a.solo === true ? undefined : a.solo }, deps || depsReales(env));
+  // Sin --tenant la oficina trabaja para tu negocio "Lion" de Lion Platform (lo busca, lo crea o le prende SOCIAL si
+  // falta). Antes decía "Falta el tenant" en Oracle, y el 1 es Mundo Helados (20 dic 2026).
+  const propio = await tenantPropio({ env });
+  if (!a.tenant && !propio.success) return { ok: false, texto: `🏢 Jornada de la oficina: ${propio.error}`, video: null };
+  const tenantId = a.tenant || propio.id;
+  const r = await oficina.jornada({ tenantId, solo: a.solo === true ? undefined : a.solo }, deps || depsReales(env, propio.success ? propio.id : null));
   return { ok: r.success, texto: oficina.formatJornada(r), video: oficina.videoDeLaJornada(r) };
 }
 
