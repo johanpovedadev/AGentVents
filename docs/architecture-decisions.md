@@ -404,3 +404,39 @@ en 1, y el video solo llegaba a Telegram para que él lo subiera a mano.
 
 **Por qué.** Johan solo tiene que abrir TikTok, pegar el texto y publicar. Para recordarlo: "borrador = cajón cerrado;
 publicar = vitrina. La oficina llena el cajón; la vitrina la abre Johan".
+
+## ADR-028: Salón de pruebas de Instagram: el mismo video en 6 estilos y varios ganchos, con un ✅ por lote (20 dic 2026)
+
+**Contexto.** Johan (dictado, 20 dic 2026): "un salón de pruebas en Instagram… sacar varios videos con varios estilos,
+con varios ganchos… subirlos a reel de prueba… validar cuáles funcionan mejor… que quede automático". Ya existían los
+reels de prueba de ADR-017, pero solo cambiaban el gancho del video que ya había ganado, y los 6 estilos de Lion eran
+bocetos fijos fuera del repo.
+
+**Decisión.**
+- **Estilos por FFmpeg, sin IA ni Python** (`services/salon/estilos.js`): vector, cómic, pizarra y pixel son filtros
+  sobre el video maestro; chat y solo texto se arman con un fondo de color y subtítulos `.ass` (libass) con la voz y el
+  texto del maestro. El gancho va siempre arriba, los primeros 3 segundos, igual en todos.
+- **Una variable a la vez** (`services/salon/salon.js`): ronda de **estilos** (6 estilos, el mismo gancho) y, si hubo
+  ganador, ronda de **ganchos** (ese estilo con 5 ganchos: el original y los 4 del Doc de Martell y Hormozi: problema
+  del dueño, dos opciones, promesa y nicho). El gancho con número queda fuera hasta tener la cifra real (regla 5).
+- **Un ✅ por lote**: cada versión entra a la bandeja con un `.lote`. `scripts/publicar.js lista` las junta en una
+  tarjeta; `publicar` de cualquier pieza aprueba el lote entero (`.aprobado`) y `descartar` lo descarta entero. Jarvis
+  y `lion-ctl.sh` no cambian de órdenes. Nunca se publica sin ese ✅, aunque `AUTO_APPROVE_ACTIONS` esté prendido: un
+  reel de prueba es público para quien no te sigue.
+- **PM2 `agentvents-salon` cada 15 min (7–22)**: sube lo aprobado (con `publishQueued`, que ya recuerda en qué red
+  salió cada pieza), mide a las 72 h (`SALON_HORAS_MEDIR`) por el id de cada reel (`/insights`, no la lista de
+  publicaciones, porque un reel de prueba puede no salir ahí) y arma el siguiente lote cada `SALON_CADA_DIAS` (3).
+- **Ganador**: el de más vistas, si tiene al menos 100 (`SALON_MIN_VISTAS`) y le saca 20 % a la segunda. Si no, "sin
+  ganador claro": mejor decir que no se sabe que inventar.
+- Tabla `social.experimento` y columnas `experimento_id`, `estilo`, `gancho_id` en `social.video_job` (migración 009).
+  Las versiones llevan `es_prueba_de` = el maestro, así el analista no las cuenta como videos normales.
+
+**Por qué.** Cambiar dos cosas a la vez no dice cuál funcionó. Con un ✅ por lote Johan aprueba una vez y el resto
+corre solo. Para recordarlo: "una variable a la vez, como el experimento de las plantas y la luz en el colegio".
+
+**Riesgos y cosas sin confirmar.**
+- Que la app de Meta de Johan publique reels de prueba (`trial_params`) y que Instagram entregue los insights de un
+  reel de prueba por la API: se ve en la primera corrida real (PR #55 revisa los permisos sin publicar).
+- Pocas vistas por versión pueden dejar rondas sin ganador; por eso el mínimo de vistas y el empate explícito.
+- El tiempo de las frases en chat y solo texto se reparte por el largo del texto, no por la voz real: puede ir un poco
+  adelantado o atrasado frente a la voz.

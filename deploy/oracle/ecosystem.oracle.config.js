@@ -50,6 +50,9 @@ const tareas = [
   // y, si Lion lo aprueba, borrador en TikTok y Short privado en YouTube. Nunca en público.
   { name: 'agentvents-oficina', script: 'scripts/oficina.js', args: '--telegram', cron_restart: '0 9 * * *',
     env: { VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' } },
+  // Salón de pruebas de Instagram (ADR-028): cada 15 min de 7 a 22 sube lo que ya tiene tu ✅, mide a las 72 h y arma el
+  // siguiente lote. Publicar siempre espera tu ✅ en /publicar de Jarvis.
+  conRegistro('salon', { name: 'agentvents-salon', script: 'scripts/salonPruebas.js', args: '--telegram', cron_restart: '*/15 7-22 * * *' }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 

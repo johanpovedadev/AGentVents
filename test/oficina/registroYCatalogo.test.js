@@ -46,7 +46,7 @@ test('conRegistro: un fallo queda FAILED; una excepción se anota y se relanza; 
 test('catálogo: hora tomada de PM2 (el estudio solo los lunes) y upsert en social.agente', async () => {
   const c = catalogo();
   assert.deepEqual(c.map((a) => a.job), ['collect', 'inbox', 'estudio', 'video', 'analista', 'referentes', 'youtube-comentarios',
-    'blog-reporte', 'blog-agente', 'seguimientos', 'ventas-313', 'informe-ventas', 'informe-marketing']);
+    'blog-reporte', 'blog-agente', 'seguimientos', 'ventas-313', 'informe-ventas', 'salon', 'informe-marketing']);
   const ecosystem = require('../../deploy/oracle/ecosystem.oracle.config');
   const jobsEnPm2 = new Set(ecosystem.tareas.map((t) => t.job).filter(Boolean));
   for (const j of jobsEnPm2) assert.ok(c.some((a) => a.job === j), `el job ${j} de PM2 está en el catálogo`);
@@ -57,6 +57,7 @@ test('catálogo: hora tomada de PM2 (el estudio solo los lunes) y upsert en soci
   assert.equal(por.collect.cron, '47 6 * * *');
   assert.equal(por['ventas-313'].cron, '35 9 * * 1-5');
   assert.equal(por['blog-reporte'].cron, '50 5 * * 4');
+  assert.equal(por.salon.cron, '*/15 7-22 * * *');
   assert.ok(c.every((a) => a.activo));
   assert.ok(c.every((a) => a.haciendo && a.haciendo.length <= 200), 'cada botsito dice qué hace mientras trabaja');
   const sinTarea = catalogo([]);
@@ -66,7 +67,7 @@ test('catálogo: hora tomada de PM2 (el estudio solo los lunes) y upsert en soci
   assert.equal(await guardarCatalogo(db), AGENTES.length);
   assert.match(db.calls[0].sql, /ON CONFLICT \(job\) DO UPDATE/);
   assert.deepEqual(db.calls[3].params.slice(0, 2), ['video', 4]);
-  assert.match(await main({ db: createFakeDb() }), /13 agentes registrados/);
+  assert.match(await main({ db: createFakeDb() }), /14 agentes registrados/);
 });
 
 test('conRegistro con Lion: lo devuelto no espera tu ✅ y guarda el motivo; lo aprobado sí', async () => {

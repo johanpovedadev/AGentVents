@@ -192,6 +192,31 @@ pnpm reels-de-prueba -- --tenant 1 --graduacion SS_PERFORMANCE      # Instagram 
 
 Después de bajar estos cambios: `pnpm migrate` (crea `social.hook_bank` y las columnas nuevas de `social.video_job`).
 
+## Salón de pruebas de Instagram (20 dic 2026, ADR-028)
+
+**En fácil:** el salón toma tu último video de Lion y saca varias versiones del MISMO video. Primero cambia solo cómo se
+ve (los 6 estilos: vector, cómic, pizarra, pixel, chat de WhatsApp y solo texto, con el mismo gancho). Cuando un estilo
+gana, cambia solo la frase de los primeros 3 segundos (5 ganchos). Todas llegan a `/publicar` de Jarvis como **una
+sola tarjeta**: con ✅ salen todas como reels de prueba (solo las ve gente que no te sigue); con ❌ se descartan. A las
+72 horas te llega por Telegram cuál ganó.
+
+| Paso | Quién | Cuándo |
+|---|---|---|
+| Armar el lote y mandarte un mosaico de 8 s con todas las versiones | el salón | cada 3 días, si no hay otro lote en curso |
+| Aprobar el lote | **tú**, un ✅ en `/publicar` | cuando quieras |
+| Subirlas como reels de prueba | el salón | máx. 15 min después de tu ✅ |
+| Medir y decir el ganador | el salón | 72 h después de subirlas |
+| Armar la ronda de ganchos con el estilo ganador | el salón | en la siguiente vuelta |
+
+```bash
+pnpm salon -- --tenant 1                                   # la vuelta automática (la corre PM2 cada 15 min)
+pnpm salon -- armar --tenant 1 --ronda estilos --forzar    # un lote ya, a mano
+pnpm salon -- armar --tenant 1 --ronda ganchos --estilo comic
+```
+
+Necesita FFmpeg en el equipo donde corre (el servidor ya lo tiene para la oficina) y `pnpm migrate` (migración 009).
+Ajustes en `.env`: `SALON_AUTO`, `SALON_CADA_DIAS`, `SALON_HORAS_MEDIR`, `SALON_MIN_VISTAS`, `SALON_GRADUACION`.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

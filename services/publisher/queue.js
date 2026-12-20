@@ -51,6 +51,9 @@ function describe(d, file) {
     // .prueba con MANUAL o SS_PERFORMANCE = reel de prueba de Instagram (solo para quien no te sigue).
     prueba: graduacion(readOpt(path.join(d.pending, `${stem}.prueba`))),
     hecho: leerHecho(d, stem),
+    // .lote = esta pieza es una versión del salón de pruebas (ADR-028); .aprobado = el lote ya tiene tu ✅.
+    lote: leerLote(d, stem),
+    aprobado: fs.existsSync(path.join(d.pending, `${stem}.aprobado`)),
     bytes: fs.statSync(path.join(d.pending, file)).size
   };
 }
@@ -58,6 +61,24 @@ function describe(d, file) {
 function graduacion(valor) {
   const v = String(valor || '').trim().toUpperCase();
   return GRADUACIONES.includes(v) ? v : null;
+}
+
+/** El lote del salón de pruebas al que pertenece la pieza: { experimento, estilo, gancho, ronda } o null. */
+function leerLote(d, stem) {
+  try {
+    const l = JSON.parse(readOpt(path.join(d.pending, `${stem}.lote`)) || 'null');
+    return l && typeof l === 'object' && Number(l.experimento) > 0 ? l : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** Marca una pieza como aprobada (tu ✅ al lote completo). El salón la sube en su siguiente vuelta. */
+function marcarAprobado(name, d = dirs()) {
+  const n = safeName(name);
+  if (!n || !fs.existsSync(path.join(d.pending, n))) return false;
+  fs.writeFileSync(path.join(d.pending, `${n.replace(MEDIA, '')}.aprobado`), new Date().toISOString());
+  return true;
 }
 
 /** Redes donde esta pieza ya salió (para que un reintento no la publique dos veces): { red: id }. */
@@ -92,7 +113,7 @@ function get(name, d = dirs()) {
 function moveAll(d, name, toDir) {
   const stem = name.replace(MEDIA, '');
   const stamp = new Date().toISOString().slice(0, 10);
-  for (const f of [name, `${stem}.txt`, `${stem}.redes`, `${stem}.job`, `${stem}.prueba`, `${stem}.hecho`]) {
+  for (const f of [name, `${stem}.txt`, `${stem}.redes`, `${stem}.job`, `${stem}.prueba`, `${stem}.hecho`, `${stem}.lote`, `${stem}.aprobado`]) {
     const from = path.join(d.pending, f);
     if (fs.existsSync(from)) fs.renameSync(from, path.join(toDir, `${stamp}_${f}`));
   }
@@ -106,4 +127,4 @@ function reject(name, d = dirs()) {
   return true;
 }
 
-module.exports = { dirs, ensure, list, get, markPublished, reject, safeName, marcarRedHecha, REDES_VALIDAS, GRADUACIONES };
+module.exports = { dirs, ensure, list, get, markPublished, reject, safeName, marcarRedHecha, marcarAprobado, REDES_VALIDAS, GRADUACIONES };

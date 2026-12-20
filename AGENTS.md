@@ -81,6 +81,9 @@ services/
   oficina/lion.js        Lion, el jefe: revisa cada trabajo con reglas fijas y lo aprueba o devuelve (ADR-025)
   oficina/registro.js    anota cada corrida en social.job_run para la pantalla Oficina de Lion Platform
   oficina/catalogo.js    nombre, puesto y horario de cada agente (social.agente)
+  salon/estilos.js       los 6 estilos de Lion por FFmpeg (vector, cómic, pizarra, pixel, chat, texto) y el mosaico (ADR-028)
+  salon/salon.js         salón de pruebas: lote de reels de prueba con un ✅, medición a las 72 h y ganador (ADR-028)
+  salon/metricas.js      métricas de un reel por su id de Instagram
   cliArgs.js             lector de argumentos de los scripts
   branding/
     ficha.js             ficha del personaje del león (ADR-011)
@@ -89,7 +92,7 @@ migrations/              SQL del esquema social
 assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
 assets/fondos/           fondos de la marca para los videos de Lion cuando no están tus fotos (tools/dibujarFondos.py)
-scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina
+scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas
 ```
 
 ## Agregar una red nueva

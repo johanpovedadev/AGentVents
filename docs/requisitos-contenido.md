@@ -150,6 +150,31 @@ descartados por ahora (doc "Oficina de 9 agentes: qué es real y qué te sirve",
 
 ---
 
+## Módulo 4 — Salón de pruebas de Instagram (20 dic 2026, ADR-028)
+
+Pedido de Johan: el mismo video de Lion en los 6 estilos y con varios ganchos, como reels de prueba, para validar
+cuáles funcionan mejor, todo automático.
+
+| ID | Requisito | Estado |
+|---|---|---|
+| SAL-RF-01 | Sacar el mismo video maestro en 6 estilos por código (vector, cómic, pizarra, pixel, chat, solo texto), con la misma voz y el mismo gancho arriba los primeros 3 s. | ✅ `salon/estilos.js` |
+| SAL-RF-02 | Ronda de estilos (6 estilos, un gancho) y, con ganador, ronda de ganchos (ese estilo, 5 ganchos del Doc de Martell y Hormozi). Una variable a la vez. | ✅ `salon.planearVersiones`, `siguienteRonda` |
+| SAL-RF-03 | Las versiones llegan a Jarvis como UNA tarjeta; un ✅ aprueba todo el lote y un ❌ lo descarta todo. | ✅ `scripts/publicar.js`, `salon.agruparLotes` |
+| SAL-RF-04 | Con el ✅, cada versión sale como reel de prueba de Instagram (solo para no seguidores), sin repetir si se reintenta. | ✅ `salon.subirAprobados` + `publishQueued` |
+| SAL-RF-05 | A las 72 h se miden vistas, alcance, guardados, compartidos, comentarios y tiempo visto de cada versión, y se dice el ganador o "sin ganador claro". | ✅ `salon.medir`, `decidirGanador` |
+| SAL-RF-06 | Mosaico de 8 s con todas las versiones a Telegram al armar el lote. | ✅ `estilos.buildMosaicoArgs` |
+| SAL-RF-07 | Arma el siguiente lote solo cada 3 días si no hay otro en curso; se puede apagar (`SALON_AUTO=0`) o armar a mano. | ✅ `salon.ciclo` |
+
+| ID | Requisito no funcional | Estado |
+|---|---|---|
+| SAL-RNF-01 | Nunca publica sin el ✅ de Johan, aunque `AUTO_APPROVE_ACTIONS=true`. | ✅ |
+| SAL-RNF-02 | Sin IA ni tokens: solo FFmpeg y la API oficial de Instagram. | ✅ |
+| SAL-RNF-03 | Dato ausente = null; ningún gancho trae cifras inventadas. | ✅ |
+| SAL-RNF-04 | Multi-tenant con licencia `SOCIAL`; no abre puertos. | ✅ |
+| SAL-RNF-05 | Pruebas con FFmpeg, base, Instagram y Telegram falsos. | ✅ |
+
+---
+
 ## Requisitos no funcionales comunes a los tres
 
 | ID | Requisito |
