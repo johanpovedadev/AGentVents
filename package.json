@@ -18,6 +18,7 @@
     "video-del-dia": "node scripts/videoDelDia.js",
     "marca": "node scripts/verFicha.js",
     "analista": "node scripts/analistaSemanal.js",
+    "analista-mensajes": "node scripts/analistaMensajes.js",
     "revisar-llaves": "node scripts/revisarLlaves.js",
     "muestras-voz": "node scripts/muestrasVoz.js",
     "ganchos": "node scripts/bancoGanchos.js",

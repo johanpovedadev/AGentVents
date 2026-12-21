@@ -370,6 +370,8 @@ async function writeFirstMessages(items, writer) {
           abVariant(p) === 'dolor'
             ? `ÁNGULO (prueba A/B): el DOLOR. Pinta en una frase este momento: ${NICHE_PAIN[nicheRank(p)]}.`
             : `ÁNGULO (prueba A/B): el DESEO. Pinta en una frase esto: ${NICHE_DESIRE[nicheRank(p)]}.`,
+          // 21 dic 2026: los primeros mensajes que SÍ tuvieron respuesta (los guarda el analista de mensajes, lunes 8:15).
+          require('./analistaMensajes').guiaParaPrimerMensaje(),
           businessFacts(p).length
             ? `Datos reales que PUEDES mencionar para que se note que lo escribiste para ellos (solo estos, no inventes otros): ${businessFacts(p).join('; ')}.`
             : 'No menciones datos del negocio que no estén aquí.',

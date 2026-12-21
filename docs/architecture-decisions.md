@@ -522,3 +522,28 @@ vamos a mostrar".
 Lo de fondo es pasar los contactos de la campaña por CSV al CRM.
 
 **Para recordarlo:** "un contestador no es una persona".
+
+## ADR-034: Un analista mide qué mensajes de ventas funcionan y el plan se guía por los que sí (21 dic 2026)
+
+**Contexto.** Johan (21 dic 2026): "Necesitamos que los agentes validen cuáles funcionan y cuáles no, por qué no están
+funcionando, todas las estadísticas... mirar un patrón de cuáles fueron los que sí respondieron, qué mensajes le
+enviamos y guiarnos por esos, porque los últimos que hemos enviado ninguno lo han respondido". La prueba A/B del plan
+(dolor o deseo) contaba "respondió" por la etapa o la temperatura del CRM, y el informe del PR #25 igual: un chat que
+nadie movió de etapa no contaba, y un saludo automático sí.
+
+**Decisión.** `services/analistaMensajes.js` (lunes 8:15 en Oracle, `agentvents-analista-mensajes`, y a mano con
+`pnpm analista-mensajes`):
+- Lee del CRM los chats del 313 (los llena la escucha, también los que manda la tarea de Cowork) y toma el **primer
+  mensaje en frío** de cada negocio. Si el negocio escribió primero, no se mide.
+- Resultado con el juez del ADR-033: persona, solo automático, nada, o "no se sabe" (sin IA). "No se sabe" no cuenta.
+  La IA tiene un tope de llamadas por corrida.
+- Cuenta respondieron / enviados por nicho, largo, oferta o precio, pregunta, hora, día y versión A/B. El **patrón** son
+  los grupos con 5 o más mensajes que se separan del promedio: cifras del CRM, nunca de la IA (regla 20).
+- Si hay llave, la IA escribe una lectura corta de por qué unos sí y otros no, marcada como opinión; si trae
+  porcentajes, no se muestra.
+- Guarda los primeros mensajes que sí tuvieron respuesta en `data/ventas_patron.json`. Con 2 o más, el plan de las
+  6 a. m. se los muestra a la IA que escribe los nuevos ("guíate por su estilo, no los copies").
+
+**Consecuencias.** No envía nada por WhatsApp. Depende del PR #65 (juez y mensajes sin oferta). Reemplaza la idea del
+PR #25 (resultados por etapa del CRM), que puede cerrarse si Johan está de acuerdo. Un chat que no está en el CRM (la
+campaña vieja por CSV) no se mide.

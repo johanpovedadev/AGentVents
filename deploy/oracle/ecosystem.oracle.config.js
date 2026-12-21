@@ -28,6 +28,9 @@ const tareas = [
   // Informes (antes en PM2 del PC)
   conRegistro('seguimientos', { name: 'agentvents-seguimientos', script: 'scripts/runScheduledReport.js', args: 'seguimientos', cron_restart: '0 6 * * 1-6' }),
   conRegistro('informe-ventas', { name: 'agentvents-ventas', script: 'scripts/runScheduledReport.js', args: 'ventas', cron_restart: '10 8 * * 1' }),
+  // Analista de mensajes de ventas (21 dic 2026): lunes 8:15, qué primeros mensajes tuvieron respuesta de una persona y
+  // cuáles no, el patrón, y guarda los que funcionaron para que el plan de las 6 a. m. se guíe por ellos. No envía nada.
+  conRegistro('analista-mensajes', { name: 'agentvents-analista-mensajes', script: 'scripts/analistaMensajes.js', args: '--telegram', cron_restart: '15 8 * * 1' }, { soloEstado: true }),
   conRegistro('informe-marketing', { name: 'agentvents-marketing', script: 'scripts/runScheduledReport.js', args: 'marketing', cron_restart: '20 8 * * 1' }),
   // Redes (antes en GitHub Actions: social-collect.yml y social-inbox.yml)
   { name: 'agentvents-redes-metricas', script: 'scripts/collectSocial.js', cron_restart: '47 6 * * *' },

@@ -7,7 +7,7 @@ const config = require('../../deploy/oracle/ecosystem.oracle.config.js');
 test('el servidor corre los 3 informes, las tareas de redes y el receptor de webhooks, cada uno a su hora', () => {
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   assert.deepStrictEqual(Object.keys(byName).sort(), [
-    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
+    'agentvents-analista', 'agentvents-analista-mensajes', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
     'agentvents-ventas-envio', 'agentvents-webhooks', 'agentvents-youtube-comentarios',
   ]);
   assert.strictEqual(byName['agentvents-ventas-envio'].cron_restart, '35 9 * * 1-5', 'ventas por WhatsApp: lunes a viernes, después del plan');
@@ -17,6 +17,8 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-redes-metricas'].cron_restart, '47 6 * * *', 'el resumen de redes va en la mañana');
   assert.strictEqual(byName['agentvents-analista'].cron_restart, '30 7 * * 1', 'el analista corre el lunes, después de la foto de métricas');
   assert.strictEqual(byName['agentvents-analista'].args, '--telegram');
+  assert.strictEqual(byName['agentvents-analista-mensajes'].cron_restart, '15 8 * * 1', 'analista de mensajes: lunes, después del informe de ventas');
+  assert.strictEqual(byName['agentvents-analista-mensajes'].args, 'analista-mensajes --solo-estado scripts/analistaMensajes.js --telegram', 'no guarda su mensaje: trae nombres de negocios');
   assert.strictEqual(byName['agentvents-blog-reporte'].cron_restart, '50 5 * * 4', 'reporte del blog: jueves, como la tarea de Cowork');
   assert.strictEqual(byName['agentvents-blog-agente'].cron_restart, '10 6 * * 5', 'borrador del blog: viernes');
   assert.strictEqual(byName['agentvents-referentes'].cron_restart, '0 8 * * 0', 'referentes: domingo 8:00');
@@ -64,7 +66,7 @@ test('el instalador registra el catálogo de la oficina después de las migracio
 test('las tareas sin registro propio pasan por scripts/conRegistro.js con su job; ventas sin guardar su mensaje', () => {
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   const root = path.resolve(__dirname, '..', '..');
-  for (const name of ['agentvents-seguimientos', 'agentvents-ventas', 'agentvents-marketing', 'agentvents-ventas-envio', 'agentvents-blog-reporte', 'agentvents-blog-agente', 'agentvents-referentes', 'agentvents-youtube-comentarios']) {
+  for (const name of ['agentvents-seguimientos', 'agentvents-ventas', 'agentvents-marketing', 'agentvents-ventas-envio', 'agentvents-blog-reporte', 'agentvents-blog-agente', 'agentvents-referentes', 'agentvents-youtube-comentarios', 'agentvents-analista-mensajes']) {
     const app = byName[name];
     assert.strictEqual(app.script, 'scripts/conRegistro.js', name);
     const partes = app.args.split(' ');
