@@ -20,6 +20,8 @@
 
 const fs = require('fs');
 const { geminiModel } = require('./aiModel');
+const { traeOferta } = require('./salesSender');
+const { respondioDeVerdad } = require('./respuestaReal');
 const path = require('path');
 
 const CLOSED_STAGES = new Set(['PERDIDO', 'CLIENTE_ACTIVO', 'CERRADO_GANADO', 'CERRADO_PERDIDO']);
@@ -33,31 +35,35 @@ const RESUGGEST_DAYS = 21;
 // Regla de Johan (27 nov 2026, "la idea sería siempre llegar a acuerdos, déjalo en reglas"): cada mensaje busca cerrar
 // un ACUERDO concreto del siguiente paso (qué hacemos y cuándo), no dejar la conversación abierta.
 // Reenganchar (29 nov 2026): cada seguimiento lleva algo de VALOR, no solo "¿cómo vas?". Ideas de lo que se puede ofrecer.
-const REENGAGE_RULE = 'REENGANCHE: no escribas solo "¿cómo vas con lo que hablamos?". Da algo de valor y varía: ofrecer un video corto de cómo respondería el asistente con SU menú o sus productos; ofrecer 7 días de prueba sin costo con su propio WhatsApp; una pregunta sobre su negocio (temporada, hora pico, quién contesta). Si ya van 2 recordatorios sin respuesta, escribe un mensaje de cierre amable ("¿lo dejamos para más adelante? te escribo en enero") sin insistir.';
+// 21 dic 2026: sin la prueba sin costo (Johan aún no decide ofertas).
+const REENGAGE_RULE = 'REENGANCHE: no escribas solo "¿cómo vas con lo que hablamos?". Da algo de valor y varía: ofrecer un video corto de cómo respondería el asistente con SU menú o sus productos; una pregunta sobre su negocio (temporada, hora pico, quién contesta). Si ya van 2 recordatorios sin respuesta, escribe un mensaje de cierre amable ("¿lo dejamos para más adelante? te escribo en enero") sin insistir.';
 
 const AGREEMENT_RULE = 'REGLA: busca siempre llegar a un ACUERDO concreto del siguiente paso (qué hacemos y cuándo): por ejemplo, ofrece dos opciones de día y hora, o "¿te parece si el jueves te mando el demo con tus productos?". Nunca dejes la conversación en "cualquier cosa me avisas".';
 // PROMO DE FUNDADORES (Johan, 1 dic 2026): SOLO este mes y para MÁXIMO 5 negocios. Se retoma a los que ya mostraron
 // interés (temperatura caliente/tibia o en demo/propuesta/negociación) y se les ofrece la promo, una sola vez cada uno.
+// 21 dic 2026 (Johan): "por ahora el precio no lo vamos a mostrar" y el mes gratis sería solo para los que estaban
+// interesados y cumplan requisitos que todavía no define. Por eso la promo queda APAGADA hasta VENTAS_PROMO=1, y cuando
+// se prenda no lleva precio. Los mensajes a negocios nuevos y los seguimientos ya no mencionan ninguna oferta.
 const PROMO = {
   desde: '2026-12-01',
   hasta: '2026-12-31',
   cupos: 5,
   porDia: 5,
-  oferta: 'PROMO FUNDADORES, SOLO DICIEMBRE Y SOLO 5 CUPOS: un nuevo empleado 24/7 en su WhatsApp que toma el pedido completo con su menú y su forma de hablar. Primer mes gratis con instalación y soporte premium (respuesta en menos de 2 horas, cambios de menú incluidos, revisión semanal con el informe de pedidos). Después $30.000 al mes, menos que un tinto diario de la esquina, con el precio congelado por 12 meses.',
+  oferta: 'PROMO FUNDADORES, SOLO PARA QUIEN YA MOSTRÓ INTERÉS Y CUMPLE LOS REQUISITOS: un nuevo empleado 24/7 en su WhatsApp que atiende con su forma de hablar. Primer mes gratis con instalación y soporte. NO digas precios ni cuánto cuesta después.',
   requisitos: 'Requisitos para el cupo: reciben pedidos o preguntas por WhatsApp todos los días, entregan el menú con precios, el asistente queda conectado a su número en máximo 7 días (si no, el cupo pasa a otro negocio), una persona del negocio queda a cargo, y si les sirve dan un testimonio.'
 };
 const INTERESTED_STAGES = new Set(['DEMO_AGENDADA', 'DEMO_REALIZADA', 'PROPUESTA_ENVIADA', 'EN_NEGOCIACION']);
 
-function promoActive(today, promo = PROMO) {
-  return Boolean(today) && today >= promo.desde && today <= promo.hasta;
+function promoActive(today, promo = PROMO, env = process.env) {
+  return env.VENTAS_PROMO === '1' && Boolean(today) && today >= promo.desde && today <= promo.hasta;
 }
 
 /**
  * Los que mostraron interés y todavía no recibieron la promo: calientes primero. Si los 5 cupos ya se llenaron
  * (prospectos que pasaron a CLIENTE_ACTIVO desde que empezó la promo, según el registro), no sale nadie.
  */
-function selectPromo(prospects, { today, sent = {}, limit = PROMO.porDia, promo = PROMO } = {}) {
-  if (!promoActive(today, promo)) return [];
+function selectPromo(prospects, { today, sent = {}, limit = PROMO.porDia, promo = PROMO, env = process.env } = {}) {
+  if (!promoActive(today, promo, env)) return [];
   const list = Array.isArray(prospects) ? prospects : [];
   const tomados = list.filter((p) => p && p.stage === 'CLIENTE_ACTIVO' && sent[p.id]).length;
   if (tomados >= promo.cupos) return [];
@@ -71,7 +77,7 @@ function selectPromo(prospects, { today, sent = {}, limit = PROMO.porDia, promo 
 /** Mensaje de respaldo (sin IA) para retomar con la promo. */
 function promoTemplate(p) {
   const name = firstName(p.businessName);
-  return `${name ? `Hola ${name}` : 'Hola'}, te escribe Johan 🦁 Este mes abrí solo 5 cupos de fundador: tu WhatsApp con un empleado 24/7 que toma los pedidos completos con tu menú. El primer mes es gratis y después queda en $30.000 al mes, menos que un tinto diario, con el precio congelado un año. ¿Te separo un cupo y lo conectamos esta semana?`;
+  return `${name ? `Hola ${name}` : 'Hola'}, te escribe Johan 🦁 Como ya habíamos hablado del asistente para tu WhatsApp, te cuento que abrí unos cupos de fundador con el primer mes gratis para los negocios que cumplan unos requisitos. ¿Te cuento cuáles son y lo conectamos esta semana?`;
 }
 
 async function writePromoMessages(items, writer) {
@@ -83,13 +89,13 @@ async function writePromoMessages(items, writer) {
         const prompt = [
           'Escribe UN mensaje de WhatsApp (máximo 4 líneas, español de Colombia, cercano y con emoción, que suene a persona) para retomar a un negocio que YA mostró interés en el asistente de Johan y ofrecerle la promo.',
           PROMO.oferta,
-          `Usa el branding emocional con SU momento: el dolor (${NICHE_PAIN[nicheRank(p)]}) o el deseo (${NICHE_DESIRE[nicheRank(p)]}). Puedes decir "por menos de un tinto al día". Di que es solo este mes y solo 5 cupos. No prometas que nunca se equivoca. Sin enlaces, sin comillas.`,
+          `Usa el branding emocional con SU momento: el dolor (${NICHE_PAIN[nicheRank(p)]}) o el deseo (${NICHE_DESIRE[nicheRank(p)]}). Di que es para negocios que cumplan unos requisitos. No prometas que nunca se equivoca. Sin precios ni cifras de dinero, sin enlaces, sin comillas.`,
           'Termina con una pregunta que lleve a un ACUERDO concreto: separar el cupo y conectar el asistente un día de esta semana (dale dos opciones).',
           `Negocio: ${p.businessName}`,
           `Lo que habíamos hablado: ${p.priorityReason || p.nextStep || 'mostró interés en el asistente'}`
         ].join('\n');
         text = String(await writer(prompt) || '').trim().replace(/^["“]|["”]$/g, '');
-        if (/https?:\/\//.test(text)) text = '';
+        if (/https?:\/\/|\$\s?\d/.test(text)) text = '';
       } catch (_) {
         text = '';
       }
@@ -139,6 +145,23 @@ const NICHE_DESIRE = [
   'que los encargos queden anotados solos, con fecha, hora y lo que el cliente quiere',
   'que los pedidos del almuerzo lleguen ya completos, sin perder a nadie',
   'que ningún cliente se quede esperando respuesta, ni de noche'
+];
+// Versión corta para la plantilla del primer mensaje (21 dic 2026: que quepa en 3 líneas). Mismo orden que NICHE_PAIN.
+const NICHE_PAIN_CORTO = [
+  'una clienta que pide cita a las 9 de la noche se va con otro lado si nadie le contesta',
+  'un domingo de calor el WhatsApp suena y nadie alcanza a contestar los pedidos',
+  'el viernes en la noche los pedidos se acumulan en el WhatsApp mientras la plancha está llena',
+  'en diciembre los encargos llegan por WhatsApp mientras atienden el mostrador',
+  'a la hora del almuerzo los mensajes se quedan sin responder',
+  'mientras atienden a alguien en persona, el WhatsApp sigue sonando sin respuesta'
+];
+const NICHE_DESIRE_CORTO = [
+  'mientras atienden a una clienta, las próximas citas pueden quedar agendadas y confirmadas solas',
+  'mientras sirven los helados, los próximos pedidos pueden quedar tomados con sabores y dirección',
+  'mientras sale la comida, los siguientes pedidos pueden quedar anotados completos',
+  'los encargos pueden quedar anotados solos, con fecha y hora',
+  'los pedidos del almuerzo pueden llegar completos, sin perder a nadie',
+  'ningún cliente tiene por qué quedarse esperando respuesta, ni de noche'
 ];
 const AB_VARIANTS = ['dolor', 'deseo'];
 
@@ -281,7 +304,22 @@ function selectNew(prospects, opts) {
   return out;
 }
 
-const OPENERS = ['Hola', 'Buenos días', '¿Qué tal?', 'Hola, ¿cómo van?', 'Buen día', 'Hola, buenas'];
+// Primer mensaje corto (21 dic 2026): un párrafo, máximo ~55 palabras.
+const MAX_PALABRAS_PRIMERO = 55;
+function cabeEnTresLineas(text) {
+  const t = String(text || '').trim();
+  return !/\n\s*\n/.test(t) && t.split(/\s+/).filter(Boolean).length <= MAX_PALABRAS_PRIMERO + 10;
+}
+
+// Preguntas para negocios de citas (21 dic 2026): a un salón no se le pregunta por el domiciliario.
+const QUESTIONS_CITAS = [
+  '¿Quién les contesta cuando el salón está lleno?',
+  '¿Se les quedan citas sin responder en la noche?',
+  '¿Cuántas personas les piden cita por WhatsApp en un día bueno?',
+  '¿Les pasa que preguntan precios y después no vuelven a escribir?',
+  '¿Quién les confirma las citas del día siguiente?',
+  '¿Qué es lo que más les preguntan por WhatsApp?'
+];
 const QUESTIONS = [
   '¿Hoy quién les contesta el WhatsApp cuando están llenos?',
   '¿Se les quedan mensajes sin responder en la hora pico?',
@@ -291,30 +329,56 @@ const QUESTIONS = [
   '¿Qué es lo que más les preguntan por WhatsApp?'
 ];
 
-/** Primer mensaje de respaldo (sin IA): distinto según el negocio, sin precio y con una pregunta sobre SU problema. */
+/** Qué hace el asistente, en pocas palabras (para la plantilla corta). */
+function nicheOfferCorto(p) {
+  return nicheRank(p) === 0 ? 'agenda y confirma citas por WhatsApp' : 'toma los pedidos por WhatsApp con su menú';
+}
+
+/**
+ * Primer mensaje de respaldo (sin IA): un párrafo de 3 líneas, sin precio ni oferta, con saludo natural, el problema
+ * afirmado (o el deseo, según la prueba A/B) y una pregunta sobre SU problema (21 dic 2026).
+ */
 function firstTemplate(p, i = 0) {
   const n = Number(p.id) || i;
-  const opener = OPENERS[n % OPENERS.length];
-  const question = QUESTIONS[(n + i) % QUESTIONS.length];
-  const name = String(p.businessName || '').trim();
-  const angle = abVariant(p) === 'dolor' ? `Sé lo que es ${NICHE_PAIN[nicheRank(p)]}.` : `Imagínate ${NICHE_DESIRE[nicheRank(p)]}.`;
-  return `${opener}${name ? `, ${name}` : ''}. Soy Johan 🦁 ${angle} Para eso hice un asistente con IA que ${nicheOffer(p)}, a cualquier hora. Este mes abrí solo 5 cupos de fundador con el primer mes gratis. ${question}`;
+  const preguntas = nicheRank(p) === 0 ? QUESTIONS_CITAS : QUESTIONS;
+  const question = preguntas[(n + i) % preguntas.length];
+  const name = String(p.businessName || '').replace(/\(.*?\)/g, '').trim();
+  const angle = abVariant(p) === 'dolor' ? `Pasa mucho que ${NICHE_PAIN_CORTO[nicheRank(p)]}.` : `Imagínense que ${NICHE_DESIRE_CORTO[nicheRank(p)]}.`;
+  return `Hola${name ? `, equipo de ${name}` : ''} 👋 Soy Johan. ${angle} Tengo un asistente con IA que ${nicheOfferCorto(p)} a cualquier hora. ${question}`;
 }
 
 /**
  * Primeros mensajes con la técnica de preguntas: IA si hay (simulada en pruebas), plantilla si no.
  * @returns {Promise<Array<{ p: object, text: string, fromAi: boolean }>>}
  */
-async function writeFirstMessages(items, writer) {
+/**
+ * Guía del aprendizaje (21 dic 2026): los mensajes que SÍ recibieron respuesta de una persona y los que no, sacados
+ * de las conversaciones reales por services/ventasAprendizaje.js. La IA se guía por su forma, no los copia.
+ */
+function guiaAprendizaje(aprendizaje) {
+  if (!aprendizaje) return '';
+  const si = (aprendizaje.ejemplos || []).slice(0, 3).map((e, i) => `${i + 1}. ${String(e.mensaje).replace(/\s+/g, ' ').slice(0, 400)}`);
+  const no = (aprendizaje.noFuncionaron || []).slice(0, 3).map((e, i) => `${i + 1}. ${String(e.mensaje).replace(/\s+/g, ' ').slice(0, 300)}`);
+  const partes = [];
+  if (si.length) partes.push(`MENSAJES DE JOHAN QUE SÍ RECIBIERON RESPUESTA DE UNA PERSONA (guíate por su tono, su largo y su forma de preguntar; no los copies y no tomes de ellos precios, ofertas ni enlaces):\n${si.join('\n')}`);
+  if (no.length) partes.push(`MENSAJES QUE NO RECIBIERON RESPUESTA (no te parezcas a estos):\n${no.join('\n')}`);
+  if (aprendizaje.resumen) partes.push(`LO QUE SE HA VISTO: ${String(aprendizaje.resumen).slice(0, 500)}`);
+  return partes.join('\n');
+}
+
+async function writeFirstMessages(items, writer, aprendizaje = null) {
+  const guia = guiaAprendizaje(aprendizaje);
   const out = [];
   for (const [i, p] of items.entries()) {
     let text = '';
     if (writer) {
       try {
         const prompt = [
-          'Escribe el PRIMER mensaje de WhatsApp (3 a 4 líneas, español de Colombia, cercano, que suene a persona y no a plantilla) para un negocio que no conoce a Johan.',
-          `Idea: soy Johan, ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp con un asistente con IA que ${nicheOffer(p)}, a cualquier hora; abrí solo 5 cupos de fundador con el primer mes gratis (sin decir el precio todavía).`,
-          'REGLAS: sin precios, sin enlaces, sin comillas, sin "les ha pasado que". Termina con UNA pregunta sobre SU problema con el WhatsApp (por ejemplo quién les contesta cuando están llenos), nunca con "¿les muestro?".',
+          'Escribe el PRIMER mensaje de WhatsApp (español de Colombia, cercano, que suene a persona y no a plantilla) para un negocio que no conoce a Johan.',
+          // 21 dic 2026 (revisión del mensaje a Matisse): a un negocio lleno se le lee mejor corto y directo.
+          `FORMA: UN solo párrafo de máximo 3 líneas (unas ${MAX_PALABRAS_PRIMERO} palabras). Saluda natural, como "Hola, equipo de <nombre corto del negocio> 👋", y preséntate como Johan. Afirma el problema como algo que pasa (nada de "me pregunto", "me imagino" ni "qué tal el equipo de").`,
+          `Idea: soy Johan, ayudo a negocios como el suyo a que nadie se quede sin respuesta en WhatsApp con un asistente con IA que ${nicheOffer(p)}, a cualquier hora.`,
+          'REGLAS: sin precios y sin ofertas (nada de gratis, cupos, fundadores, descuentos, promociones ni pruebas sin costo: eso se habla solo cuando el negocio muestre interés), sin enlaces, sin comillas, sin "les ha pasado que". Termina con UNA pregunta sobre SU problema con el WhatsApp (por ejemplo quién les contesta cuando están llenos), nunca con "¿les muestro?".',
           `Negocio: ${p.businessName}`,
           `Tipo: ${p.businessType || 'sin dato'}`,
           `Zona: ${p.zone || p.city || 'Bogotá'}`,
@@ -329,10 +393,13 @@ async function writeFirstMessages(items, writer) {
             ? 'Es una heladería o postres: puedes decir que el asistente está hecho para heladerías (toma sabores, toppings y domicilio). No digas que ya trabajas con otras heladerías.'
             : nicheRank(p) === 0
               ? 'Es un negocio de citas: habla de citas, agenda y confirmaciones (no de menú ni domicilios). No digas que ya trabajas con otros negocios como el suyo.'
-              : ''
+              : '',
+          guia
         ].filter(Boolean).join('\n');
         text = String(await writer(prompt) || '').trim().replace(/^["“]|["”]$/g, '');
-        if (/https?:\/\/|\$\s?\d/.test(text)) text = ''; // nunca enlaces ni precios en el primer mensaje
+        // Nunca enlaces, precios ni ofertas en el primer mensaje, ni un texto que no quepa en 3 líneas: si la IA se sale
+        // de la regla, va la plantilla.
+        if (/https?:\/\/|\$\s?\d/.test(text) || traeOferta(text) || !cabeEnTresLineas(text)) text = '';
       } catch (_) {
         text = '';
       }
@@ -367,7 +434,7 @@ async function writeMessages(items, writer) {
       try {
         const technique = usesQuestions(p)
           ? 'TÉCNICA PREGUNTAR ANTES DEL PRECIO: no des precio. Según el próximo paso, haz la siguiente de estas preguntas que falte, una sola: qué quiere resolver con su WhatsApp, para cuándo lo necesita, o (de última y con rangos) cuánto pensaba invertir al mes, "¿algo como 40 mil, 65 mil o más?". Si ya respondió las 3, propón una llamada de 15 minutos con dos opciones de día y hora.'
-          : 'Seguimiento normal: retoma con amabilidad; puedes mencionar que este mes hay solo 5 cupos de fundador con el primer mes gratis y ofrecer mostrarle el demo.';
+          : 'Seguimiento normal: retoma con amabilidad y ofrece mostrarle el demo. Sin ofertas (nada de gratis, cupos, descuentos ni promociones).';
         const prompt = [
           'Escribe UN mensaje corto de WhatsApp (máximo 3 líneas, español de Colombia, cercano y profesional) para retomar el contacto con este prospecto.',
           'Lo firma Johan (asistentes de WhatsApp con IA para negocios). No uses el nombre "Service Store VIP". Termina con una pregunta concreta. Sin precios, sin inventar datos, sin comillas.',
@@ -417,7 +484,8 @@ function formatPlan(planned, today) {
 }
 
 function formatNew(planned, today) {
-  if (!planned.length) return `🆕 Negocios nuevos ${today}\n⚠️ Ya no quedan negocios por contactar con celular: toca buscar más prospectos.`;
+  // 21 dic 2026 (Johan): los envíos siguen hasta terminar los contactos que ya están cargados; después no se cargan más.
+  if (!planned.length) return `🆕 Negocios nuevos ${today}\n✅ Ya no quedan negocios cargados por contactar. Por ahora no se cargan más: el plan sigue solo con los seguimientos.`;
   const lines = [`🆕 ${planned.length} negocios nuevos para hoy (${envioTexto('N')}):`];
   planned.forEach(({ p, text }, i) => {
     const extra = [p.businessType, p.zone || p.city, p.googleRating ? `⭐ ${p.googleRating}` : ''].filter(Boolean).join(' · ');
@@ -515,9 +583,75 @@ function planItems(today, groups) {
   return out;
 }
 
+// ---- Revisión antes del plan (21 dic 2026) ---------------------------------------------------------------------------
+// Johan: "Oracle hace los mensajes y Code es el que envía los mensajes ... están enviando mensajes repetidos". El plan
+// lo arma Oracle y lo puede mandar la tarea de Cowork del PC (que lee las notas PLAN del CRM) o el envío del servidor.
+// Por eso la revisión va AQUÍ, en el plan: lo que no debe salir no entra al plan, lo mande quien lo mande.
+//  - Seguimiento y promo: solo a quien respondió una PERSONA (la IA distingue el saludo automático).
+//  - Negocio nuevo: solo si no hay chat en el CRM NI en el 313 (la campaña por CSV de agosto no está en el CRM).
+// Técnico: validación en el productor (producer-side validation), no en cada consumidor. Para recordarlo: "si no está
+// en la lista del mercado, nadie lo compra".
+
+/** Seguimientos y promo: se quedan solo los que respondió una persona. */
+async function revisarRespuestas(lista, client, juez, today, nota) {
+  const quedan = [];
+  for (const p of lista) {
+    let mensajes = [];
+    try {
+      const h = typeof client.listMessages === 'function' ? await client.listMessages(p.id) : null;
+      mensajes = h && h.success && Array.isArray(h.data) ? h.data : [];
+    } catch (_) { mensajes = []; }
+    const r = await respondioDeVerdad(mensajes, { juez });
+    if (r.real) { quedan.push(p); continue; }
+    if (r.real === null) { nota.sinConfirmar.push(p.businessName); continue; }
+    const soloAuto = mensajes.some((m) => m && m.direction === 'INBOUND');
+    (soloAuto ? nota.soloAutomatico : nota.sinRespuesta).push(p.businessName);
+    const paso = soloAuto ? `Sin seguimiento: solo contestó su mensaje automático (${r.motivo})` : 'Sin seguimiento: no respondió el primer mensaje';
+    try { await client.updateNextAction(p.id, paso, '2027-12-31'); } catch (_) { /* el CRM es un extra: igual no entra al plan */ }
+  }
+  return quedan;
+}
+
+/** Negocios nuevos: se saltan los que ya tienen chat (CRM o 313). Sin forma de mirar el 313, no entra ninguno. */
+async function revisarNuevos(candidatos, limit, client, wa, today, nota) {
+  const quedan = [];
+  if (!wa || typeof wa.historial !== 'function') { nota.sin313 = true; return quedan; }
+  for (const p of candidatos) {
+    if (quedan.length >= limit) break;
+    let crm = [];
+    try {
+      const h = typeof client.listMessages === 'function' ? await client.listMessages(p.id) : null;
+      crm = h && h.success && Array.isArray(h.data) ? h.data : [];
+    } catch (_) { crm = []; }
+    let previos = crm.length;
+    if (!previos) {
+      try { previos = await wa.historial(mobile(p.phone)); } catch (_) { nota.sin313 = true; return quedan; }
+    }
+    if (previos > 0) {
+      nota.yaContactados.push(p.businessName);
+      try { await client.updateNextAction(p.id, 'Revisar: ya tenía chat de antes (campaña por CSV o 313); no es negocio nuevo', '2027-12-31'); } catch (_) { /* extra */ }
+      continue;
+    }
+    quedan.push(p);
+  }
+  return quedan;
+}
+
+function formatRevision(nota) {
+  const lineas = [];
+  if (nota.soloAutomatico.length) lineas.push(`Sin seguimiento porque solo contestaron su mensaje automático: ${nota.soloAutomatico.join(', ')}`);
+  if (nota.sinRespuesta.length) lineas.push(`Sin seguimiento porque no respondieron: ${nota.sinRespuesta.join(', ')}`);
+  if (nota.sinConfirmar.length) lineas.push(`Fuera del plan porque no pude confirmar si respondió una persona (sin IA): ${nota.sinConfirmar.join(', ')}`);
+  if (nota.yaContactados.length) lineas.push(`No van como nuevos porque ya tenían chat de antes: ${nota.yaContactados.join(', ')}`);
+  if (nota.sin313) lineas.push('⚠️ No pude revisar el chat del 313 en Evolution: hoy no van negocios nuevos.');
+  return lineas.length ? ['🧹 Revisión antes del plan', ...lineas].join('\n') : '';
+}
+
 /**
  * @param {{ listProspects: Function }} client
- * @param {{ today: string, writer?: Function, limit?: number, newLimit?: number, store?: { load: Function, save: Function } }} opts
+ * @param {{ today: string, writer?: Function, limit?: number, newLimit?: number, store?: { load: Function, save: Function },
+ *   revisar?: { wa?: object|null, juez?: Function } }} opts  revisar: prende la revisión antes del plan (en el servidor
+ *   siempre va; las pruebas viejas no la pasan)
  */
 async function generateFollowUpPlan(client, opts) {
   const res = await client.listProspects();
@@ -526,7 +660,10 @@ async function generateFollowUpPlan(client, opts) {
   let promo = [];
   const promoStore = opts.promoStore || fileStore(path.join(__dirname, '..', 'data', 'promo_fundadores.json'));
   const promoSent = promoStore.load() || {};
-  const promoPicked = selectPromo(res.data, { today: opts.today, sent: promoSent });
+  const revisar = opts.revisar || null;
+  const nota = { soloAutomatico: [], sinRespuesta: [], sinConfirmar: [], yaContactados: [], sin313: false };
+  let promoPicked = selectPromo(res.data, { today: opts.today, sent: promoSent, env: opts.env || process.env });
+  if (revisar) promoPicked = await revisarRespuestas(promoPicked, client, revisar.juez, opts.today, nota);
   if (promoPicked.length) {
     promo = await writePromoMessages(promoPicked, opts.writer);
     for (const { p } of promo) promoSent[p.id] = opts.today;
@@ -537,7 +674,8 @@ async function generateFollowUpPlan(client, opts) {
   const enviadosStore = opts.enviadosStore || require('./salesSender').fileStore();
   const enviados = enviadosStore.load() || {};
   const { seguimientosEnviados } = require('./salesSender');
-  const dueAll = selectDue(res.data.filter((p) => !promoIds.has(p && p.id)), opts.today, Infinity);
+  let dueAll = selectDue(res.data.filter((p) => !promoIds.has(p && p.id)), opts.today, Infinity);
+  if (revisar) dueAll = await revisarRespuestas(dueAll, client, revisar.juez, opts.today, nota);
   const toReview = dueAll.filter((p) => seguimientosEnviados(enviados, p.id) >= MAX_SEGUIMIENTOS)
     .map((p) => ({ p, count: seguimientosEnviados(enviados, p.id) }));
   const reviewIds = new Set(toReview.map(({ p }) => p.id));
@@ -550,8 +688,11 @@ async function generateFollowUpPlan(client, opts) {
   if (newLimit > 0) {
     const store = opts.store || fileStore();
     const suggested = store.load() || {};
-    const picked = selectNew(res.data, { limit: newLimit, suggested, today: opts.today });
-    fresh = await writeFirstMessages(picked, opts.writer);
+    // Con revisión se piden más candidatos, porque algunos ya tenían chat de antes y se saltan.
+    const picked = revisar
+      ? await revisarNuevos(selectNew(res.data, { limit: newLimit * 4, suggested, today: opts.today }), newLimit, client, revisar.wa, opts.today, nota)
+      : selectNew(res.data, { limit: newLimit, suggested, today: opts.today });
+    fresh = await writeFirstMessages(picked, opts.writer, opts.aprendizaje || null);
     for (const { p } of fresh) suggested[p.id] = opts.today;
     if (fresh.length) store.save(suggested);
     parts.push(formatNew(fresh, opts.today));
@@ -564,6 +705,8 @@ async function generateFollowUpPlan(client, opts) {
       try { await client.updateTags(p.id, [...tags, AB_TAG(variant)]); } catch (_) { /* la etiqueta es un extra */ }
     }
   }
+  const revision = formatRevision(nota);
+  if (revision) parts.push(revision);
   const ab = formatAb(abReport(res.data));
   if (ab) parts.push(ab);
   // Cada mensaje queda como nota en el CRM con su código ("PLAN 2026-11-30 S1: …"): la tarea de Cowork los lee de ahí y
@@ -613,7 +756,7 @@ function todayBogota(now = new Date()) {
 module.exports = {
   selectionRank, nicheOffer, CITAS,
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
+  selectNew, writeFirstMessages, formatNew, cabeEnTresLineas, guiaAprendizaje, revisarRespuestas, revisarNuevos, formatRevision, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
   PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo,
   reviewTemplate, writeReviewMessages, formatReview, planItems, MAX_SEGUIMIENTOS, VALUE_OFFERS, DEFAULT_NEW_LIMIT
 };

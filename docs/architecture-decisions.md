@@ -494,3 +494,52 @@ pruebas es el que confirma o tumba cada regla. Truco para recordarlo: "post mort
 **Decisión:** cada toma (video o foto de fondo) pasa por `eq=saturation=1.5:contrast=1.06` en FFmpeg. Se cambia con `VIDEO_SATURACION` (o la opción `saturacion` del productor); 1 deja los colores como vienen. Aplica a todo lo que arma el productor: video del día, oficina y avatar.
 
 **Consecuencia:** el salón de pruebas aplica sus estilos encima del video ya armado, así que en los estilos que también suben la saturación el color sale más fuerte; si un estilo gana en el salón, ese manda.
+
+## ADR-033: "Respondió" es que respondió una persona, y los mensajes de ventas no llevan oferta (21 dic 2026)
+
+**Contexto.** El 21 dic 2026 el 313 le escribió a Taavá Studio como "negocio nuevo", con "5 cupos de fundador con el
+primer mes gratis". Taavá ya había recibido un mensaje en agosto (campaña por CSV, fuera del CRM) y solo había
+contestado con su saludo automático de WhatsApp Business. Ese mismo día Matisse Peluquería contestó con su bienvenida
+automática. Johan: "está reenviando mensajes a los que respondieron con el auto mensaje" y "por ahora el precio no lo
+vamos a mostrar".
+
+**Decisión.**
+1. Un seguimiento (S) o la promo (P) solo sale si respondió una PERSONA. Lo decide la IA leyendo la conversación
+   (`services/respuestaReal.js`), no una lista de frases (regla de Johan: no parches, que la IA entienda). Sin IA, o si
+   la IA no contesta claro, no sale: falla cerrado.
+2. Antes de escribirle a un negocio nuevo (N) se mira el chat del 313 en Evolution (`historial`, `findMessages`), no
+   solo el CRM. Si ya había chat, no sale y queda en el CRM para revisar. Si Evolution no deja mirar, tampoco sale.
+3. Ningún mensaje automático lleva precio ni oferta. La promo de fundadores queda apagada hasta `VENTAS_PROMO=1` y,
+   cuando se prenda, sin precio. El envío revisa el texto final y salta el que traiga oferta ("trae oferta").
+4. Primer mensaje corto: un párrafo de 3 líneas, saludo natural ("Hola, equipo de…"), el problema afirmado y una
+   pregunta. Si la IA escribe de más, sale la plantilla corta.
+
+5. La revisión también va en el PLAN de las 6 a. m. (Oracle), no solo en el envío: el plan lo puede mandar la tarea de
+   Cowork del PC, que lee las notas PLAN del CRM. Lo que no debe salir no entra al plan, lo mande quien lo mande
+   (validación en el productor). El plan dice al final a quién dejó por fuera y por qué ("🧹 Revisión antes del plan").
+
+**Límites.** Evolution solo ve lo que guardó del 313; si el chat de agosto no se sincronizó al vincularlo, no lo ve.
+Lo de fondo es pasar los contactos de la campaña por CSV al CRM.
+
+**Para recordarlo:** "un contestador no es una persona".
+
+## ADR-034: El plan aprende de los mensajes que sí recibieron respuesta (21 dic 2026)
+
+**Contexto.** Johan: "necesitamos que los agentes validen cuáles funcionan y cuáles no, por qué no están funcionando,
+todas las estadísticas ... mirar un patrón de cuáles fueron los que sí respondieron ... porque los últimos que hemos
+enviado ninguno lo han respondido". Y: "esos envíos ... hasta que terminen esos contactos y no volvemos a manejar".
+
+**Decisión.**
+1. `services/ventasAprendizaje.js` mira cada negocio al que le escribimos: el primer mensaje nuestro y qué pasó
+   (respondió una persona, demo o más, solo automático, nunca respondió). Cuenta por mes, versión A/B, con o sin
+   oferta, largo, enlace, firma y tipo de negocio. Las cifras salen de las conversaciones; la IA solo decide si
+   respondió una persona y escribe en palabras lo que ve en esas cifras, sin números nuevos.
+2. Corre antes del plan de las 6 a. m. (mismo trabajo `agentvents-seguimientos`, sin tarea nueva en PM2). Guarda en
+   `data/ventas_aprendizaje.json` los mensajes que sí funcionaron y los que no, y el plan escribe los nuevos guiándose
+   por ellos (sin copiar precios, ofertas ni enlaces). El reporte va a Jarvis solo los lunes;
+   `node scripts/estadisticasVentas.js --telegram` lo saca cuando se quiera.
+3. Caché por conversación (`data/ventas_resultados_cache.json`): una conversación que no cambió no vuelve a gastar IA.
+4. Contactos: cuando se acaban los negocios cargados, el plan lo dice y sigue solo con seguimientos. No se cargan más
+   (no hay tarea programada que cargue prospectos; `buscarHeladerias.js` es a mano).
+
+**Para recordarlo:** "contar antes de opinar".

@@ -146,8 +146,9 @@ test('primer mensaje: el ángulo y el momento son de SU nicho, con datos reales 
   assert.match(prompts[1], /No menciones datos del negocio que no estén aquí/);
   assert.deepEqual(out.map((x) => x.variant), ['dolor', 'deseo']);
   const t = plan.firstTemplate(helado);
-  assert.match(t, /Sé lo que es el sábado o el domingo/);
-  assert.match(plan.firstTemplate(asadero), /Imagínate que mientras sale la comida/);
+  // 21 dic 2026: plantilla corta de 3 líneas, con el momento de SU nicho en pocas palabras.
+  assert.match(t, /Pasa mucho que un domingo de calor el WhatsApp suena/);
+  assert.match(plan.firstTemplate(asadero), /Imagínense que mientras sale la comida/);
   assert.ok(!/\$\s?\d/.test(t), 'sin precio');
 });
 

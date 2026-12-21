@@ -14,6 +14,7 @@ const lionPlatformClient = require('../services/lionPlatformClient');
 const notifier = require('../services/notifier');
 const { createEvolutionWhatsapp } = require('../services/evolutionWhatsapp');
 const S = require('../services/salesSender');
+const { juezGemini } = require('../services/respuestaReal');
 
 async function main(argv = process.argv.slice(2), env = process.env) {
   const today = S.bogota(new Date()).fecha;
@@ -35,6 +36,9 @@ async function main(argv = process.argv.slice(2), env = process.env) {
     store: S.fileStore(),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     notify: (texto) => notifier.broadcast(texto),
+    // La IA que distingue una respuesta de verdad de un saludo automático (21 dic 2026). Sin clave: no salen seguimientos.
+    juez: juezGemini(env),
+    env,
     maxNuevos: Number(env.VENTAS_NUEVOS_DIA) > 0 ? Number(env.VENTAS_NUEVOS_DIA) : S.MAX_NUEVOS,
     maxSeguimientos: Number(env.VENTAS_MAX_SEGUIMIENTOS) > 0 ? Number(env.VENTAS_MAX_SEGUIMIENTOS) : S.MAX_SEGUIMIENTOS
   });

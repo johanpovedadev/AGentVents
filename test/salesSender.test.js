@@ -20,12 +20,16 @@ function memStore(data = {}) {
   return { load: () => d, save: (x) => { d = JSON.parse(JSON.stringify(x)); }, get: () => d };
 }
 
-function waFalso({ conectado = true, sinWhatsapp = [], fallaCon = null } = {}) {
+function waFalso({ conectado = true, sinWhatsapp = [], fallaCon = null, conChat = [], historialFalla = false } = {}) {
   const enviados = [];
   return {
     enviados,
     isConnected: async () => conectado,
     hasWhatsapp: async (n) => !sinWhatsapp.includes(n),
+    historial: async (n) => {
+      if (historialFalla) throw new Error('Evolution no respondió');
+      return conChat.includes(n) ? 2 : 0;
+    },
     sendText: async (n, t) => {
       if (fallaCon) throw Object.assign(new Error(fallaCon.message), fallaCon);
       enviados.push([n, t]);
@@ -46,6 +50,19 @@ function crmFalso(mensajes = {}) {
     updateStage: ok('stage')
   };
 }
+
+// IA simulada (nunca la real): decide "persona" o "automatico" según lo que el negocio escribió en la conversación.
+function juezSimulado() {
+  const prompts = [];
+  const juez = async (prompt) => {
+    prompts.push(prompt);
+    const automatico = /NEGOCIO: (Gracias por comunicarte|¡Bienvenida a)/.test(prompt);
+    return JSON.stringify({ respondio: automatico ? 'automatico' : 'persona', motivo: automatico ? 'saludo automático de WhatsApp Business' : 'contestó la pregunta' });
+  };
+  juez.prompts = prompts;
+  return juez;
+}
+const PERSONA = [{ direction: 'OUTBOUND', body: '¿Quién les contesta?', sentAt: '2026-12-15T15:00:00Z' }, { direction: 'INBOUND', body: 'Yo misma, a veces no alcanzo', sentAt: '2026-12-15T18:00:00Z' }];
 
 const TXT = (n) => `Hola, soy Johan 🦁 ¿quién les contesta el WhatsApp cuando están llenos? (${n})`;
 const item = (code, id, phone, extra = {}) => ({ code, prospectId: id, businessName: `Negocio ${id}`, phone, stage: 'POR_CONTACTAR', lastOutreachSentAt: null, text: TXT(code), ...extra });
@@ -68,6 +85,12 @@ test('motivoDeSalto: mismas reglas de la tarea del PC', () => {
   assert.match(S.motivoDeSalto({ ...ok, text: 'Hola, el plan queda en $39.000 al mes para tu negocio' }, HOY), /precio/);
   assert.match(S.motivoDeSalto({ ...ok, text: 'Hola, mira el demo en https://x.co cuando puedas por favor' }, HOY), /enlace/);
   assert.match(S.motivoDeSalto({ ...ok, text: 'Hola, te escribe Service Store VIP por lo del asistente' }, HOY), /firma/);
+  // 21 dic 2026: ni ofertas ni "primer mes gratis" hasta que Johan decida (el mensaje que le llegó a Taavá Studio).
+  const taava = 'Hola, soy Johan. Vi que tienen 4.8 estrellas en Taava Studio. Abrí 5 cupos de fundador con el primer mes gratis para implementar esto en el salón. ¿Quién se encarga de responderles?';
+  assert.match(S.motivoDeSalto({ ...ok, text: taava }, HOY), /oferta/);
+  assert.match(S.motivoDeSalto({ ...ok, text: 'Hola, tenemos una promoción de lanzamiento para salones esta semana' }, HOY), /oferta/);
+  assert.match(S.motivoDeSalto({ ...ok, text: 'Hola, te doy 7 días de prueba sin costo en tu WhatsApp, ¿te sirve?' }, HOY), /oferta/);
+  assert.equal(S.motivoDeSalto({ ...ok, code: 'P1', text: 'Hola, abrí cupos de fundador con el primer mes gratis, ¿te cuento?' }, HOY), null, 'la promo sí puede hablar de la oferta');
   assert.equal(S.motivoDeSalto({ ...ok, text: 'Hola, hay todo listo para que lo pruebes esta semana' }, HOY), null, '"todo" en minúscula es español');
 });
 
@@ -83,7 +106,7 @@ test('fechaQueNoCuadra: día de la semana contra el calendario', () => {
 test('enviarPlan: seguimientos primero, máximo de nuevos, pausas de 4 a 9 min y todo anotado en el CRM', async () => {
   const r = reloj();
   const wa = waFalso();
-  const crm = crmFalso({ 10: [{ direction: 'OUTBOUND' }, { direction: 'INBOUND' }] });
+  const crm = crmFalso({ 10: PERSONA });
   const store = memStore();
   const items = [
     item('N1', 1, '3001111111'), item('N2', 2, '3002222222'), item('N3', 3, '3003333333'),
@@ -91,7 +114,7 @@ test('enviarPlan: seguimientos primero, máximo de nuevos, pausas de 4 a 9 min y
   ];
   const pausas = [];
   const res = await S.enviarPlan({ items, today: HOY, client: crm, wa, store, now: r.now,
-    sleep: async (ms) => { pausas.push(ms); await r.sleep(ms); }, random: () => 0.5, maxNuevos: 2, notify: async () => {} });
+    sleep: async (ms) => { pausas.push(ms); await r.sleep(ms); }, random: () => 0.5, maxNuevos: 2, notify: async () => {}, juez: juezSimulado() });
   assert.deepEqual(res.enviados, ['S1', 'N1', 'N2']);
   assert.deepEqual(wa.enviados.map(([n]) => n), ['573010000000', '573001111111', '573002222222']);
   assert.equal(wa.enviados[0][1], items[3].text, 'sale el texto exacto del plan');
@@ -119,11 +142,11 @@ test('enviarPlan: seguimiento a quien nunca respondió no sale y queda sin segui
 
 test('enviarPlan: con 2 seguimientos ya enviados no repite: queda para revisar', async () => {
   const r = reloj();
-  const crm = crmFalso({ 10: [{ direction: 'INBOUND' }] });
+  const crm = crmFalso({ 10: PERSONA });
   const store = memStore({ 10: { nuevo: '2026-12-01', seguimientos: ['2026-12-08', '2026-12-15'] } });
   const wa = waFalso();
   const res = await S.enviarPlan({ items: [item('S1', 10, '3010000000', { stage: 'CONTACTADO' })], today: HOY,
-    client: crm, wa, store, now: r.now, sleep: r.sleep });
+    client: crm, wa, store, now: r.now, sleep: r.sleep, juez: juezSimulado() });
   assert.equal(wa.enviados.length, 0);
   assert.deepEqual(res.paraRevisar, ['S1 Negocio 10']);
   assert.match(res.texto, /Para revisar/);
@@ -131,7 +154,7 @@ test('enviarPlan: con 2 seguimientos ya enviados no repite: queda para revisar',
 
 test('enviarPlan: nuevo con chat de antes, cerrado o ya contactado no sale; repetidos tampoco', async () => {
   const r = reloj();
-  const crm = crmFalso({ 2: [{ direction: 'INBOUND' }] });
+  const crm = crmFalso({ 2: [{ direction: 'INBOUND', body: 'hola' }] });
   const items = [
     item('N1', 1, '3001111111', { stage: 'CLIENTE_ACTIVO' }),
     item('N2', 2, '3002222222'),
@@ -245,4 +268,79 @@ test('plan y almacén en archivo: guardar, leer y seguimientos enviados', () => 
   assert.equal(S.seguimientosEnviados({}, 7), 0);
   assert.equal(S.dosDiasHabiles('2026-12-25'), '2026-12-29'); // viernes -> martes
   assert.equal(S.celularColombiano('+57 300 111 1111'), '573001111111');
+});
+
+// ---- 21 dic 2026: Taavá Studio y Matisse Peluquería ------------------------------------------------------------------
+
+const TAAVA = [
+  { direction: 'OUTBOUND', body: 'Hola Taavá Studio, ¿les ha pasado que un cliente escribe por WhatsApp para pedir cita y nadie le responde?', sentAt: '2026-08-05T20:54:00Z' },
+  { direction: 'INBOUND', body: 'Gracias por comunicarte con Taavá Studio. Por favor, haznos saber cómo podemos ayudarte.', sentAt: '2026-08-05T21:19:00Z' }
+];
+const MATISSE = [
+  { direction: 'OUTBOUND', body: 'Hola, qué tal el equipo de Matisse. ¿Quién se encarga de contestarles cuando el salón está lleno?', sentAt: '2026-12-21T15:07:00Z' },
+  { direction: 'INBOUND', body: '¡Bienvenida a Matisse Peluquería! 🫶 Cuéntanos, ¿Cuál es el servicio de tu interés? Ó deseas agendar cita 👍🏻 Especificando de que plataforma vienes', sentAt: '2026-12-21T15:08:00Z' }
+];
+
+test('enviarPlan: quien solo contestó con su saludo automático no recibe seguimiento (la IA lo entiende)', async () => {
+  const r = reloj();
+  const crm = crmFalso({ 20: TAAVA, 21: MATISSE, 22: PERSONA });
+  const wa = waFalso();
+  const juez = juezSimulado();
+  const items = [
+    item('S1', 20, '3020000000', { stage: 'CONTACTADO' }),
+    item('S2', 21, '3021111111', { stage: 'CONTACTADO' }),
+    item('S3', 22, '3022222222', { stage: 'CONTACTADO' })
+  ];
+  const res = await S.enviarPlan({ items, today: HOY, client: crm, wa, store: memStore(), now: r.now, sleep: r.sleep, random: () => 0, juez });
+  assert.deepEqual(res.enviados, ['S3'], 'solo a quien respondió una persona');
+  assert.deepEqual(res.soloAutomatico, ['S1', 'S2']);
+  assert.ok(crm.llamadas.some(([n, id, paso, fecha]) => n === 'next' && id === 20 && /solo contestó su mensaje automático/.test(paso) && fecha === '2027-12-31'));
+  assert.match(res.texto, /solo contestó su mensaje automático: S1, S2/);
+  assert.ok(juez.prompts[0].includes('NEGOCIO: Gracias por comunicarte con Taavá Studio'), 'la IA ve la conversación completa');
+  assert.ok(juez.prompts[0].indexOf('JOHAN:') < juez.prompts[0].indexOf('NEGOCIO:'), 'en orden de tiempo');
+});
+
+test('enviarPlan: sin IA o con una IA que no contesta claro, el seguimiento no sale (falla cerrado)', async () => {
+  for (const juez of [undefined, async () => 'no sé', async () => { throw new Error('cuota'); }]) {
+    const r = reloj();
+    const wa = waFalso();
+    const res = await S.enviarPlan({ items: [item('S1', 22, '3022222222', { stage: 'CONTACTADO' })], today: HOY,
+      client: crmFalso({ 22: PERSONA }), wa, store: memStore(), now: r.now, sleep: r.sleep, juez });
+    assert.equal(wa.enviados.length, 0);
+    assert.match(res.saltados.join(' '), /S1 no sé si respondió una persona/);
+  }
+});
+
+test('enviarPlan: un "nuevo" que ya tenía chat en el 313 (fuera del CRM) no sale y queda para revisar', async () => {
+  const r = reloj();
+  const crm = crmFalso();
+  const wa = waFalso({ conChat: ['573020000000'] });
+  const res = await S.enviarPlan({ items: [item('N1', 20, '3020000000'), item('N2', 23, '3023333333')], today: HOY,
+    client: crm, wa, store: memStore(), now: r.now, sleep: r.sleep, random: () => 0 });
+  assert.deepEqual(res.enviados, ['N2']);
+  assert.match(res.saltados.join(' '), /N1 ya le habíamos escrito por el 313/);
+  assert.ok(crm.llamadas.some(([n, id, paso]) => n === 'next' && id === 20 && /no es negocio nuevo/.test(paso)));
+  assert.ok(crm.llamadas.some(([n, id, nota]) => n === 'nota' && id === 20 && /^NO ENVIADO 2026-12-21 N1/.test(nota)));
+});
+
+test('enviarPlan: si no se puede revisar el chat del 313, el nuevo no sale', async () => {
+  for (const wa of [waFalso({ historialFalla: true }), { ...waFalso(), historial: undefined }]) {
+    const r = reloj();
+    const res = await S.enviarPlan({ items: [item('N1', 1, '3001111111')], today: HOY, client: crmFalso(), wa, store: memStore(), now: r.now, sleep: r.sleep });
+    assert.deepEqual(res.enviados, []);
+    assert.match(res.saltados.join(' '), /N1 no pude revisar si ya hay chat en el 313/);
+  }
+});
+
+test('enviarPlan: la promo solo sale si Johan la prende (VENTAS_PROMO=1)', async () => {
+  const promo = { ...item('P1', 22, '3022222222', { stage: 'EN_NEGOCIACION' }), text: 'Hola, abrí cupos de fundador con el primer mes gratis, ¿te cuento los requisitos?' };
+  let r = reloj();
+  let wa = waFalso();
+  let res = await S.enviarPlan({ items: [promo], today: HOY, client: crmFalso({ 22: PERSONA }), wa, store: memStore(), now: r.now, sleep: r.sleep, juez: juezSimulado(), env: {} });
+  assert.equal(wa.enviados.length, 0);
+  assert.match(res.saltados.join(' '), /P1 la promo está apagada/);
+  r = reloj();
+  wa = waFalso();
+  res = await S.enviarPlan({ items: [promo], today: HOY, client: crmFalso({ 22: PERSONA }), wa, store: memStore(), now: r.now, sleep: r.sleep, juez: juezSimulado(), env: { VENTAS_PROMO: '1' } });
+  assert.deepEqual(res.enviados, ['P1']);
 });
