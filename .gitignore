@@ -21,3 +21,6 @@ data/blog/
 
 # Estudios semanales de virales que guarda el agente
 data/estudios/
+
+# Videos de prueba de Remotion (se guardan en agente-redes, no en el repo)
+remotion/out/

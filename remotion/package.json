@@ -1,0 +1,16 @@
+{
+  "name": "lion-remotion",
+  "private": true,
+  "description": "Prueba de Remotion para los videos de Lion (ADR-031). Paquete aparte: no entra al CI del agente.",
+  "scripts": {
+    "estudio": "remotion studio src/index.jsx",
+    "corto": "remotion render src/index.jsx MiHistoriaCorto out/mi-historia-remotion-corto.mp4",
+    "largo": "remotion render src/index.jsx MiHistoriaLargo out/mi-historia-remotion-45s.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.550",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.550"
+  }
+}
