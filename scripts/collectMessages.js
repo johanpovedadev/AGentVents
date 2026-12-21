@@ -12,7 +12,8 @@ async function main() {
   const outcome = await collectMessages();
   const text = formatSummary(outcome);
   console.log(text);
-  if (shouldNotify(outcome)) await notifier.broadcast(text);
+  // Mensajes de clientes sin responder: urgente (el cartero lo manda ya, no en el resumen).
+  if (shouldNotify(outcome)) await notifier.urgente(text);
   if (!outcome.success) process.exitCode = 1;
 }
 

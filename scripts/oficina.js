@@ -65,7 +65,8 @@ async function main(argv = process.argv.slice(2), { env = process.env, deps, ten
  * Con --telegram: el resumen y, si hubo video, el archivo, para que te llegue aunque Jarvis no vea la carpeta del
  * equipo donde se armó (el servidor de Oracle). Un fallo al mandar el video se avisa por texto y no tumba la jornada.
  */
-async function avisar(r, { broadcast = (t) => require('../services/notifier').broadcast(t), sendVideo = require('../services/telegramNotifier').sendVideo } = {}) {
+// El texto va urgente: acompaña al video que espera tu ✅ hoy (si fuera al resumen, llegaría separado del video).
+async function avisar(r, { broadcast = (t) => require('../services/notifier').urgente(t), sendVideo = require('../services/telegramNotifier').sendVideo } = {}) {
   await broadcast(r.texto);
   if (!r.video) return;
   const envio = await sendVideo(r.video);

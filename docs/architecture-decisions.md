@@ -543,3 +543,21 @@ enviado ninguno lo han respondido". Y: "esos envíos ... hasta que terminen esos
    (no hay tarea programada que cargue prospectos; `buscarHeladerias.js` es a mano).
 
 **Para recordarlo:** "contar antes de opinar".
+
+## ADR-035: Los avisos pasan por el cartero (21 dic 2026)
+
+**Contexto.** Johan (21 dic 2026) veía a los agentes "perdidos": unos 15 le escribían directo por Telegram, cada uno a
+su hora, y algunos avisos llegaban dos veces. Aceptó el plan "un dueño, un cartero, un tablero" y dijo: "Sí, arranca
+cartero de avisos en Telegram".
+
+**Decisión.** `notifier.broadcast(texto, opts)` entrega primero al cartero de saas-bot (`bot-wasap/cartero.js`, en
+Oracle `127.0.0.1:8105`) cuando hay `CARTERO_URL`. El cartero manda lo urgente ya y junta el resto en dos resúmenes al
+día. Si no hay `CARTERO_URL` o el cartero no contesta, el aviso sale directo como antes (nada se pierde).
+- Por defecto todo es `resumen`. Son `urgente` (`notifier.urgente`) solo los avisos de alguien que espera o de algo que
+  se aprueba hoy: mensajes de redes sin responder, comentarios con GUÍA o MAC, el texto que acompaña al video de la
+  oficina y a la vista previa del salón, y las acciones pendientes de aprobación.
+- El agente sale del nombre de la tarea en PM2 (`agentvents-analista` → `analista`) o de `CARTERO_AGENTE`.
+- Los videos (`sendVideo`) siguen yendo directo: el cartero solo lleva texto.
+
+**Consecuencias.** Se prende poniendo `CARTERO_URL` en `~/agentvents/.env` cuando el cartero esté corriendo. Los
+informes del lunes (7:30 a 8:20) llegan juntos en el resumen de las 6:30 p. m. en vez de uno por uno.
