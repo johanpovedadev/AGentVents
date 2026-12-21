@@ -21,6 +21,7 @@
 const fs = require('fs');
 const { geminiModel } = require('./aiModel');
 const { traeOferta } = require('./salesSender');
+const { respondioDeVerdad } = require('./respuestaReal');
 const path = require('path');
 
 const CLOSED_STAGES = new Set(['PERDIDO', 'CLIENTE_ACTIVO', 'CERRADO_GANADO', 'CERRADO_PERDIDO']);
@@ -564,9 +565,75 @@ function planItems(today, groups) {
   return out;
 }
 
+// ---- Revisión antes del plan (21 dic 2026) ---------------------------------------------------------------------------
+// Johan: "Oracle hace los mensajes y Code es el que envía los mensajes ... están enviando mensajes repetidos". El plan
+// lo arma Oracle y lo puede mandar la tarea de Cowork del PC (que lee las notas PLAN del CRM) o el envío del servidor.
+// Por eso la revisión va AQUÍ, en el plan: lo que no debe salir no entra al plan, lo mande quien lo mande.
+//  - Seguimiento y promo: solo a quien respondió una PERSONA (la IA distingue el saludo automático).
+//  - Negocio nuevo: solo si no hay chat en el CRM NI en el 313 (la campaña por CSV de agosto no está en el CRM).
+// Técnico: validación en el productor (producer-side validation), no en cada consumidor. Para recordarlo: "si no está
+// en la lista del mercado, nadie lo compra".
+
+/** Seguimientos y promo: se quedan solo los que respondió una persona. */
+async function revisarRespuestas(lista, client, juez, today, nota) {
+  const quedan = [];
+  for (const p of lista) {
+    let mensajes = [];
+    try {
+      const h = typeof client.listMessages === 'function' ? await client.listMessages(p.id) : null;
+      mensajes = h && h.success && Array.isArray(h.data) ? h.data : [];
+    } catch (_) { mensajes = []; }
+    const r = await respondioDeVerdad(mensajes, { juez });
+    if (r.real) { quedan.push(p); continue; }
+    if (r.real === null) { nota.sinConfirmar.push(p.businessName); continue; }
+    const soloAuto = mensajes.some((m) => m && m.direction === 'INBOUND');
+    (soloAuto ? nota.soloAutomatico : nota.sinRespuesta).push(p.businessName);
+    const paso = soloAuto ? `Sin seguimiento: solo contestó su mensaje automático (${r.motivo})` : 'Sin seguimiento: no respondió el primer mensaje';
+    try { await client.updateNextAction(p.id, paso, '2027-12-31'); } catch (_) { /* el CRM es un extra: igual no entra al plan */ }
+  }
+  return quedan;
+}
+
+/** Negocios nuevos: se saltan los que ya tienen chat (CRM o 313). Sin forma de mirar el 313, no entra ninguno. */
+async function revisarNuevos(candidatos, limit, client, wa, today, nota) {
+  const quedan = [];
+  if (!wa || typeof wa.historial !== 'function') { nota.sin313 = true; return quedan; }
+  for (const p of candidatos) {
+    if (quedan.length >= limit) break;
+    let crm = [];
+    try {
+      const h = typeof client.listMessages === 'function' ? await client.listMessages(p.id) : null;
+      crm = h && h.success && Array.isArray(h.data) ? h.data : [];
+    } catch (_) { crm = []; }
+    let previos = crm.length;
+    if (!previos) {
+      try { previos = await wa.historial(mobile(p.phone)); } catch (_) { nota.sin313 = true; return quedan; }
+    }
+    if (previos > 0) {
+      nota.yaContactados.push(p.businessName);
+      try { await client.updateNextAction(p.id, 'Revisar: ya tenía chat de antes (campaña por CSV o 313); no es negocio nuevo', '2027-12-31'); } catch (_) { /* extra */ }
+      continue;
+    }
+    quedan.push(p);
+  }
+  return quedan;
+}
+
+function formatRevision(nota) {
+  const lineas = [];
+  if (nota.soloAutomatico.length) lineas.push(`Sin seguimiento porque solo contestaron su mensaje automático: ${nota.soloAutomatico.join(', ')}`);
+  if (nota.sinRespuesta.length) lineas.push(`Sin seguimiento porque no respondieron: ${nota.sinRespuesta.join(', ')}`);
+  if (nota.sinConfirmar.length) lineas.push(`Fuera del plan porque no pude confirmar si respondió una persona (sin IA): ${nota.sinConfirmar.join(', ')}`);
+  if (nota.yaContactados.length) lineas.push(`No van como nuevos porque ya tenían chat de antes: ${nota.yaContactados.join(', ')}`);
+  if (nota.sin313) lineas.push('⚠️ No pude revisar el chat del 313 en Evolution: hoy no van negocios nuevos.');
+  return lineas.length ? ['🧹 Revisión antes del plan', ...lineas].join('\n') : '';
+}
+
 /**
  * @param {{ listProspects: Function }} client
- * @param {{ today: string, writer?: Function, limit?: number, newLimit?: number, store?: { load: Function, save: Function } }} opts
+ * @param {{ today: string, writer?: Function, limit?: number, newLimit?: number, store?: { load: Function, save: Function },
+ *   revisar?: { wa?: object|null, juez?: Function } }} opts  revisar: prende la revisión antes del plan (en el servidor
+ *   siempre va; las pruebas viejas no la pasan)
  */
 async function generateFollowUpPlan(client, opts) {
   const res = await client.listProspects();
@@ -575,7 +642,10 @@ async function generateFollowUpPlan(client, opts) {
   let promo = [];
   const promoStore = opts.promoStore || fileStore(path.join(__dirname, '..', 'data', 'promo_fundadores.json'));
   const promoSent = promoStore.load() || {};
-  const promoPicked = selectPromo(res.data, { today: opts.today, sent: promoSent, env: opts.env || process.env });
+  const revisar = opts.revisar || null;
+  const nota = { soloAutomatico: [], sinRespuesta: [], sinConfirmar: [], yaContactados: [], sin313: false };
+  let promoPicked = selectPromo(res.data, { today: opts.today, sent: promoSent, env: opts.env || process.env });
+  if (revisar) promoPicked = await revisarRespuestas(promoPicked, client, revisar.juez, opts.today, nota);
   if (promoPicked.length) {
     promo = await writePromoMessages(promoPicked, opts.writer);
     for (const { p } of promo) promoSent[p.id] = opts.today;
@@ -586,7 +656,8 @@ async function generateFollowUpPlan(client, opts) {
   const enviadosStore = opts.enviadosStore || require('./salesSender').fileStore();
   const enviados = enviadosStore.load() || {};
   const { seguimientosEnviados } = require('./salesSender');
-  const dueAll = selectDue(res.data.filter((p) => !promoIds.has(p && p.id)), opts.today, Infinity);
+  let dueAll = selectDue(res.data.filter((p) => !promoIds.has(p && p.id)), opts.today, Infinity);
+  if (revisar) dueAll = await revisarRespuestas(dueAll, client, revisar.juez, opts.today, nota);
   const toReview = dueAll.filter((p) => seguimientosEnviados(enviados, p.id) >= MAX_SEGUIMIENTOS)
     .map((p) => ({ p, count: seguimientosEnviados(enviados, p.id) }));
   const reviewIds = new Set(toReview.map(({ p }) => p.id));
@@ -599,7 +670,10 @@ async function generateFollowUpPlan(client, opts) {
   if (newLimit > 0) {
     const store = opts.store || fileStore();
     const suggested = store.load() || {};
-    const picked = selectNew(res.data, { limit: newLimit, suggested, today: opts.today });
+    // Con revisión se piden más candidatos, porque algunos ya tenían chat de antes y se saltan.
+    const picked = revisar
+      ? await revisarNuevos(selectNew(res.data, { limit: newLimit * 4, suggested, today: opts.today }), newLimit, client, revisar.wa, opts.today, nota)
+      : selectNew(res.data, { limit: newLimit, suggested, today: opts.today });
     fresh = await writeFirstMessages(picked, opts.writer);
     for (const { p } of fresh) suggested[p.id] = opts.today;
     if (fresh.length) store.save(suggested);
@@ -613,6 +687,8 @@ async function generateFollowUpPlan(client, opts) {
       try { await client.updateTags(p.id, [...tags, AB_TAG(variant)]); } catch (_) { /* la etiqueta es un extra */ }
     }
   }
+  const revision = formatRevision(nota);
+  if (revision) parts.push(revision);
   const ab = formatAb(abReport(res.data));
   if (ab) parts.push(ab);
   // Cada mensaje queda como nota en el CRM con su código ("PLAN 2026-11-30 S1: …"): la tarea de Cowork los lee de ahí y
@@ -662,7 +738,7 @@ function todayBogota(now = new Date()) {
 module.exports = {
   selectionRank, nicheOffer, CITAS,
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, cabeEnTresLineas, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
+  selectNew, writeFirstMessages, formatNew, cabeEnTresLineas, revisarRespuestas, revisarNuevos, formatRevision, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
   PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo,
   reviewTemplate, writeReviewMessages, formatReview, planItems, MAX_SEGUIMIENTOS, VALUE_OFFERS, DEFAULT_NEW_LIMIT
 };

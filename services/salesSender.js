@@ -243,7 +243,7 @@ async function enviarPlan(deps) {
       if (previos === null) { saltar('no pude revisar si ya hay chat en el 313'); continue; }
       if (previos > 0) {
         saltar('ya le habíamos escrito por el 313 (no estaba en el CRM)');
-        try { await client.updateNextAction(it.prospectId, 'Revisar: ya tenía chat en el 313 de antes (campaña por CSV); no es negocio nuevo', dosDiasHabiles(today)); } catch (_) { /* extra */ }
+        try { await client.updateNextAction(it.prospectId, 'Revisar: ya tenía chat en el 313 de antes (campaña por CSV); no es negocio nuevo', '2027-12-31'); } catch (_) { /* extra */ }
         try { await client.addNote(it.prospectId, `NO ENVIADO ${today} ${it.code}: ya había chat en el 313 antes del CRM; no se le escribe como negocio nuevo.`); } catch (_) { /* extra */ }
         continue;
       }

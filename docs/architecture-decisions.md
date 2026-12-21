@@ -514,6 +514,10 @@ vamos a mostrar".
 4. Primer mensaje corto: un párrafo de 3 líneas, saludo natural ("Hola, equipo de…"), el problema afirmado y una
    pregunta. Si la IA escribe de más, sale la plantilla corta.
 
+5. La revisión también va en el PLAN de las 6 a. m. (Oracle), no solo en el envío: el plan lo puede mandar la tarea de
+   Cowork del PC, que lee las notas PLAN del CRM. Lo que no debe salir no entra al plan, lo mande quien lo mande
+   (validación en el productor). El plan dice al final a quién dejó por fuera y por qué ("🧹 Revisión antes del plan").
+
 **Límites.** Evolution solo ve lo que guardó del 313; si el chat de agosto no se sincronizó al vincularlo, no lo ve.
 Lo de fondo es pasar los contactos de la campaña por CSV al CRM.
 

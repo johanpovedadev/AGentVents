@@ -404,3 +404,68 @@ test('primer mensaje corto (21 dic 2026): un párrafo de 3 líneas, saludo natur
   assert.match(prompt, /UN solo párrafo de máximo 3 líneas/);
   assert.match(prompt, /nada de "me pregunto"/);
 });
+
+// ---- 21 dic 2026: revisión antes del plan (el plan lo arma Oracle y lo puede mandar Cowork) ---------------------------
+function juezPlanSimulado() {
+  return async (prompt) => JSON.stringify(/NEGOCIO: (Gracias por comunicarte|¡Bienvenida a)/.test(prompt)
+    ? { respondio: 'automatico', motivo: 'saludo automático' } : { respondio: 'persona', motivo: 'contestó' });
+}
+
+test('revisión antes del plan: fuera quien solo mandó su automático y los "nuevos" con chat de antes', async () => {
+  const HOY = '2026-12-21';
+  const prospects = [
+    { id: 20, businessName: 'Taavá Studio', businessType: 'Salón de belleza', phone: '3020000000', stage: 'POR_CONTACTAR', googleRating: 4.8 },
+    { id: 21, businessName: 'Matisse Peluqueria', businessType: 'Peluquería', phone: '3021111111', stage: 'CONTACTADO', nextActionDate: HOY, temperature: 'WARM' },
+    { id: 22, businessName: 'Bri Pilates', businessType: 'Pilates', phone: '3022222222', stage: 'CONTACTADO', nextActionDate: HOY, temperature: 'HOT' },
+    { id: 23, businessName: 'Uñas Nuevas', businessType: 'Uñas', phone: '3023333333', stage: 'POR_CONTACTAR' },
+    { id: 24, businessName: 'Spa Con Chat', businessType: 'Spa', phone: '3024444444', stage: 'POR_CONTACTAR' }
+  ];
+  const chats = {
+    21: [{ direction: 'OUTBOUND', body: '¿Quién les contesta?', sentAt: '2026-12-21T15:07:00Z' }, { direction: 'INBOUND', body: '¡Bienvenida a Matisse Peluquería! ¿Cuál es el servicio de tu interés?', sentAt: '2026-12-21T15:08:00Z' }],
+    22: [{ direction: 'OUTBOUND', body: '¿Quién les contesta?', sentAt: '2026-12-15T15:00:00Z' }, { direction: 'INBOUND', body: 'Yo, pero no alcanzo', sentAt: '2026-12-15T18:00:00Z' }],
+    24: [{ direction: 'OUTBOUND', body: 'Hola', sentAt: '2026-12-01T15:00:00Z' }]
+  };
+  const llamadas = [];
+  const client = {
+    listProspects: async () => ({ success: true, data: prospects }),
+    listMessages: async (id) => ({ success: true, data: chats[id] || [] }),
+    updateNextAction: async (...a) => { llamadas.push(a); return { success: true }; },
+    addNote: async () => ({ success: true })
+  };
+  const wa = { historial: async (n) => (n === '573020000000' ? 2 : 0) };
+  const r = await plan.generateFollowUpPlan(client, { today: HOY, writer: null, planDir: false, store: memStore(), enviadosStore: memStore(), promoStore: memStore(), env: {}, revisar: { wa, juez: juezPlanSimulado() } });
+  assert.equal(r.success, true);
+  assert.match(r.data, /S1\. .*Bri Pilates/);
+  assert.doesNotMatch(r.data, /S\d\. .*Matisse/, 'solo contestó su automático');
+  assert.match(r.data, /N1\. Uñas Nuevas/);
+  assert.doesNotMatch(r.data, /N\d\. Taavá/, 'ya tenía chat en el 313 (campaña por CSV)');
+  assert.doesNotMatch(r.data, /N\d\. Spa Con Chat/, 'ya tenía chat en el CRM');
+  assert.match(r.data, /solo contestaron su mensaje automático: Matisse Peluqueria/);
+  assert.match(r.data, /ya tenían chat de antes: Taavá Studio, Spa Con Chat/);
+  assert.ok(llamadas.some(([id, paso, fecha]) => id === 21 && /automático/.test(paso) && fecha === '2027-12-31'));
+  assert.ok(llamadas.some(([id, paso, fecha]) => id === 20 && /no es negocio nuevo/.test(paso) && fecha === '2027-12-31'));
+});
+
+test('revisión antes del plan: sin 313 no van nuevos, sin IA no van seguimientos, y lo dice', async () => {
+  const HOY = '2026-12-21';
+  const prospects = [
+    { id: 22, businessName: 'Bri Pilates', businessType: 'Pilates', phone: '3022222222', stage: 'CONTACTADO', nextActionDate: HOY },
+    { id: 23, businessName: 'Uñas Nuevas', businessType: 'Uñas', phone: '3023333333', stage: 'POR_CONTACTAR' },
+    { id: 25, businessName: 'Sin Respuesta', businessType: 'Spa', phone: '3025555555', stage: 'CONTACTADO', nextActionDate: HOY }
+  ];
+  const client = {
+    listProspects: async () => ({ success: true, data: prospects }),
+    listMessages: async (id) => (id === 22 ? { success: true, data: [{ direction: 'INBOUND', body: 'Sí, cuéntame', sentAt: '2026-12-15T18:00:00Z' }] } : { success: true, data: [] }),
+    updateNextAction: async () => { throw new Error('CRM caído'); }
+  };
+  const base = { today: HOY, writer: null, planDir: false, store: memStore(), enviadosStore: memStore(), promoStore: memStore(), env: {} };
+  const r = await plan.generateFollowUpPlan(client, { ...base, revisar: { wa: null } });
+  assert.doesNotMatch(r.data, /S\d\. /);
+  assert.match(r.data, /no pude confirmar si respondió una persona \(sin IA\): Bri Pilates/);
+  assert.match(r.data, /no respondieron: Sin Respuesta/);
+  assert.match(r.data, /No pude revisar el chat del 313/);
+  assert.doesNotMatch(r.data, /N\d\. Uñas/);
+  const r2 = await plan.generateFollowUpPlan({ ...client, listMessages: undefined }, { ...base, store: memStore(), revisar: { wa: { historial: async () => { throw new Error('caído'); } } } });
+  assert.match(r2.data, /No pude revisar el chat del 313/);
+  assert.equal(plan.formatRevision({ soloAutomatico: [], sinRespuesta: [], sinConfirmar: [], yaContactados: [], sin313: false }), '');
+});
