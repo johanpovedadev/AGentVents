@@ -5,6 +5,7 @@ const queue = require('../publisher/queue');
 const ffmpeg = require('../video/ffmpeg');
 const { enviarABandeja } = require('../video/bandeja');
 const estilos = require('./estilos');
+const lecciones = require('../video/lecciones');
 const { metricasReel } = require('./metricas');
 
 /**
@@ -240,14 +241,25 @@ async function armarLote(opts = {}, deps = {}) {
   const maestro = await elegirMaestro(d.db, tenantId, d.fs, opts.jobId);
   if (!maestro) return { success: true, data: { armado: false, motivo: 'No encontré en este equipo un video tuyo con su archivo y su texto para usar de maestro.' } };
   const siguiente = opts.ronda ? { ronda: opts.ronda, estilo: opts.estilo } : await siguienteRonda(d.db, tenantId);
+  // Lección del primer video (ADR-030): si el gancho del maestro es una historia en primera persona, la ronda de
+  // estilos usa el gancho sobre el dolor del que mira; así no se mide el estilo con un gancho que ya sabemos flojo.
+  const avisos = [];
+  let ganchoId = opts.gancho;
+  if (!ganchoId && siguiente.ronda === 'estilos' && lecciones.esHistoria(maestro.titular)) {
+    ganchoId = 'problema';
+    avisos.push(`El gancho del video ("${maestro.titular}") es una historia en primera persona; por la lección del primer video los 6 estilos van con el gancho del problema.`);
+  }
   let versiones;
   try {
-    versiones = planearVersiones({ ronda: siguiente.ronda, estilo: siguiente.estilo, ganchoId: opts.gancho });
+    versiones = planearVersiones({ ronda: siguiente.ronda, estilo: siguiente.estilo, ganchoId });
   } catch (error) {
     return { success: false, error: error.message };
   }
   const duracionS = await d.probe(maestro.archivo);
   if (!duracionS) return { success: false, error: `No pude leer la duración de ${path.basename(maestro.archivo)} (¿está FFmpeg?).` };
+  if (duracionS > lecciones.DURACION.topeS) {
+    avisos.push(`El video dura ${Math.round(duracionS)} s; la lección del primer video dice ${lecciones.DURACION.minS} a ${lecciones.DURACION.maxS} s, así que el siguiente video de la oficina sale más corto.`);
+  }
 
   const [exp] = await d.db.query(
     `INSERT INTO social.experimento (tenant_id, ronda, maestro_job_id, estado) VALUES ($1, $2, $3, 'armando') RETURNING id`,
@@ -256,7 +268,7 @@ async function armarLote(opts = {}, deps = {}) {
   const carpeta = path.join(cfg.dir, String(exp.id));
   d.fs.mkdirSync(carpeta, { recursive: true });
   const listas = [];
-  const avisos = [];
+  const fallos = [];
   for (const [i, v] of versiones.entries()) {
     const g = gancho(v.gancho);
     const ganchoTexto = g.texto || maestro.titular || '';
@@ -274,13 +286,14 @@ async function armarLote(opts = {}, deps = {}) {
       d.enviarABandeja({ archivo, titular: ganchoTexto, texto: maestro.texto, jobId: job.id, redes: ['instagram'], prueba: cfg.graduacion, lote }, { d: d.d, env: d.env, fs: d.fs });
       listas.push({ ...v, jobId: job.id, archivo });
     } catch (error) {
-      avisos.push(`No pude armar ${estilos.NOMBRES[v.estilo]} con el gancho ${g.id}: ${error.message}`);
+      fallos.push(`No pude armar ${estilos.NOMBRES[v.estilo]} con el gancho ${g.id}: ${error.message}`);
     }
   }
+  avisos.push(...fallos);
   if (listas.length < 2) {
     for (const l of listas) queue.reject(path.basename(l.archivo), d.d);
-    await d.db.query(`UPDATE social.experimento SET estado = 'error', error = $2, updated_at = now() WHERE id = $1`, [exp.id, (avisos[0] || 'Sin versiones').slice(0, 500)]);
-    return { success: false, error: `El salón no pudo armar el lote #${exp.id}. ${avisos.join(' ')}` };
+    await d.db.query(`UPDATE social.experimento SET estado = 'error', error = $2, updated_at = now() WHERE id = $1`, [exp.id, (fallos[0] || 'Sin versiones').slice(0, 500)]);
+    return { success: false, error: `El salón no pudo armar el lote #${exp.id}. ${fallos.join(' ')}` };
   }
   await d.db.query(
     `UPDATE social.experimento SET estado = 'esperando_aprobacion', versiones = $2, updated_at = now() WHERE id = $1`,

@@ -138,8 +138,13 @@ test('script: --estado muestra el tablero; la jornada usa el tenant del .env y -
   assert.deepEqual([sinLion.ok, sinLion.texto], [false, '🏢 Jornada de la oficina: sin red']);
   const sinValor = await main(['--tenant', '3', '--solo'], { env: {}, deps: deps(), tenantPropio: async () => ({ success: false, error: 'x' }) });
   assert.match(sinValor.texto, /Jornada del/);
+  const conCrm = await main(['--solo', 'analista'], { env: {}, deps: deps({ lecciones: async () => ({ success: true, data: { postId: 31, creado: true, medicionNueva: true } }) }), tenantPropio: async () => ({ success: true, id: '4' }) });
+  assert.match(conCrm.texto, /Jornada del[\s\S]*\n📒 El primer video quedó en el registro de videos del CRM/);
+  const crmCaido = await main(['--solo', 'analista'], { env: {}, deps: deps({ lecciones: async () => ({ success: false, error: 'No pude dejar el primer video en el CRM: 401' }) }), tenantPropio: async () => ({ success: true, id: '4' }) });
+  assert.equal(crmCaido.ok, true, 'si el CRM falla la jornada sigue bien');
+  assert.match(crmCaido.texto, /⚠️ No pude dejar el primer video en el CRM: 401$/);
   const real = depsReales({});
-  assert.deepEqual(Object.keys(real).sort(), ['analista', 'estudio', 'formatAnalista', 'formatEstudio', 'formatVideo', 'subir', 'video']);
+  assert.deepEqual(Object.keys(real).sort(), ['analista', 'estudio', 'formatAnalista', 'formatEstudio', 'formatVideo', 'lecciones', 'subir', 'video']);
 });
 
 test('videoDeLaJornada: archivo y pie con el titular para Telegram', async () => {

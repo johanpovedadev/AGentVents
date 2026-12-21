@@ -138,3 +138,23 @@ test('addNote, updateTags y updateTemperature llaman a sus rutas', async () => {
   assert.match(calls[2].url, /\/temperature$/);
   assert.deepEqual(calls[2].body, { temperature: 'HOT' });
 });
+
+test('registro de videos del CRM: lista, crea, lee y guarda mediciones de un video', async () => {
+  const client = freshClient();
+  const pedidos = [];
+  global.fetch = async (url, options = {}) => {
+    if (url.endsWith('/auth/login')) return { ok: true, status: 200, json: async () => ({ token: 't' }) };
+    pedidos.push([options.method || 'GET', url.replace(/^.*\/api\/v1/, ''), options.body ? JSON.parse(options.body) : null]);
+    return { ok: true, status: 200, json: async () => ({ id: 31 }) };
+  };
+  await client.listContentPosts();
+  await client.createContentPost({ platform: 'INSTAGRAM', hookText: 'g' });
+  await client.listContentMetrics(31);
+  await client.recordContentMetrics(31, { views: 187 });
+  assert.deepEqual(pedidos, [
+    ['GET', '/content-posts', null],
+    ['POST', '/content-posts', { platform: 'INSTAGRAM', hookText: 'g' }],
+    ['GET', '/content-posts/31/metrics', null],
+    ['POST', '/content-posts/31/metrics', { views: 187 }]
+  ]);
+});

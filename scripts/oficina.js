@@ -38,6 +38,8 @@ function depsReales(env = process.env, propioId = null) {
     }), formatAnalisis),
     // Video aprobado: la oficina lo deja como borrador en TikTok y Short privado en YouTube (ADR-027).
     subir: (r) => require('../services/oficina/subida').subirBorradores(r, { env }),
+    // El primer video con sus números y lecciones queda en el registro de videos del CRM (una sola vez, ADR-030).
+    lecciones: () => require('../services/video/lecciones').registrarEnCrm(),
     formatEstudio,
     formatVideo: formatVideoDelDia,
     formatAnalista: formatAnalisis
@@ -52,8 +54,11 @@ async function main(argv = process.argv.slice(2), { env = process.env, deps, ten
   const propio = await tenantPropio({ env });
   if (!a.tenant && !propio.success) return { ok: false, texto: `🏢 Jornada de la oficina: ${propio.error}`, video: null };
   const tenantId = a.tenant || propio.id;
-  const r = await oficina.jornada({ tenantId, solo: a.solo === true ? undefined : a.solo }, deps || depsReales(env, propio.success ? propio.id : null));
-  return { ok: r.success, texto: oficina.formatJornada(r), video: oficina.videoDeLaJornada(r) };
+  const d = deps || depsReales(env, propio.success ? propio.id : null);
+  const r = await oficina.jornada({ tenantId, solo: a.solo === true ? undefined : a.solo }, d);
+  const crm = d.lecciones ? require('../services/video/lecciones').lineaCrm(await d.lecciones()) : '';
+  const texto = [oficina.formatJornada(r), crm].filter(Boolean).join('\n');
+  return { ok: r.success, texto, video: oficina.videoDeLaJornada(r) };
 }
 
 /**

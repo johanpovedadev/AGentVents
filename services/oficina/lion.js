@@ -7,8 +7,12 @@
  *
  * Técnico: funciones puras por tarea que devuelven { veredicto: 'aprobado' | 'devuelto', motivos: [], notas: [] }.
  * `motivos` bloquea; `notas` solo avisa. El video reusa la revisión de la ficha de marca (agenteBranding.revisarGuion).
+ * Desde el 21 dic 2026 Lion también mira las lecciones del primer video (lecciones.js, ADR-030): si el video dura más
+ * de 20 s o el gancho habla de él en primera persona, lo anota como nota (no lo devuelve: la muestra aún es chica).
  * Truco para recordarlo: "control de calidad = el que revisa antes de que salga de la fábrica".
  */
+const { revisarConLecciones } = require('../video/lecciones');
+
 const MIN_SEGUNDOS = 5;
 const MAX_SEGUNDOS = 90;
 const MIN_VIRALES = 10;
@@ -28,6 +32,7 @@ function revisarVideo(r) {
   if (Number.isFinite(s) && s < MIN_SEGUNDOS) motivos.push(`dura muy poco (${s} s)`);
   if (Number.isFinite(s) && s > MAX_SEGUNDOS) motivos.push(`dura más de ${MAX_SEGUNDOS} s (${Math.round(s)} s)`);
   if (video.voz === 'simulada') notas.push('va sin voz');
+  notas.push(...revisarConLecciones({ titular: guion.titular, duracionS: s }));
   return veredicto(motivos, notas);
 }
 

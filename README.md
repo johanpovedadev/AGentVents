@@ -217,6 +217,21 @@ pnpm salon -- armar --tenant 1 --ronda ganchos --estilo comic
 Necesita FFmpeg en el equipo donde corre (el servidor ya lo tiene para la oficina) y `pnpm migrate` (migración 009).
 Ajustes en `.env`: `SALON_AUTO`, `SALON_CADA_DIAS`, `SALON_HORAS_MEDIR`, `SALON_MIN_VISTAS`, `SALON_GRADUACION`.
 
+## Lecciones del primer video y embudo de 3 etapas (21 dic 2026, ADR-030)
+
+El cuaderno de la oficina está en `services/video/lecciones.js`. Cuando un video sale y miramos sus números, ahí se
+anota qué pasó y qué cambiar; el guionista, Lion y el salón lo leen en cada corrida.
+
+- **Primer video:** 187 vistas, 7 s de promedio, 100 % pasó de largo, 45 s de duración. De los que se quedaron, la
+  mitad dio me gusta y la mitad lo guardó.
+- **Lo que cambia (hipótesis hasta que el salón lo confirme):** gancho sobre el dolor del que mira, Lion saltando desde
+  el segundo 0, 15 a 20 s y el mismo fondo de mensaje.
+- **Embudo:** TOFU (atraer con tutoriales y tips), MOFU (los problemas y errores del dueño y cómo se resuelven) y BOFU
+  (el agente en acción y casos reales). Cada video sale etiquetado con su etapa, la oficina rota las tres y nunca pasan
+  3 videos seguidos sin tutorial. Truco: Top, Middle y Bottom Of the FUnnel (arriba, mitad y abajo del embudo).
+- **CRM:** la jornada deja el primer video con sus números en el registro de videos de Lion Platform, una sola vez.
+- **Perfil:** la propuesta de bio para tus redes está en `docs/perfil-redes.md` (texto para pegar; nada se cambia solo).
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |
