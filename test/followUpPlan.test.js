@@ -127,13 +127,15 @@ test('primer mensaje: IA simulada con la técnica de preguntas; sin IA, plantill
   assert.equal(ai[0].fromAi, true);
   assert.equal(ai[1].fromAi, false, 'si la IA mete un precio, se usa la plantilla');
   assert.match(prompts[0], /sin precios/);
+  assert.match(prompts[0], /sin ofertas/);
+  assert.doesNotMatch(prompts[0], /primer mes gratis/);
   assert.match(prompts[0], /UNA pregunta sobre SU problema/);
   assert.match(prompts[0], /nunca con "¿les muestro\?"/);
   const tpl = await plan.writeFirstMessages(NUEVOS.slice(0, 4));
   for (const { text } of tpl) {
     assert.doesNotMatch(text, /\$|https?:/);
     assert.match(text, /\?$/);
-    assert.match(text, /5 cupos de fundador/);
+    assert.doesNotMatch(text, /gratis|cupos|fundador/i, '21 dic 2026: sin oferta en el primer mensaje');
   }
   assert.equal(new Set(tpl.map((t) => t.text.split('.')[0])).size, 4, 'cada negocio con un saludo distinto');
   const failing = await plan.writeFirstMessages([NUEVOS[0]], async () => { throw new Error('sin cuota'); });
@@ -202,47 +204,56 @@ test('cada mensaje del plan queda como nota en el CRM con su código, para que C
 const DIC = '2026-12-02';
 const promoMem = (init = {}) => { let d = { ...init }; return { load: () => d, save: (x) => { d = { ...x }; }, get: () => d }; };
 
-test('promo: solo corre en diciembre', () => {
-  assert.equal(plan.promoActive('2026-11-30'), false);
-  assert.equal(plan.promoActive('2026-12-01'), true);
-  assert.equal(plan.promoActive('2026-12-31'), true);
-  assert.equal(plan.promoActive('2027-01-01'), false);
-  assert.deepEqual(plan.selectPromo(P, { today: '2027-01-02' }), []);
+const PRENDIDA = { VENTAS_PROMO: '1' };
+
+test('promo: apagada hasta que Johan la prenda (VENTAS_PROMO=1, 21 dic 2026) y solo en diciembre', () => {
+  assert.equal(plan.promoActive('2026-12-21', undefined, {}), false, 'apagada por defecto');
+  assert.deepEqual(plan.selectPromo(P, { today: DIC, env: {} }), []);
+  assert.equal(plan.promoActive('2026-11-30', undefined, PRENDIDA), false);
+  assert.equal(plan.promoActive('2026-12-01', undefined, PRENDIDA), true);
+  assert.equal(plan.promoActive('2026-12-31', undefined, PRENDIDA), true);
+  assert.equal(plan.promoActive('2027-01-01', undefined, PRENDIDA), false);
+  assert.deepEqual(plan.selectPromo(P, { today: '2027-01-02', env: PRENDIDA }), []);
 });
 
 test('promo: retoma a los interesados (calientes/tibios o en demo/propuesta), sin cerrados, sin teléfono ni repetidos', () => {
-  const sel = plan.selectPromo(P, { today: DIC, sent: { 3: '2026-12-01' } }).map((p) => p.id);
+  const sel = plan.selectPromo(P, { today: DIC, sent: { 3: '2026-12-01' }, env: PRENDIDA }).map((p) => p.id);
   assert.deepEqual(sel, [1, 2]); // 3 ya la recibió; 4 perdido; 5 sin teléfono; 6 frío; 7 sin temperatura
 });
 
 test('promo: máximo 5 cupos — si ya hay 5 clientes que entraron con la promo, no se ofrece más', () => {
   const llenos = [1, 2, 3, 4, 5].map((id) => ({ id: 100 + id, businessName: `Cliente ${id}`, phone: '3001234567', stage: 'CLIENTE_ACTIVO' }));
   const sent = Object.fromEntries(llenos.map((p) => [p.id, '2026-12-01']));
-  assert.deepEqual(plan.selectPromo([...llenos, ...P], { today: DIC, sent }), []);
+  assert.deepEqual(plan.selectPromo([...llenos, ...P], { today: DIC, sent, env: PRENDIDA }), []);
   const dos = Object.fromEntries(llenos.slice(0, 2).map((p) => [p.id, '2026-12-01']));
-  assert.equal(plan.selectPromo([...llenos, ...P, { id: 50, businessName: 'Otro', phone: '3001112299', temperature: 'WARM' }, { id: 51, businessName: 'Otro 2', phone: '3001112298', temperature: 'HOT' }], { today: DIC, sent: dos, limit: 10 }).length, 3, 'quedan 3 cupos');
+  assert.equal(plan.selectPromo([...llenos, ...P, { id: 50, businessName: 'Otro', phone: '3001112299', temperature: 'WARM' }, { id: 51, businessName: 'Otro 2', phone: '3001112298', temperature: 'HOT' }], { today: DIC, sent: dos, limit: 10, env: PRENDIDA }).length, 3, 'quedan 3 cupos');
 });
 
-test('promo: mensaje con la oferta (IA simulada) y plantilla de respaldo con precio de fundador', async () => {
+test('promo: mes gratis solo para interesados con requisitos, sin precio (IA simulada y plantilla)', async () => {
   const prompts = [];
-  const ok = await plan.writePromoMessages([P[0]], async (pr) => { prompts.push(pr); return 'Hola Javier, solo 5 cupos este mes 🦁 ¿Jueves o viernes?'; });
+  const ok = await plan.writePromoMessages([P[0]], async (pr) => { prompts.push(pr); return 'Hola Javier, abrí cupos de fundador 🦁 ¿Jueves o viernes?'; });
   assert.equal(ok[0].fromAi, true);
-  assert.match(prompts[0], /SOLO DICIEMBRE Y SOLO 5 CUPOS/);
-  assert.match(prompts[0], /\$30\.000/);
+  assert.match(prompts[0], /SOLO PARA QUIEN YA MOSTRÓ INTERÉS Y CUMPLE LOS REQUISITOS/);
+  assert.doesNotMatch(prompts[0], /\$\s?\d|tinto/, 'el prompt ya no lleva precio');
+  assert.match(prompts[0], /Sin precios/);
   assert.match(prompts[0], /No prometas que nunca se equivoca/);
   const conLink = await plan.writePromoMessages([P[0]], async () => 'mira https://x.co');
   assert.equal(conLink[0].fromAi, false, 'sin enlaces: usa la plantilla');
+  const conPrecio = await plan.writePromoMessages([P[0]], async () => 'Después queda en $30.000 al mes');
+  assert.equal(conPrecio[0].fromAi, false, 'sin precio: usa la plantilla');
   const sinIa = await plan.writePromoMessages([P[1]]);
-  assert.match(sinIa[0].text, /5 cupos de fundador/);
-  assert.match(sinIa[0].text, /\$30\.000/);
-  assert.match(sinIa[0].text, /primer mes es gratis/);
+  assert.match(sinIa[0].text, /primer mes gratis/);
+  assert.match(sinIa[0].text, /requisitos/);
+  assert.doesNotMatch(sinIa[0].text, /\$|tinto/);
 });
 
 test('generateFollowUpPlan: en diciembre la promo va primero (P1…), con requisitos, notas P# en el CRM y sin repetir al día siguiente', async () => {
   const notes = [];
   const client = { listProspects: async () => ({ success: true, data: P }), addNote: async (id, d) => { notes.push([id, d]); return { success: true }; } };
   const promoStore = promoMem();
-  const r = await plan.generateFollowUpPlan(client, { today: DIC, newLimit: 0, promoStore });
+  const apagada = await plan.generateFollowUpPlan(client, { today: DIC, newLimit: 0, promoStore: promoMem(), env: {}, planDir: false });
+  assert.equal(apagada.promoCount, 0, 'sin VENTAS_PROMO=1 no hay promo');
+  const r = await plan.generateFollowUpPlan(client, { today: DIC, newLimit: 0, promoStore, env: PRENDIDA });
   assert.equal(r.success, true);
   assert.equal(r.promoCount, 3); // Javier (HOT), Gym (WARM) y Bri Pilates (WARM)
   assert.match(r.data, /^🦁 Promo fundadores \(solo diciembre, máx\. 5 cupos\)/);
@@ -251,14 +262,26 @@ test('generateFollowUpPlan: en diciembre la promo va primero (P1…), con requis
   assert.ok(!/S\d\. .*Javier/.test(r.data), 'el de la promo no se repite en el seguimiento normal');
   assert.ok(notes.some(([id, d]) => id === 1 && /^PLAN 2026-12-02 P1: /.test(d)));
   assert.deepEqual(Object.keys(promoStore.get()).sort(), ['1', '2', '3']);
-  const r2 = await plan.generateFollowUpPlan(client, { today: '2026-12-03', newLimit: 0, promoStore });
+  const r2 = await plan.generateFollowUpPlan(client, { today: '2026-12-03', newLimit: 0, promoStore, env: PRENDIDA });
   assert.equal(r2.promoCount, 0, 'al día siguiente no se les vuelve a mandar la promo');
 });
 
-test('primer mensaje: menciona los 5 cupos con el primer mes gratis, sin precio', () => {
+test('primer mensaje: sin precio ni oferta (21 dic 2026, Johan: "por ahora el precio no lo vamos a mostrar")', async () => {
   const t = plan.firstTemplate({ id: 3, businessName: 'Heladería X' });
-  assert.match(t, /5 cupos de fundador con el primer mes gratis/);
+  assert.doesNotMatch(t, /gratis|cupos|fundador/i);
   assert.ok(!/\$\s?\d/.test(t));
+  // Si la IA mete la oferta igual (lo que le llegó a Taavá Studio), se descarta y sale la plantilla.
+  const out = await plan.writeFirstMessages([{ id: 9, businessName: 'Taava Studio', businessType: 'Salón de belleza', googleRating: 4.8 }],
+    async () => 'Hola, soy Johan. Vi que tienen 4.8 estrellas en Taava Studio. Abrí 5 cupos de fundador con el primer mes gratis. ¿Quién les contesta?');
+  assert.equal(out[0].fromAi, false);
+  assert.doesNotMatch(out[0].text, /gratis|fundador/i);
+});
+
+test('seguimiento normal: el prompt ya no ofrece cupos, mes gratis ni prueba sin costo', async () => {
+  const prompts = [];
+  await plan.writeMessages([{ id: 1, businessName: 'Viejo', createdAt: '2026-11-01' }], async (pr) => { prompts.push(pr); return 'Hola'; });
+  assert.doesNotMatch(prompts[0], /primer mes gratis|5 cupos|prueba sin costo/);
+  assert.match(prompts[0], /Sin ofertas/);
 });
 
 // Fundadores (12 dic 2026): los negocios de citas van primero; VENTAS_NICHO=comida vuelve a poner las heladerías arriba.
@@ -283,7 +306,7 @@ test('selectNew: negocios de citas primero, y con VENTAS_NICHO=comida vuelven la
 test('primer mensaje a un negocio de citas habla de citas, no de menú ni domicilios', async () => {
   const spa = { id: 202, businessName: 'Spa Uñas Bellas', businessType: 'Centro de estética', phone: '3001000002', stage: 'POR_CONTACTAR' };
   const [sinIa] = await plan.writeFirstMessages([spa], null);
-  assert.match(sinIa.text, /agenda las citas/);
+  assert.match(sinIa.text, /agenda y confirma citas/);
   assert.doesNotMatch(sinIa.text, /domicilios|menú/);
   let prompt = '';
   await plan.writeFirstMessages([spa], async (p) => { prompt = p; return 'Hola, soy Johan. ¿Quién les responde las citas de noche?'; });
@@ -364,4 +387,20 @@ test('el texto del plan dice quién envía: el servidor con VENTAS_ENVIO=1, si n
   } finally {
     if (antes === undefined) delete process.env.VENTAS_ENVIO; else process.env.VENTAS_ENVIO = antes;
   }
+});
+
+test('primer mensaje corto (21 dic 2026): un párrafo de 3 líneas, saludo natural y pregunta de citas para un salón', async () => {
+  const salon = { id: 300, businessName: 'Matisse Peluqueria', businessType: 'Peluquería', phone: '3001000003', stage: 'POR_CONTACTAR' };
+  const t = plan.firstTemplate(salon);
+  assert.match(t, /^Hola, equipo de Matisse Peluqueria 👋 Soy Johan\./);
+  assert.equal(plan.cabeEnTresLineas(t), true);
+  assert.doesNotMatch(t, /domiciliario|menú/);
+  const largo = 'Hola, qué tal el equipo de Matisse. Veo que tienen 4.8 estrellas en Google y me imagino que el flujo es constante.\n\nSoy Johan y estoy ayudando a organizar ese tema. ¿Quién se encarga de contestarles?';
+  assert.equal(plan.cabeEnTresLineas(largo), false, 'dos párrafos no');
+  assert.equal(plan.cabeEnTresLineas(Array(80).fill('palabra').join(' ')), false, 'muy largo no');
+  let prompt = '';
+  const [conIa] = await plan.writeFirstMessages([salon], async (p) => { prompt = p; return largo; });
+  assert.equal(conIa.fromAi, false, 'si la IA escribe de más, va la plantilla corta');
+  assert.match(prompt, /UN solo párrafo de máximo 3 líneas/);
+  assert.match(prompt, /nada de "me pregunto"/);
 });

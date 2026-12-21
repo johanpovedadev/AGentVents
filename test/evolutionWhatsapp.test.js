@@ -49,3 +49,21 @@ test('errores: estado HTTP, sin confirmación y texto que no es JSON', async () 
   await assert.rejects(wa.sendText('1', 'x'), /sin confirmación|no devolvió confirmación/);
   assert.equal(await wa.isConnected(), false);
 });
+
+test('historial: cuántos mensajes hay con ese número en el 313 (Evolution findMessages)', async () => {
+  const { createEvolutionWhatsapp } = require('../services/evolutionWhatsapp');
+  const llamadas = [];
+  const respuestas = [{ messages: { total: 3, records: [] } }, { messages: { records: [1, 2] } }, [1], { raro: true }];
+  const fetchImpl = async (url, init) => {
+    llamadas.push([url, JSON.parse(init.body)]);
+    const d = respuestas.shift();
+    return { ok: true, status: 200, text: async () => JSON.stringify(d) };
+  };
+  const wa = createEvolutionWhatsapp({ url: 'http://evo', apikey: 'k', instance: 'johan313' }, { fetchImpl });
+  assert.equal(await wa.historial('+57 302 000 0000'), 3);
+  assert.equal(llamadas[0][0], 'http://evo/chat/findMessages/johan313');
+  assert.equal(llamadas[0][1].where.key.remoteJid, '573020000000@s.whatsapp.net');
+  assert.equal(await wa.historial('573020000000'), 2);
+  assert.equal(await wa.historial('573020000000'), 1);
+  await assert.rejects(() => wa.historial('573020000000'), /no entendí el historial/);
+});

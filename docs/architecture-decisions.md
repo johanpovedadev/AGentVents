@@ -494,3 +494,27 @@ pruebas es el que confirma o tumba cada regla. Truco para recordarlo: "post mort
 **Decisión:** cada toma (video o foto de fondo) pasa por `eq=saturation=1.5:contrast=1.06` en FFmpeg. Se cambia con `VIDEO_SATURACION` (o la opción `saturacion` del productor); 1 deja los colores como vienen. Aplica a todo lo que arma el productor: video del día, oficina y avatar.
 
 **Consecuencia:** el salón de pruebas aplica sus estilos encima del video ya armado, así que en los estilos que también suben la saturación el color sale más fuerte; si un estilo gana en el salón, ese manda.
+
+## ADR-033: "Respondió" es que respondió una persona, y los mensajes de ventas no llevan oferta (21 dic 2026)
+
+**Contexto.** El 21 dic 2026 el 313 le escribió a Taavá Studio como "negocio nuevo", con "5 cupos de fundador con el
+primer mes gratis". Taavá ya había recibido un mensaje en agosto (campaña por CSV, fuera del CRM) y solo había
+contestado con su saludo automático de WhatsApp Business. Ese mismo día Matisse Peluquería contestó con su bienvenida
+automática. Johan: "está reenviando mensajes a los que respondieron con el auto mensaje" y "por ahora el precio no lo
+vamos a mostrar".
+
+**Decisión.**
+1. Un seguimiento (S) o la promo (P) solo sale si respondió una PERSONA. Lo decide la IA leyendo la conversación
+   (`services/respuestaReal.js`), no una lista de frases (regla de Johan: no parches, que la IA entienda). Sin IA, o si
+   la IA no contesta claro, no sale: falla cerrado.
+2. Antes de escribirle a un negocio nuevo (N) se mira el chat del 313 en Evolution (`historial`, `findMessages`), no
+   solo el CRM. Si ya había chat, no sale y queda en el CRM para revisar. Si Evolution no deja mirar, tampoco sale.
+3. Ningún mensaje automático lleva precio ni oferta. La promo de fundadores queda apagada hasta `VENTAS_PROMO=1` y,
+   cuando se prenda, sin precio. El envío revisa el texto final y salta el que traiga oferta ("trae oferta").
+4. Primer mensaje corto: un párrafo de 3 líneas, saludo natural ("Hola, equipo de…"), el problema afirmado y una
+   pregunta. Si la IA escribe de más, sale la plantilla corta.
+
+**Límites.** Evolution solo ve lo que guardó del 313; si el chat de agosto no se sincronizó al vincularlo, no lo ve.
+Lo de fondo es pasar los contactos de la campaña por CSV al CRM.
+
+**Para recordarlo:** "un contestador no es una persona".

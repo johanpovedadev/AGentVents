@@ -13,12 +13,21 @@
  *    "para revisar" y el plan de la mañana le propone a Johan un mensaje nuevo con una oferta de valor.
  *  - Sigue la regla del 15 dic: el seguimiento solo sale si el contacto respondió alguna vez.
  *
+ * Reglas nuevas (21 dic 2026, Johan: "está reenviando mensajes a los que respondieron con el auto mensaje" y "por
+ * ahora el precio no lo vamos a mostrar"):
+ *  - "Respondió" quiere decir que respondió una PERSONA. Un saludo automático de WhatsApp Business no cuenta: la IA lee
+ *    la conversación y lo decide (services/respuestaReal.js). Sin IA no se da por hecho y no sale el seguimiento.
+ *  - Antes de escribirle a un negocio "nuevo" se mira el chat del 313 en Evolution, no solo el CRM: la campaña por CSV
+ *    de agosto no quedó en el CRM, y así le volvimos a escribir a Taavá Studio como si no lo conociéramos.
+ *  - Ningún mensaje sale con precio ni con oferta (gratis, cupos de fundador, descuentos, promos) hasta que Johan decida.
+ *
  * Técnico: orquestador con dependencias inyectadas (cliente del CRM, WhatsApp, almacén, reloj, espera, azar, aviso) para
  * probarlo sin red ni IA. Para recordarlo: "valida, espera, manda, anota".
  */
 
 const fs = require('fs');
 const path = require('path');
+const { respondioDeVerdad } = require('./respuestaReal');
 
 const MAX_NUEVOS = 5;
 const MAX_SEGUIMIENTOS = 2;
@@ -82,6 +91,14 @@ function fechaQueNoCuadra(text, today) {
   return null;
 }
 
+/**
+ * ¿El mensaje ofrece algo (gratis, cupos de fundador, descuento, promo)? Johan, 21 dic 2026: ni precio ni oferta hasta
+ * que él decida. Es la revisión final del texto que ya escribió la IA, igual que la del precio y la de los enlaces.
+ */
+function traeOferta(text) {
+  return /\bgratis\b|\bgratuit|\bsin costo\b|cupos? de fundador|\bfundador(?:es)?\b|primer mes|\bdescuento|\bpromo(?:ci[oó]n)?\b|% ?off\b/i.test(String(text || ''));
+}
+
 /** Motivo para NO mandar (texto corto) o null si el mensaje está bien. Mismas reglas de la tarea del PC. */
 function motivoDeSalto(item, today) {
   const text = String(item.text || '');
@@ -90,6 +107,8 @@ function motivoDeSalto(item, today) {
   if (text.length > 700) return 'mensaje muy largo';
   if (/[{}<>]|\[[^\]]*\]|XXX|\bTODO\b/.test(text)) return 'plantilla sin llenar';
   if (/\$|\bCOP\b|\bUSD\b|mil pesos|mill[oó]n|\d+(?:[.,]\d+)?\s?M\b/i.test(text)) return 'trae precio';
+  // La promo (P) es la única que puede hablar de oferta, y solo si Johan la prende con VENTAS_PROMO=1.
+  if (tipo(item.code) !== 'P' && traeOferta(text)) return 'trae oferta';
   if (/https?:|www\.|\.com\b|\.co\b|wa\.me/i.test(text)) return 'trae enlace';
   if (/service store vip/i.test(text)) return 'trae la firma Service Store VIP';
   const fecha = fechaQueNoCuadra(text, today);
@@ -155,12 +174,13 @@ const PARAR = /spam|bloque|block|ban|limit|rate|429/i;
  */
 async function enviarPlan(deps) {
   const {
-    items, client, wa, store, sleep, notify,
+    items, client, wa, store, sleep, notify, juez,
     now = () => new Date(), random = Math.random,
     maxNuevos = MAX_NUEVOS, maxSeguimientos = MAX_SEGUIMIENTOS
   } = deps;
   const today = deps.today || bogota(now()).fecha;
-  const r = { enviados: [], saltados: [], sinRespuesta: [], sinWhatsapp: [], paraRevisar: [], errores: [], parado: null };
+  const promoApagada = (deps.env || process.env).VENTAS_PROMO !== '1';
+  const r = { enviados: [], saltados: [], sinRespuesta: [], soloAutomatico: [], sinWhatsapp: [], paraRevisar: [], errores: [], parado: null };
 
   const cerrar = async (lineaExtra) => {
     const texto = resumen(r, today, lineaExtra);
@@ -197,6 +217,7 @@ async function enviarPlan(deps) {
     const saltar = (motivo) => r.saltados.push(`${it.code} ${motivo}`);
 
     let motivo = motivoDeSalto(it, today);
+    if (!motivo && t === 'P' && promoApagada) motivo = 'la promo está apagada (VENTAS_PROMO distinto de 1)';
     const textoNorm = String(it.text || '').trim().toLowerCase();
     if (!motivo && vistosTexto.has(textoNorm)) motivo = 'mensaje repetido en el plan';
     if (!motivo && tel && vistosTel.has(tel)) motivo = 'teléfono repetido en el plan';
@@ -213,12 +234,30 @@ async function enviarPlan(deps) {
       const h = await client.listMessages(it.prospectId);
       mensajes = h && h.success && Array.isArray(h.data) ? h.data : [];
     } catch (_) { mensajes = []; }
-    const respondio = mensajes.some((m) => m && m.direction === 'INBOUND');
     if (t === 'N' && mensajes.length) { saltar('ya tiene chat de antes'); continue; }
+    if (t === 'N') {
+      // El CRM no tiene todo: la campaña por CSV de agosto escribió desde el 313 sin pasar por el CRM. Se mira el chat
+      // del 313 en Evolution; si no se puede mirar, no se escribe (mejor un día tarde que escribirle dos veces).
+      let previos = null;
+      try { previos = typeof wa.historial === 'function' ? await wa.historial(tel) : null; } catch (_) { previos = null; }
+      if (previos === null) { saltar('no pude revisar si ya hay chat en el 313'); continue; }
+      if (previos > 0) {
+        saltar('ya le habíamos escrito por el 313 (no estaba en el CRM)');
+        try { await client.updateNextAction(it.prospectId, 'Revisar: ya tenía chat en el 313 de antes (campaña por CSV); no es negocio nuevo', dosDiasHabiles(today)); } catch (_) { /* extra */ }
+        try { await client.addNote(it.prospectId, `NO ENVIADO ${today} ${it.code}: ya había chat en el 313 antes del CRM; no se le escribe como negocio nuevo.`); } catch (_) { /* extra */ }
+        continue;
+      }
+    }
     if (t !== 'N') {
-      if (!respondio) {
-        r.sinRespuesta.push(it.code);
-        try { await client.updateNextAction(it.prospectId, 'Sin seguimiento: no respondió el primer mensaje', '2027-12-31'); } catch (_) { /* extra */ }
+      const resp = await respondioDeVerdad(mensajes, { juez });
+      if (resp.real === null) { saltar(`no sé si respondió una persona (${resp.motivo})`); continue; }
+      if (!resp.real) {
+        const soloAuto = mensajes.some((m) => m && m.direction === 'INBOUND');
+        (soloAuto ? r.soloAutomatico : r.sinRespuesta).push(it.code);
+        const paso = soloAuto
+          ? `Sin seguimiento: solo contestó su mensaje automático (${resp.motivo})`
+          : 'Sin seguimiento: no respondió el primer mensaje';
+        try { await client.updateNextAction(it.prospectId, paso, '2027-12-31'); } catch (_) { /* extra */ }
         continue;
       }
       const n = seguimientosEnviados(enviados, it.prospectId);
@@ -283,6 +322,7 @@ function resumen(r, today, extra) {
   if (r.enviados.length || !extra) lineas.push(`Enviados: ${r.enviados.length}${r.enviados.length ? ` (${r.enviados.join(', ')})` : ''}`);
   if (r.saltados.length) lineas.push(`Saltados: ${r.saltados.join('; ')}`);
   if (r.sinRespuesta.length) lineas.push(`Sin seguimiento porque no respondieron el primero: ${r.sinRespuesta.join(', ')}`);
+  if (r.soloAutomatico.length) lineas.push(`Sin seguimiento porque solo contestó su mensaje automático: ${r.soloAutomatico.join(', ')}`);
   if (r.paraRevisar.length) lineas.push(`Para revisar (ya llevan 2 seguimientos, toca mensaje u oferta nueva): ${r.paraRevisar.join(', ')}`);
   if (r.sinWhatsapp.length) lineas.push(`Sin WhatsApp: ${r.sinWhatsapp.join(', ')}`);
   if (r.errores.length) lineas.push(`Errores: ${r.errores.join('; ')}`);
@@ -291,6 +331,6 @@ function resumen(r, today, extra) {
 }
 
 module.exports = {
-  enviarPlan, motivoDeSalto, fechaQueNoCuadra, celularColombiano, ventana, bogota, fileStore, seguimientosEnviados,
+  enviarPlan, motivoDeSalto, traeOferta, fechaQueNoCuadra, celularColombiano, ventana, bogota, fileStore, seguimientosEnviados,
   leerPlan, guardarPlan, planFile, dosDiasHabiles, resumen, MAX_NUEVOS, MAX_SEGUIMIENTOS
 };
