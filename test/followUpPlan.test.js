@@ -170,7 +170,7 @@ test('el plan trae los negocios nuevos con enlace, recuerda las 3 preguntas y gu
   const next = await plan.generateFollowUpPlan({ listProspects: async () => ({ success: true, data: NUEVOS }) }, { today: '2026-12-01', store, newLimit: 2 });
   assert.doesNotMatch(next.data, /Zona T/, 'al otro día no se repiten');
   const none = await plan.generateFollowUpPlan({ listProspects: async () => ({ success: true, data: [] }) }, { today: '2026-12-01', store: memStore() });
-  assert.match(none.data, /Ya no quedan negocios por contactar/);
+  assert.match(none.data, /Ya no quedan negocios cargados por contactar. Por ahora no se cargan más/);
 });
 
 test('fileStore guarda y lee el registro; si no existe, empieza vacío', () => {

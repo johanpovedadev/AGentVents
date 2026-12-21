@@ -351,7 +351,23 @@ function firstTemplate(p, i = 0) {
  * Primeros mensajes con la técnica de preguntas: IA si hay (simulada en pruebas), plantilla si no.
  * @returns {Promise<Array<{ p: object, text: string, fromAi: boolean }>>}
  */
-async function writeFirstMessages(items, writer) {
+/**
+ * Guía del aprendizaje (21 dic 2026): los mensajes que SÍ recibieron respuesta de una persona y los que no, sacados
+ * de las conversaciones reales por services/ventasAprendizaje.js. La IA se guía por su forma, no los copia.
+ */
+function guiaAprendizaje(aprendizaje) {
+  if (!aprendizaje) return '';
+  const si = (aprendizaje.ejemplos || []).slice(0, 3).map((e, i) => `${i + 1}. ${String(e.mensaje).replace(/\s+/g, ' ').slice(0, 400)}`);
+  const no = (aprendizaje.noFuncionaron || []).slice(0, 3).map((e, i) => `${i + 1}. ${String(e.mensaje).replace(/\s+/g, ' ').slice(0, 300)}`);
+  const partes = [];
+  if (si.length) partes.push(`MENSAJES DE JOHAN QUE SÍ RECIBIERON RESPUESTA DE UNA PERSONA (guíate por su tono, su largo y su forma de preguntar; no los copies y no tomes de ellos precios, ofertas ni enlaces):\n${si.join('\n')}`);
+  if (no.length) partes.push(`MENSAJES QUE NO RECIBIERON RESPUESTA (no te parezcas a estos):\n${no.join('\n')}`);
+  if (aprendizaje.resumen) partes.push(`LO QUE SE HA VISTO: ${String(aprendizaje.resumen).slice(0, 500)}`);
+  return partes.join('\n');
+}
+
+async function writeFirstMessages(items, writer, aprendizaje = null) {
+  const guia = guiaAprendizaje(aprendizaje);
   const out = [];
   for (const [i, p] of items.entries()) {
     let text = '';
@@ -377,7 +393,8 @@ async function writeFirstMessages(items, writer) {
             ? 'Es una heladería o postres: puedes decir que el asistente está hecho para heladerías (toma sabores, toppings y domicilio). No digas que ya trabajas con otras heladerías.'
             : nicheRank(p) === 0
               ? 'Es un negocio de citas: habla de citas, agenda y confirmaciones (no de menú ni domicilios). No digas que ya trabajas con otros negocios como el suyo.'
-              : ''
+              : '',
+          guia
         ].filter(Boolean).join('\n');
         text = String(await writer(prompt) || '').trim().replace(/^["“]|["”]$/g, '');
         // Nunca enlaces, precios ni ofertas en el primer mensaje, ni un texto que no quepa en 3 líneas: si la IA se sale
@@ -467,7 +484,8 @@ function formatPlan(planned, today) {
 }
 
 function formatNew(planned, today) {
-  if (!planned.length) return `🆕 Negocios nuevos ${today}\n⚠️ Ya no quedan negocios por contactar con celular: toca buscar más prospectos.`;
+  // 21 dic 2026 (Johan): los envíos siguen hasta terminar los contactos que ya están cargados; después no se cargan más.
+  if (!planned.length) return `🆕 Negocios nuevos ${today}\n✅ Ya no quedan negocios cargados por contactar. Por ahora no se cargan más: el plan sigue solo con los seguimientos.`;
   const lines = [`🆕 ${planned.length} negocios nuevos para hoy (${envioTexto('N')}):`];
   planned.forEach(({ p, text }, i) => {
     const extra = [p.businessType, p.zone || p.city, p.googleRating ? `⭐ ${p.googleRating}` : ''].filter(Boolean).join(' · ');
@@ -674,7 +692,7 @@ async function generateFollowUpPlan(client, opts) {
     const picked = revisar
       ? await revisarNuevos(selectNew(res.data, { limit: newLimit * 4, suggested, today: opts.today }), newLimit, client, revisar.wa, opts.today, nota)
       : selectNew(res.data, { limit: newLimit, suggested, today: opts.today });
-    fresh = await writeFirstMessages(picked, opts.writer);
+    fresh = await writeFirstMessages(picked, opts.writer, opts.aprendizaje || null);
     for (const { p } of fresh) suggested[p.id] = opts.today;
     if (fresh.length) store.save(suggested);
     parts.push(formatNew(fresh, opts.today));
@@ -738,7 +756,7 @@ function todayBogota(now = new Date()) {
 module.exports = {
   selectionRank, nicheOffer, CITAS,
   generateFollowUpPlan, selectDue, writeMessages, formatPlan, templateMessage, waLink, digits, geminiWriter, todayBogota,
-  selectNew, writeFirstMessages, formatNew, cabeEnTresLineas, revisarRespuestas, revisarNuevos, formatRevision, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
+  selectNew, writeFirstMessages, formatNew, cabeEnTresLineas, guiaAprendizaje, revisarRespuestas, revisarNuevos, formatRevision, planNote, REENGAGE_RULE, firstTemplate, usesQuestions, chainKey, mobile, fileStore, TECHNIQUE_SINCE, AGREEMENT_RULE, HELADERIA, nicheRank, NICHE_PAIN, NICHE_DESIRE, abVariant, abReport, formatAb, businessFacts,
   PROMO, promoActive, selectPromo, promoTemplate, writePromoMessages, formatPromo,
   reviewTemplate, writeReviewMessages, formatReview, planItems, MAX_SEGUIMIENTOS, VALUE_OFFERS, DEFAULT_NEW_LIMIT
 };

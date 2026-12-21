@@ -522,3 +522,24 @@ vamos a mostrar".
 Lo de fondo es pasar los contactos de la campaña por CSV al CRM.
 
 **Para recordarlo:** "un contestador no es una persona".
+
+## ADR-034: El plan aprende de los mensajes que sí recibieron respuesta (21 dic 2026)
+
+**Contexto.** Johan: "necesitamos que los agentes validen cuáles funcionan y cuáles no, por qué no están funcionando,
+todas las estadísticas ... mirar un patrón de cuáles fueron los que sí respondieron ... porque los últimos que hemos
+enviado ninguno lo han respondido". Y: "esos envíos ... hasta que terminen esos contactos y no volvemos a manejar".
+
+**Decisión.**
+1. `services/ventasAprendizaje.js` mira cada negocio al que le escribimos: el primer mensaje nuestro y qué pasó
+   (respondió una persona, demo o más, solo automático, nunca respondió). Cuenta por mes, versión A/B, con o sin
+   oferta, largo, enlace, firma y tipo de negocio. Las cifras salen de las conversaciones; la IA solo decide si
+   respondió una persona y escribe en palabras lo que ve en esas cifras, sin números nuevos.
+2. Corre antes del plan de las 6 a. m. (mismo trabajo `agentvents-seguimientos`, sin tarea nueva en PM2). Guarda en
+   `data/ventas_aprendizaje.json` los mensajes que sí funcionaron y los que no, y el plan escribe los nuevos guiándose
+   por ellos (sin copiar precios, ofertas ni enlaces). El reporte va a Jarvis solo los lunes;
+   `node scripts/estadisticasVentas.js --telegram` lo saca cuando se quiera.
+3. Caché por conversación (`data/ventas_resultados_cache.json`): una conversación que no cambió no vuelve a gastar IA.
+4. Contactos: cuando se acaban los negocios cargados, el plan lo dice y sigue solo con seguimientos. No se cargan más
+   (no hay tarea programada que cargue prospectos; `buscarHeladerias.js` es a mano).
+
+**Para recordarlo:** "contar antes de opinar".
