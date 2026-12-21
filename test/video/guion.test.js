@@ -137,8 +137,12 @@ test('embudo: la etapa "atraer" saca el tutorial práctico y la IA recibe la eta
   assert.ok(t.texto.split(/\s+/).length <= 50);
   const id = await g.guionSimulado(viral('otro tema'), null, 'identificar');
   assert.deepEqual([id.titular, id.tema], [g.PLANTILLAS['contestar WhatsApp'].titular, 'contestar WhatsApp']);
-  const conViral = await g.guionSimulado(viral('clientes que faltan'), null, 'autoridad');
-  assert.equal(conViral.tema, 'clientes que faltan', 'con viral de un tema conocido manda el viral');
+  const conViral = await g.guionSimulado(viral('clientes que faltan'), null, 'identificar');
+  assert.deepEqual([conViral.tema, conViral.embudo], ['clientes que faltan', 'MOFU'], 'si el tema del viral es de la etapa, manda el viral');
+  const otraEtapa = await g.guionSimulado(viral('clientes que faltan'), null, 'autoridad');
+  assert.deepEqual([otraEtapa.tema, otraEtapa.embudo], ['agenda y citas', 'BOFU'], 'si no es de la etapa, manda la etapa');
+  assert.equal(t.embudo, 'TOFU');
+  assert.equal((await g.guionSimulado(viral('clientes que faltan'))).embudo, undefined, 'sin etapa no hay etiqueta');
 
   let prompt;
   class FakeGemini {
@@ -154,10 +158,15 @@ test('embudo: la etapa "atraer" saca el tutorial práctico y la IA recibe la eta
   assert.match(prompt, /Lo que aprendimos de los videos anteriores/);
   assert.doesNotMatch(prompt, /usa este tipo de gancho/, 'el tutorial no usa el gancho del banco');
   const ident = await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir, gancho: { tipo: 'pov', descripcion: 'POV' }, etapa: 'identificar' });
-  assert.deepEqual([ident.tema, ident.gancho], ['clientes que faltan', 'pov']);
-  assert.match(prompt, /se identifique con su problema/);
+  assert.deepEqual([ident.tema, ident.gancho, ident.embudo], ['clientes que faltan', 'pov', 'MOFU']);
+  assert.match(prompt, /MOFU \(identificar\).*rompe una creencia/);
+  const bofu = await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir, etapa: 'autoridad' });
+  assert.deepEqual([bofu.tema, bofu.embudo], ['agenda y citas', 'BOFU']);
+  assert.match(prompt, /BOFU \(vender\).*antes y el después/);
   await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir });
-  assert.doesNotMatch(prompt, /TUTORIAL PRÁCTICO|se identifique/, 'sin etapa no agrega instrucción de etapa');
+  assert.doesNotMatch(prompt, /TOFU|MOFU|BOFU/, 'sin etapa no agrega instrucción de etapa');
+  const sinTema = g.geminiGuionista({ apiKey: 'k', Gemini: FakeGemini, personalidad: { texto: '' }, marca });
+  assert.equal((await sinTema({ explicacion: {} })).tema, null);
   const caida = await g.escribirGuion(null, { guionista: async () => { throw new Error('x'); }, etapa: 'atraer' });
   assert.equal(caida.titular, g.PLANTILLA_TUTORIAL.titular);
 });

@@ -85,29 +85,38 @@ const LECCIONES = [
 ];
 
 /**
- * Embudo de 3 etapas (21 dic 2026, Johan aprobó pasarlo a la oficina). Sale de un video de referencia sobre cómo
- * ganar seguidores; sus cifras de casos ajenos son del vendedor y no se usan. En fácil:
- *   atraer: un tutorial práctico que el dueño aplica hoy mismo (trae seguidores nuevos);
- *   identificar: el dolor del dueño contado a él ("te escriben a las 9 de la noche");
- *   autoridad: un caso real con resultado (el de Bri), que convierte la atención en consultas.
- * La oficina rota las etapas y nunca deja pasar 3 videos seguidos sin un tutorial.
+ * Embudo de 3 etapas: TOFU, MOFU y BOFU (21 dic 2026, Johan aprobó pasarlo a la oficina). Sale de dos videos de
+ * referencia sobre ganar seguidores y clientes; sus cifras de casos ajenos son del vendedor y no se usan. En fácil:
+ *   TOFU (arriba del embudo, atraer): tips prácticos, tutoriales paso a paso, listas y herramientas gratis. Meta:
+ *        alcance, vistas y seguidores nuevos.
+ *   MOFU (mitad, identificar): los problemas y errores del dueño, romper creencias y cómo lo resuelve el agente.
+ *        Meta: que piense "esta persona tiene la solución a lo que me pasa".
+ *   BOFU (abajo, vender): el agente en acción, testimonios, casos con resultados y el antes y después. Meta: ventas.
+ * Cada video sale etiquetado con su etapa y la oficina rota las tres; nunca pasan 3 videos seguidos sin un tutorial.
+ * Truco para recordarlo: TOFU = Top (arriba), MOFU = Middle (mitad), BOFU = Bottom (abajo) Of the FUnnel (embudo).
  */
 const TEMA_TUTORIAL = 'tutorial práctico';
 const EMBUDO = {
   atraer: {
-    nombre: 'Atraer: tutorial práctico',
-    tema: TEMA_TUTORIAL,
-    prompt: 'Este video es un TUTORIAL PRÁCTICO: enseña algo concreto que el dueño puede configurar hoy mismo en su WhatsApp Business, en pasos cortos, sin venderle nada hasta el cierre.'
+    sigla: 'TOFU',
+    nombre: 'TOFU, atraer: tutorial práctico',
+    meta: 'alcance, vistas y seguidores nuevos',
+    temas: [TEMA_TUTORIAL],
+    prompt: 'Este video es TOFU (atraer): un TUTORIAL PRÁCTICO o tip que el dueño puede aplicar hoy mismo en su WhatsApp Business, en pasos cortos, sin venderle nada hasta el cierre.'
   },
   identificar: {
-    nombre: 'Identificar: el dolor del dueño',
-    tema: 'contestar WhatsApp',
-    prompt: 'Este video hace que el dueño se identifique con su problema: cuéntale una situación suya (le escriben de noche, pierde citas), hablándole a él.'
+    sigla: 'MOFU',
+    nombre: 'MOFU, identificar: el problema del dueño',
+    meta: 'que piense "esta persona tiene la solución a lo que me pasa"',
+    temas: ['contestar WhatsApp', 'clientes que faltan', 'trabajar solo'],
+    prompt: 'Este video es MOFU (identificar): habla de un problema o un error del dueño (le escriben de noche, pierde citas), rompe una creencia y muestra cómo lo resuelve el agente, hablándole a él.'
   },
   autoridad: {
-    nombre: 'Autoridad: un caso real',
-    tema: 'agenda y citas',
-    prompt: 'Este video da autoridad con el caso real de un negocio que ya usa el agente; solo con los datos reales del caso.'
+    sigla: 'BOFU',
+    nombre: 'BOFU, vender: el agente en acción y casos reales',
+    meta: 'consultas y ventas',
+    temas: ['agenda y citas', 'día a día del negocio'],
+    prompt: 'Este video es BOFU (vender): muestra el agente en acción o el caso real de un negocio que ya lo usa, con el antes y el después; solo con los datos reales del caso.'
   }
 };
 const ORDEN_EMBUDO = ['atraer', 'identificar', 'autoridad'];
@@ -115,7 +124,14 @@ const VIDEOS_SIN_TUTORIAL_MAX = 3;
 
 /** Etapa del embudo de un video ya hecho, por su tema. null si el tema no es de ninguna etapa. */
 function etapaDeTema(tema) {
-  return ORDEN_EMBUDO.find((e) => EMBUDO[e].tema === tema) || null;
+  return ORDEN_EMBUDO.find((e) => EMBUDO[e].temas.includes(tema)) || null;
+}
+
+/** Tema del video para su etapa: el del viral si es de esa etapa; si no, el principal de la etapa. */
+function temaParaEtapa(etapa, temaViral) {
+  const e = EMBUDO[etapa];
+  if (!e) return temaViral || null;
+  return e.temas.includes(temaViral) ? temaViral : e.temas[0];
 }
 
 /**
@@ -236,6 +252,7 @@ module.exports = {
   ORDEN_EMBUDO,
   TEMA_TUTORIAL,
   etapaDeTema,
+  temaParaEtapa,
   etapaSiguiente,
   leccionesVigentes,
   promptLecciones,

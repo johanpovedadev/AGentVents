@@ -226,8 +226,9 @@ anota qué pasó y qué cambiar; el guionista, Lion y el salón lo leen en cada 
   mitad dio me gusta y la mitad lo guardó.
 - **Lo que cambia (hipótesis hasta que el salón lo confirme):** gancho sobre el dolor del que mira, Lion saltando desde
   el segundo 0, 15 a 20 s y el mismo fondo de mensaje.
-- **Embudo:** atraer (tutorial práctico), identificar (el dolor del dueño), autoridad (un caso real). Nunca pasan 3
-  videos seguidos sin tutorial; el mensaje de Telegram dice en qué etapa va cada video.
+- **Embudo:** TOFU (atraer con tutoriales y tips), MOFU (los problemas y errores del dueño y cómo se resuelven) y BOFU
+  (el agente en acción y casos reales). Cada video sale etiquetado con su etapa, la oficina rota las tres y nunca pasan
+  3 videos seguidos sin tutorial. Truco: Top, Middle y Bottom Of the FUnnel (arriba, mitad y abajo del embudo).
 - **CRM:** la jornada deja el primer video con sus números en el registro de videos de Lion Platform, una sola vez.
 - **Perfil:** la propuesta de bio para tus redes está en `docs/perfil-redes.md` (texto para pegar; nada se cambia solo).
 

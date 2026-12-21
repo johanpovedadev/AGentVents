@@ -474,8 +474,12 @@ movimiento desde el segundo 0, 15 a 20 s (tope 30), mantener el fondo del mensaj
   problema, y avisa si el maestro pasa de 30 s;
 - la jornada (`scripts/oficina.js`): deja el primer video con su medición en el registro de videos del CRM
   (`/content-posts`), una sola vez.
-El embudo vive en el mismo archivo: `etapaSiguiente` pide un tutorial práctico si en los últimos 3 videos no hubo
-uno y si no rota atraer → identificar → autoridad. El tutorial sin IA es real y se aplica hoy (Herramientas para la
+El embudo vive en el mismo archivo con sus nombres de marketing: TOFU (atraer: tips, tutoriales paso a paso, listas y
+herramientas gratis; meta alcance y seguidores), MOFU (identificar: problemas y errores del dueño, romper creencias y
+cómo lo resuelve el agente; meta "esta persona tiene la solución") y BOFU (vender: el agente en acción, casos con
+resultados, antes y después; meta ventas). El guionista etiqueta cada video (`embudo: 'TOFU' | 'MOFU' | 'BOFU'`) y
+`etapaSiguiente` mantiene la mezcla: pide un tutorial si en los últimos 3 videos no hubo uno y si no rota
+TOFU → MOFU → BOFU. Si el tema del viral no es de la etapa que toca, manda la etapa. El tutorial sin IA es real y se aplica hoy (Herramientas para la
 empresa de WhatsApp Business: bienvenida, ausencia y respuestas rápidas). Las cifras de los casos del video de
 referencia son del que vende la clase y no se usan.
 

@@ -194,7 +194,7 @@ test('videoDelDia: sigue el embudo (tutorial si no hubo uno en los últimos 3) y
   assert.equal(temasDe, 4);
   assert.equal(r.data.etapa, 'atraer');
   assert.equal(r.data.video.opts.tema, lecciones.TEMA_TUTORIAL, 'el video queda anotado como tutorial para la próxima rotación');
-  assert.match(formatVideoDelDia(r), /Etapa del embudo: Atraer: tutorial práctico/);
+  assert.match(formatVideoDelDia(r), /Etapa del embudo: TOFU, atraer: tutorial práctico/);
   const sigue = await videoDelDia({ tenantId: 4 }, { ...base, cargarTemas: async () => [lecciones.TEMA_TUTORIAL] });
   assert.equal(sigue.data.etapa, 'identificar');
   const forzada = await videoDelDia({ tenantId: 4, etapa: 'autoridad' }, { ...base, cargarTemas: async () => [] });

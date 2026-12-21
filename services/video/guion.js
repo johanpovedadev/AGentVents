@@ -93,16 +93,21 @@ function validarGuion(g, { permitidos = pruebaSocial.numerosPermitidos() } = {})
   return { titular, texto: texto.includes('GUÍA') ? texto : `${texto} ${CTA}` };
 }
 
+/** Etiqueta del embudo para el guion: { embudo: 'TOFU' | 'MOFU' | 'BOFU' } o nada si no hay etapa. */
+function etiqueta(etapa) {
+  return lecciones.EMBUDO[etapa] ? { embudo: lecciones.EMBUDO[etapa].sigla } : {};
+}
+
 /**
  * Guion con plantilla. Con la etapa "atraer" del embudo siempre sale el tutorial (con su propio titular); con otra
  * etapa, la plantilla del tema del viral o, si no hay, la de la etapa.
  */
 async function guionSimulado(viral, gancho = null, etapa = null) {
-  if (etapa === 'atraer') return { ...validarGuion(PLANTILLA_TUTORIAL), fuente: 'plantilla', tema: lecciones.TEMA_TUTORIAL, gancho: null, etapa };
+  if (etapa === 'atraer') return { ...validarGuion(PLANTILLA_TUTORIAL), fuente: 'plantilla', tema: lecciones.TEMA_TUTORIAL, gancho: null, etapa, ...etiqueta(etapa) };
   const temaViral = viral && viral.explicacion && viral.explicacion.tema;
-  const tema = PLANTILLAS[temaViral] ? temaViral : (etapa && lecciones.EMBUDO[etapa] ? lecciones.EMBUDO[etapa].tema : null);
+  const tema = etapa ? lecciones.temaParaEtapa(etapa, temaViral) : temaViral;
   const p = conGancho(PLANTILLAS[tema] || PLANTILLA_BASE, gancho);
-  return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null, gancho: gancho && lecciones.tipoPermitido(gancho.tipo) ? gancho.tipo : null, etapa };
+  return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null, gancho: gancho && lecciones.tipoPermitido(gancho.tipo) ? gancho.tipo : null, etapa, ...etiqueta(etapa) };
 }
 
 /** Instrucción del gancho para la IA: el tipo que gana y ejemplos que NO debe copiar. */
@@ -133,8 +138,8 @@ function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personal
     // El agente de branding revisa que suene al personaje; si no, se usa la plantilla (que sí cumple).
     const revision = marca.revisar(guion);
     if (!revision.ok) throw new Error(`no sigue la ficha del personaje: ${revision.problemas.join(', ')}`);
-    const tema = etapa === 'atraer' ? lecciones.TEMA_TUTORIAL : (e.tema || null);
-    return { ...guion, fuente: 'gemini', tema, gancho: etapa !== 'atraer' && gancho && lecciones.tipoPermitido(gancho.tipo) ? gancho.tipo : null, etapa };
+    const tema = etapa ? lecciones.temaParaEtapa(etapa, e.tema) : (e.tema || null);
+    return { ...guion, fuente: 'gemini', tema, gancho: etapa !== 'atraer' && gancho && lecciones.tipoPermitido(gancho.tipo) ? gancho.tipo : null, etapa, ...etiqueta(etapa) };
   };
 }
 

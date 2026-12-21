@@ -42,7 +42,13 @@ test('embudo: tutorial si en los últimos 3 videos no hubo uno; si no, la etapa 
   assert.equal(l.etapaSiguiente([null, l.TEMA_TUTORIAL]), 'identificar', 'un tema sin etapa no cuenta');
   assert.equal(l.etapaSiguiente(['contestar WhatsApp', 'x', 'y', l.TEMA_TUTORIAL]), 'atraer', 'solo mira los últimos 3');
   assert.equal(l.etapaDeTema('nada'), null);
-  assert.deepEqual(l.ORDEN_EMBUDO.map((e) => l.EMBUDO[e].nombre), ['Atraer: tutorial práctico', 'Identificar: el dolor del dueño', 'Autoridad: un caso real']);
+  assert.deepEqual(l.ORDEN_EMBUDO.map((e) => l.EMBUDO[e].sigla), ['TOFU', 'MOFU', 'BOFU']);
+  assert.equal(l.etapaSiguiente(['clientes que faltan', l.TEMA_TUTORIAL]), 'autoridad', 'cualquier tema de MOFU cuenta como MOFU');
+  assert.equal(l.etapaSiguiente(['día a día del negocio', l.TEMA_TUTORIAL]), 'atraer', 'después de BOFU vuelve a TOFU');
+  assert.equal(l.temaParaEtapa('identificar', 'trabajar solo'), 'trabajar solo');
+  assert.equal(l.temaParaEtapa('identificar', 'agenda y citas'), 'contestar WhatsApp');
+  assert.equal(l.temaParaEtapa('otra', 'x'), 'x');
+  assert.equal(l.temaParaEtapa(null, undefined), null);
 });
 
 test('registroCrm: el video y su medición en el formato del registro de videos de Lion Platform', () => {
