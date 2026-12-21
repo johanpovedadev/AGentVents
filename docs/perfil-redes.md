@@ -2,6 +2,8 @@
 
 Texto para que **tú** lo pegues. Nada de esto se cambia solo en tus cuentas.
 
+Versión ajustada con el auditor de perfil (prompt 1 de viralcoach, bio de 138 letras con "mientras atiendes" y "te lo instalo yo, sin cursos"): ver `docs/marca/prompts-viralcoach.md`.
+
 En fácil: quien llega desde un video decide en 3 segundos si te sigue. El perfil tiene que decir **qué haces**,
 **para quién** y **por qué seguirte**. Técnico: es la "propuesta de valor" de la bio, más la llamada a la acción (CTA)
 del enlace. Truco para recordarlo: "qué, a quién, por qué".
