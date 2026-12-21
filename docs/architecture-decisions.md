@@ -486,3 +486,11 @@ referencia son del que vende la clase y no se usan.
 **Por qué.** Guardarlo en el código (y no en una nota) hace que cada corrida lo aplique sin que nadie lo repita, y
 queda en el historial de Git con el porqué. Notas y no bloqueos porque con tan pocos datos es hipótesis: el salón de
 pruebas es el que confirma o tumba cada regla. Truco para recordarlo: "post mortem" = anotar qué pasó y qué cambia.
+
+## ADR-032: Videos muy coloridos por defecto
+
+**Contexto:** Johan, 20 dic 2026: "la idea es que cambie cada 3 segundos para que la gente no se aburra y está muy colorido". El cambio de toma cada 3 s ya estaba (ADR-011, `VIDEO_SEGUNDOS_TOMA`).
+
+**Decisión:** cada toma (video o foto de fondo) pasa por `eq=saturation=1.5:contrast=1.06` en FFmpeg. Se cambia con `VIDEO_SATURACION` (o la opción `saturacion` del productor); 1 deja los colores como vienen. Aplica a todo lo que arma el productor: video del día, oficina y avatar.
+
+**Consecuencia:** el salón de pruebas aplica sus estilos encima del video ya armado, así que en los estilos que también suben la saturación el color sale más fuerte; si un estilo gana en el salón, ese manda.

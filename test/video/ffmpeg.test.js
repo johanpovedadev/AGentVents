@@ -80,3 +80,19 @@ test('buildArgs con personaje: dos imágenes en bucle, boca abierta solo mientra
   assert.equal(enableHabla([]), '0');
   assert.equal(enableHabla(undefined), '0');
 });
+
+test('color: cada toma sale con colores vivos (saturación 1,5); configurable y 1 la deja igual', () => {
+  const { buildArgs, saturacionDe, SATURACION } = require('../../services/video/ffmpeg');
+  const plan = [{ path: 'a.mp4', tipo: 'video', start: 0, duration: 3, loop: false }, { path: 'b.jpg', tipo: 'foto', start: 0, duration: 3, loop: false }];
+  const filtro = (o) => { const a = buildArgs({ plan, audioPath: 'v.m4a', output: 'o.mp4', ...o }); return a[a.indexOf('-filter_complex') + 1]; };
+  assert.equal(SATURACION, 1.5);
+  assert.equal((filtro({}).match(/eq=saturation=1\.5:contrast=1\.06/g) || []).length, 2, 'videos y fotos');
+  assert.match(filtro({ saturacion: 1.8 }), /eq=saturation=1\.8/);
+  assert.doesNotMatch(filtro({ saturacion: 1 }), /eq=/);
+  assert.equal(saturacionDe('1.5'), 1.5);
+  assert.equal(saturacionDe(undefined), 1.5);
+  assert.equal(saturacionDe(''), 1.5);
+  assert.equal(saturacionDe('mucho'), 1.5);
+  assert.equal(saturacionDe(9), 1.5);
+  assert.equal(saturacionDe(0), 0);
+});

@@ -58,7 +58,7 @@ async function guardarEnCola(db, job) {
  * Arma un video. Opciones:
  *   tenantId, carpeta (archivo de viajes), texto, titular, voz ('simulada'|'grabada'|'clonada'), audio (si grabada),
  *   salidaDir (dónde dejar el .mp4), tomas (cuántos clips distintos escoger como máximo, por defecto 8),
- *   segundosToma (cambio de toma cada 3 s por defecto), semilla (para repetir la escogencia),
+ *   segundosToma (cambio de toma cada 3 s por defecto), saturacion (colores vivos: 1,5 por defecto; VIDEO_SATURACION), semilla (para repetir la escogencia),
  *   evitar (rutas usadas en videos recientes),
  *   formato ('auto' por defecto: avatar el día del avatar y león los demás; o 'personaje', 'avatar', 'viajes'),
  *   avatar (video del avatar de Johan, ya con su voz), diaAvatar ('lunes' por defecto), personaje ('leon').
@@ -141,7 +141,7 @@ async function produceVideo(opts = {}, deps = {}) {
     const dirSalida = salidaDir || path.join(process.cwd(), 'data', 'videos');
     d.fs.mkdirSync(dirSalida, { recursive: true });
     const archivo = path.join(dirSalida, nombreSalida(titular, date));
-    const args = ffmpeg.buildArgs({ plan: tomasPlan, audioPath: vozLista.path, srtPath, titularSrtPath: titularPath, output: archivo, durationS: vozLista.durationS, personaje });
+    const args = ffmpeg.buildArgs({ plan: tomasPlan, audioPath: vozLista.path, srtPath, titularSrtPath: titularPath, output: archivo, durationS: vozLista.durationS, personaje, saturacion: ffmpeg.saturacionDe(opts.saturacion ?? d.env.VIDEO_SATURACION) });
     await d.run(args);
 
     const clips = tomasPlan.map((t) => ({ path: t.path, tipo: t.tipo, inicio: t.start, duracion: t.duration }));
