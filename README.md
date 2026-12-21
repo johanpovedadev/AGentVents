@@ -231,6 +231,7 @@ anota qué pasó y qué cambiar; el guionista, Lion y el salón lo leen en cada 
   3 videos seguidos sin tutorial. Truco: Top, Middle y Bottom Of the FUnnel (arriba, mitad y abajo del embudo).
 - **CRM:** la jornada deja el primer video con sus números en el registro de videos de Lion Platform, una sola vez.
 - **Perfil:** la propuesta de bio para tus redes está en `docs/perfil-redes.md` (texto para pegar; nada se cambia solo).
+- **Estrategia de contenido (6 prompts de viralcoach, 21 dic 2026):** auditoría del perfil, 4 pilares, guion de reel de alcance, embudo GUÍA, protocolo de 20 minutos y métrica de la semana en `docs/marca/prompts-viralcoach.md`.
 
 ## Automatizaciones (GitHub Actions)
 
