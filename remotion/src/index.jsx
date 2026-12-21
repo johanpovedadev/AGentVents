@@ -2,6 +2,7 @@
 import React from 'react';
 import { Composition, continueRender, delayRender, registerRoot, staticFile } from 'remotion';
 import { FUENTE, MiHistoria } from './MiHistoria';
+import { LionActua, LionHoja } from './Expresiones';
 import tomasModulo from './tomas';
 
 const { FPS, duracionEnFrames } = tomasModulo;
@@ -18,6 +19,10 @@ const Raiz = () => (
       durationInFrames={duracionEnFrames('corto')} fps={FPS} width={1080} height={1920} />
     <Composition id="MiHistoriaLargo" component={MiHistoria} defaultProps={{ version: 'largo' }}
       durationInFrames={duracionEnFrames('largo')} fps={FPS} width={1080} height={1920} />
+    <Composition id="LionActua" component={LionActua}
+      durationInFrames={15 * FPS} fps={FPS} width={1080} height={1920} />
+    <Composition id="LionHoja" component={LionHoja}
+      durationInFrames={1} fps={FPS} width={1920} height={1080} />
   </>
 );
 
