@@ -41,7 +41,8 @@ function main() {
       const results = await handleBatch(list, { ...deps, turn: turn++ }, { max: 10 });
       for (const r of results) console.log(`[webhook] ${r.comment.platform} ${r.comment.commentId}: ${r.status}${r.reason ? ` (${r.reason})` : ''}`);
       const text = summarize(results.filter((r) => r.keyword || r.status === 'error'));
-      if (text) await notifier.broadcast(text).catch(() => {});
+      // Un comentario con GUÍA o MAC es alguien esperando: urgente.
+      if (text) await notifier.urgente(text).catch(() => {});
     }
   });
   server.listen(port, '127.0.0.1', () => console.log(`[webhook] escuchando en 127.0.0.1:${port}/hooks/meta`));

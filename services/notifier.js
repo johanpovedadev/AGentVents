@@ -5,14 +5,23 @@ const telegramNotifier = require('./telegramNotifier');
  * lo del hackathon. Se conserva esta capa para que el resto del agente no sepa
  * por qué canal sale cada mensaje — agregar WhatsApp después no toca a nadie más.
  */
-async function broadcast(message) {
+async function broadcast(message, opts = {}) {
+  // Cartero de avisos (21 dic 2026): con CARTERO_URL el aviso pasa por el cartero (un solo canal, resúmenes, sin
+  // repetidos). Si no está o no contesta, sale directo como antes.
+  const cartero = await (opts.cartero || require('./cartero')).entregar(message, opts);
+  if (cartero.via === 'cartero') return { success: true, cartero };
   const telegram = await telegramNotifier.postToTelegram(message);
   return { success: telegram.success, telegram };
 }
 
+/** Avisos que no esperan al resumen: alguien espera respuesta o hay algo que aprobar hoy. */
+function urgente(message, opts = {}) {
+  return module.exports.broadcast(message, { ...opts, prioridad: 'urgente' });
+}
+
 /** Notifica que una gestión necesita intervención humana. */
 async function notifyHandoff(message) {
-  return broadcast(`🚨 Requiere intervención humana: ${message}`);
+  return urgente(`🚨 Requiere intervención humana: ${message}`);
 }
 
 /** Publica el diagnóstico de ventas y cuánto tardó el agente en armarlo. */
@@ -35,4 +44,4 @@ async function postSocialReport(report) {
   return broadcast(`🎬 Informe de redes\n${report}`);
 }
 
-module.exports = { broadcast, notifyHandoff, postReport, postMarketingReport, postFunnelHealthReport, postSocialReport };
+module.exports = { broadcast, urgente, notifyHandoff, postReport, postMarketingReport, postFunnelHealthReport, postSocialReport };

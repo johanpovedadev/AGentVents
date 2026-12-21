@@ -40,7 +40,8 @@ async function main(argv = process.argv.slice(2), { env = process.env, deps = {}
 }
 
 /** Con --telegram: el texto (si hay algo que contar) y el mosaico de vista previa del lote nuevo. */
-async function avisar(r, { broadcast = (t) => require('../services/notifier').broadcast(t), sendVideo = require('../services/telegramNotifier').sendVideo } = {}) {
+// Urgente: acompaña la vista previa del lote que espera tu ✅.
+async function avisar(r, { broadcast = (t) => require('../services/notifier').urgente(t), sendVideo = require('../services/telegramNotifier').sendVideo } = {}) {
   if (!r.texto) return;
   await broadcast(r.texto);
   if (!r.mosaico) return;
