@@ -52,3 +52,63 @@ de empresa.
 - Necesita Chromium: en Oracle o en GitHub Actions hay que instalarlo o dejar que Remotion lo descargue.
 - Pesa más: 25 MB por 45 s contra 2,4 MB del video de hoy. TikTok lo acepta, y se puede bajar con `--crf`.
 - Falta conectar la voz y los subtítulos sincronizados, y decidir si reemplaza a FFmpeg o solo arma algunos formatos.
+
+## Lion con emociones (21 dic 2026)
+
+**Explicado fácil:** Lion ahora está partido en dos calcomanías, la cabeza y el cuerpo. Tiene 11 caras y 4 poses.
+Cuando cambia de emoción no salta de golpe: primero se encoge y cierra los ojos un instante, cambia de cara y rebota
+al llegar, como en los dibujos animados. Parpadea solo y junto a la cabeza le sale un adorno: un "!", gotas de sudor,
+"zzz", un bombillo, estrellas.
+
+**Términos técnicos:** animación por capas (cut-out animation) con anticipación, take con sobrepaso (overshoot),
+squash and stretch que conserva el volumen y follow-through (la cabeza va 3 frames detrás del cuerpo). Cada frame es
+una función pura del tiempo, así que el render en paralelo no parpadea. Para recordarlo: "se encoge, cambia, rebota".
+
+| emoción | cara | pose | adorno |
+|---|---|---|---|
+| neutral | sonrisa | brazos abajo | — |
+| hablando | boca abierta y cerrada | saluda | — |
+| feliz | ojos ^ ^, risa grande | saluda | brillo |
+| sorprendido | ojos grandes, boca O | brazos abajo | ! |
+| preocupado | cejas arriba al centro, boca temblorosa | con el celular | gotas de sudor |
+| cansado | párpados caídos, boca plana | con el celular | zzz |
+| pensando | mira arriba, una ceja arriba | brazos abajo | ... |
+| idea | ojos ^ ^, risa grande | saluda | bombillo |
+| celebrando | ojos de estrella | brazos arriba | estrellas |
+| decidido | ceño firme, media sonrisa | brazos abajo | — |
+| picaro | guiño | saluda | brillo |
+
+- `tools/dibujarLionExpresiones.py`: dibuja las capas en `public/lion/` (cabezas `cabeza-*.png`, cuerpos `cuerpo-*.png`).
+  Tarda unos 8 minutos; los PNG ya están en el repo.
+- `src/lion/emociones.js`: las recetas de cada emoción y `emocionEnFrame(claves, frame)`, solo cuentas.
+- `src/lion/Lion.jsx`: `<LionAnimado claves={[[0, 'cansado'], [1.5, 'sorprendido']]} />`.
+- `src/estilos.js`: 4 estilos (vivo, papel, pizarra, noche), uno por etapa del embudo (TOFU vivo, MOFU noche,
+  BOFU papel), la lista de cosas prohibidas y `promptGuionPorTomas()` para pedirle a la IA un guion por tomas de 3 s
+  con las emociones de Lion.
+- `src/Expresiones.jsx`: la muestra `LionActua` (15 s, 5 tomas) y la hoja `LionHoja` con todas las caras.
+
+```bash
+npx remotion render src/index.jsx LionActua out/lion-expresiones-muestra.mp4
+npx remotion still src/index.jsx LionHoja out/hoja.png
+```
+
+## ADR-033: emociones de Lion, estilos y prompts tomados de tres colecciones públicas (21 dic 2026)
+
+**Contexto.** Johan aprobó usar como referencia tres colecciones públicas de videos hechos con código, para que Lion
+actúe con emociones y la oficina reutilice estilos y prompts.
+
+**Qué se leyó y qué se tomó** (se leyó el código y las licencias; no se ejecutó ningún script de esos repositorios):
+
+| colección | licencia | qué se tomó |
+|---|---|---|
+| ClaudeAnimationBase (John Heibel) | MIT | La idea de emoción = cara + color + movimiento + reacción; cambiar de emoción con anticipación y rebote, nunca de golpe; nada se queda quieto; principios de animación. Código propio, ni una línea copiada. |
+| Opus Video Prompts (joeseesun) | sin licencia | Solo ideas de cómo pedir: guion por tomas antes del código, lista de prohibidos, cada frame depende solo del tiempo, revisar cuadros sueltos antes de armar. Ningún texto copiado: sin licencia, todos los derechos son del autor. |
+| Awesome Opus 5.5 Videos (yihui-dev) | MIT (la colección; cada prompt es de su autor) | Cuáles técnicas usa la mayoría (canvas, SVG, Three.js) y la estructura de los prompts de explicadores. Ningún prompt copiado. |
+
+**Decisión.** Lion por capas con 11 emociones y 4 poses, emociones con anticipación y rebote, 4 estilos atados al
+embudo y una plantilla de guion propia en español. No se instaló ni se usa ningún paquete de esos repositorios.
+
+**Riesgos y cosas sin confirmar.**
+- La oficina todavía no usa `promptGuionPorTomas()` ni las emociones: falta conectarlo al guionista y al armado.
+- Los párpados de "cansado" y "decidido" se notan un poco con luz fuerte.
+- Las caras se dibujan con Python y tardan unos 8 minutos en volver a salir.
