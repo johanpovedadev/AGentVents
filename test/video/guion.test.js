@@ -90,12 +90,16 @@ test('geminiGuionista: recibe la ficha del personaje y si se sale de ella se usa
 
 test('guion con gancho: el titular toma el tipo de gancho ganador (sin cifras) y la IA recibe la estructura, no la frase', async () => {
   const permitidos = require('../../services/video/pruebaSocial').numerosPermitidos();
-  for (const tipo of Object.keys(g.TITULAR_POR_TIPO)) {
+  for (const tipo of Object.keys(g.TITULAR_POR_TIPO).filter((t) => t !== 'historia')) {
     const r = await g.guionSimulado(viral('clientes que faltan'), { tipo });
     assert.equal(r.titular, g.TITULAR_POR_TIPO[tipo]);
     assert.equal(r.gancho, tipo);
     for (const n of r.titular.match(/\d+/g) || []) assert.ok(permitidos.has(n), `cifra ${n}`);
   }
+  // Lección del primer video (ADR-030): la historia en primera persona no se usa; queda la pregunta de la plantilla.
+  const historia = await g.guionSimulado(viral('clientes que faltan'), { tipo: 'historia' });
+  assert.deepEqual([historia.titular, historia.gancho], [g.PLANTILLAS['clientes que faltan'].titular, null]);
+  assert.equal(g.promptGancho({ tipo: 'historia', descripcion: 'historia personal' }), '');
   const pregunta = await g.guionSimulado(viral('clientes que faltan'), { tipo: 'pregunta' });
   assert.equal(pregunta.titular, g.PLANTILLAS['clientes que faltan'].titular, 'la pregunta usa el titular de la plantilla');
   assert.equal((await g.guionSimulado(viral('x'))).gancho, null);
@@ -122,4 +126,38 @@ test('guion con gancho: el titular toma el tipo de gancho ganador (sin cifras) y
   assert.equal(sinGancho.gancho, null);
   const caida = await g.escribirGuion(viral('clientes que faltan'), { guionista: async () => { throw new Error('x'); }, gancho: { tipo: 'pov' } });
   assert.equal(caida.titular, g.TITULAR_POR_TIPO.pov, 'si la IA falla, la plantilla también usa el gancho');
+});
+
+test('embudo: la etapa "atraer" saca el tutorial práctico y la IA recibe la etapa y las lecciones', async () => {
+  const lecciones = require('../../services/video/lecciones');
+  const t = await g.guionSimulado(viral('clientes que faltan'), { tipo: 'pov' }, 'atraer');
+  assert.equal(t.titular, g.PLANTILLA_TUTORIAL.titular, 'el tutorial no cambia su titular por el gancho');
+  assert.deepEqual([t.tema, t.gancho, t.etapa], [lecciones.TEMA_TUTORIAL, null, 'atraer']);
+  assert.match(t.texto, /mensaje de bienvenida.*mensaje de ausencia.*respuestas rápidas.*GUÍA/);
+  assert.ok(t.texto.split(/\s+/).length <= 50);
+  const id = await g.guionSimulado(viral('otro tema'), null, 'identificar');
+  assert.deepEqual([id.titular, id.tema], [g.PLANTILLAS['contestar WhatsApp'].titular, 'contestar WhatsApp']);
+  const conViral = await g.guionSimulado(viral('clientes que faltan'), null, 'autoridad');
+  assert.equal(conViral.tema, 'clientes que faltan', 'con viral de un tema conocido manda el viral');
+
+  let prompt;
+  class FakeGemini {
+    getGenerativeModel() {
+      return { generateContent: async (x) => { prompt = x; return { response: { text: () => '{"titular":"Configura tu WhatsApp hoy","texto":"Entra a Herramientas para la empresa y activa el mensaje de ausencia."}' } }; } };
+    }
+  }
+  const marca = { prompt: () => '', revisar: () => ({ ok: true, problemas: [] }) };
+  const escribir = g.geminiGuionista({ apiKey: 'k', Gemini: FakeGemini, personalidad: { texto: '' }, marca });
+  const r = await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir, gancho: { tipo: 'pov', descripcion: 'POV' }, etapa: 'atraer' });
+  assert.deepEqual([r.fuente, r.tema, r.gancho, r.etapa], ['gemini', lecciones.TEMA_TUTORIAL, null, 'atraer']);
+  assert.match(prompt, /TUTORIAL PRÁCTICO/);
+  assert.match(prompt, /Lo que aprendimos de los videos anteriores/);
+  assert.doesNotMatch(prompt, /usa este tipo de gancho/, 'el tutorial no usa el gancho del banco');
+  const ident = await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir, gancho: { tipo: 'pov', descripcion: 'POV' }, etapa: 'identificar' });
+  assert.deepEqual([ident.tema, ident.gancho], ['clientes que faltan', 'pov']);
+  assert.match(prompt, /se identifique con su problema/);
+  await g.escribirGuion(viral('clientes que faltan'), { guionista: escribir });
+  assert.doesNotMatch(prompt, /TUTORIAL PRÁCTICO|se identifique/, 'sin etapa no agrega instrucción de etapa');
+  const caida = await g.escribirGuion(null, { guionista: async () => { throw new Error('x'); }, etapa: 'atraer' });
+  assert.equal(caida.titular, g.PLANTILLA_TUTORIAL.titular);
 });

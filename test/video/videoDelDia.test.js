@@ -178,3 +178,37 @@ test('ganchosDelBanco: sin base devuelve vacío; con base lee los validados; si 
     if (antes === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = antes;
   }
 });
+
+test('videoDelDia: sigue el embudo (tutorial si no hubo uno en los últimos 3) y lo dice en el mensaje', async () => {
+  const { temasRecientes } = require('../../services/video/videoDelDia');
+  const lecciones = require('../../services/video/lecciones');
+  let temasDe;
+  const base = {
+    findVirals: async () => ({ success: true, data: { simulado: false, ganadores: [ganador] } }),
+    escribirGuion: async (v, o) => guionSimulado(v, o.gancho, o.etapa),
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4',
+    cargarGanchos: async () => []
+  };
+  const r = await videoDelDia({ tenantId: 4 }, { ...base, cargarTemas: async (t) => { temasDe = t; return ['contestar WhatsApp']; } });
+  assert.equal(temasDe, 4);
+  assert.equal(r.data.etapa, 'atraer');
+  assert.equal(r.data.video.opts.tema, lecciones.TEMA_TUTORIAL, 'el video queda anotado como tutorial para la próxima rotación');
+  assert.match(formatVideoDelDia(r), /Etapa del embudo: Atraer: tutorial práctico/);
+  const sigue = await videoDelDia({ tenantId: 4 }, { ...base, cargarTemas: async () => [lecciones.TEMA_TUTORIAL] });
+  assert.equal(sigue.data.etapa, 'identificar');
+  const forzada = await videoDelDia({ tenantId: 4, etapa: 'autoridad' }, { ...base, cargarTemas: async () => [] });
+  assert.equal(forzada.data.etapa, 'autoridad');
+  assert.doesNotMatch(formatVideoDelDia({ ...forzada, data: { ...forzada.data, etapa: 'otra' } }), /Etapa del embudo/);
+
+  const antes = process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL;
+  assert.deepEqual(await temasRecientes(4, { db: { query: async () => { throw new Error('no debía llamar'); } } }), []);
+  process.env.DATABASE_URL = 'postgres://prueba';
+  let sql;
+  assert.deepEqual(await temasRecientes(4, { db: { query: async (q, p) => { sql = [q, p]; return [{ tema: 'a' }, { tema: null }]; } } }), ['a', null]);
+  assert.match(sql[0], /es_prueba_de IS NULL ORDER BY created_at DESC LIMIT 3/);
+  assert.deepEqual(sql[1], [4]);
+  assert.deepEqual(await temasRecientes(4, { db: { query: async () => { throw new Error('caída'); } } }), []);
+  if (antes === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = antes;
+});
