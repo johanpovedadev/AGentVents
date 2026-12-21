@@ -39,3 +39,19 @@ test('si el informe falla devuelve el error', async () => {
   assert.deepEqual(await runScheduledReport('ventas', fakeAgent({ success: false, error: 'Lion caído' })), { success: false, error: 'Lion caído' });
   assert.deepEqual(await runScheduledReport('ventas', fakeAgent(undefined)), { success: false, error: 'sin detalle' });
 });
+
+test('ventas manda también los resultados de los mensajes, y su falla se reporta', async () => {
+  const agent = fakeAgent({ success: true });
+  let llamadas = 0;
+  const ok = await runScheduledReport('ventas', agent, { outreachReport: async () => { llamadas += 1; return { success: true }; } });
+  assert.deepEqual(ok, { success: true });
+  assert.equal(llamadas, 1);
+
+  assert.deepEqual(await runScheduledReport('ventas', agent, { outreachReport: async () => ({ success: false, error: 'CRM caído' }) }),
+    { success: false, error: 'resultados de los mensajes: CRM caído' });
+  assert.deepEqual(await runScheduledReport('ventas', agent, { outreachReport: async () => undefined }),
+    { success: false, error: 'resultados de los mensajes: sin detalle' });
+  // Los otros informes no lo llaman.
+  await runScheduledReport('marketing', agent, { outreachReport: async () => { llamadas += 1; return { success: true }; } });
+  assert.equal(llamadas, 1);
+});
