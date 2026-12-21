@@ -179,4 +179,24 @@ async function updateStage(prospectId, stage) {
   });
 }
 
-module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, createTenant, updateTenantProducts, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };
+/** Videos del registro de contenido del CRM (los del tenant del usuario con que entra AGentVents). */
+async function listContentPosts() {
+  return lionRequest('/content-posts');
+}
+
+/** Anota un video en el registro de contenido del CRM (red, tema, gancho...). */
+async function createContentPost(post) {
+  return lionRequest('/content-posts', { method: 'POST', body: JSON.stringify(post) });
+}
+
+/** Mediciones guardadas de un video, de la más vieja a la más nueva. */
+async function listContentMetrics(postId) {
+  return lionRequest(`/content-posts/${encodeURIComponent(postId)}/metrics`);
+}
+
+/** Guarda una medición nueva de un video (vistas, me gusta, tiempo promedio...). No borra las anteriores. */
+async function recordContentMetrics(postId, metricas) {
+  return lionRequest(`/content-posts/${encodeURIComponent(postId)}/metrics`, { method: 'POST', body: JSON.stringify(metricas) });
+}
+
+module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, createTenant, updateTenantProducts, recordMessages, updateNextAction, addNote, updateTags, updateTemperature, listContentPosts, createContentPost, listContentMetrics, recordContentMetrics };

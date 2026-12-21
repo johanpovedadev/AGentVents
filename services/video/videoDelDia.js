@@ -4,12 +4,27 @@ const { escribirGuion } = require('./guion');
 const { agenteBranding } = require('../branding/agenteBranding');
 const { enviarABandeja } = require('./bandeja');
 const ganchos = require('../social/ganchos');
+const lecciones = require('./lecciones');
 
 /** Ganchos validados guardados en la base (últimos 30 días). Si no hay base o falla, sigue sin ellos. */
 async function ganchosDelBanco(tenantId, { db = require('../social/db') } = {}) {
   if (!process.env.DATABASE_URL) return [];
   try {
     return await ganchos.ganchosValidados(db, tenantId);
+  } catch (_) {
+    return [];
+  }
+}
+
+/** Temas de tus últimos videos (sin las versiones del salón), del más nuevo al más viejo. Sin base: []. */
+async function temasRecientes(tenantId, { db = require('../social/db') } = {}) {
+  if (!process.env.DATABASE_URL) return [];
+  try {
+    const filas = await db.query(
+      `SELECT tema FROM social.video_job WHERE tenant_id = $1 AND es_prueba_de IS NULL ORDER BY created_at DESC LIMIT 3`,
+      [tenantId]
+    );
+    return filas.map((f) => f.tema);
   } catch (_) {
     return [];
   }
@@ -35,6 +50,7 @@ async function videoDelDia(opts = {}, deps = {}) {
     escribirGuion,
     enviarABandeja,
     cargarGanchos: ganchosDelBanco,
+    cargarTemas: temasRecientes,
     ...deps
   };
   // El agente de branding se carga aquí para que cada video lea la ficha del personaje del día.
@@ -60,7 +76,9 @@ async function videoDelDia(opts = {}, deps = {}) {
   const delBanco = await d.cargarGanchos(tenantId);
   const deHoy = busqueda.success ? (busqueda.data.ganchos || []) : [];
   const gancho = ganchos.mejorTipo([...delBanco, ...deHoy]);
-  const guion = marca.aplicar(await d.escribirGuion(viral, { gancho }));
+  // Embudo de 3 etapas (ADR-030): toca tutorial si en los últimos 3 videos no hubo uno; si no, la etapa que sigue.
+  const etapa = opts.etapa || lecciones.etapaSiguiente(await d.cargarTemas(tenantId));
+  const guion = marca.aplicar(await d.escribirGuion(viral, { gancho, etapa }));
   if (guion.aviso) avisos.push(guion.aviso);
   if (!guion.revision.ok) avisos.push(`El guion no sigue del todo la ficha de ${guion.personaje}: ${guion.revision.problemas.join(', ')}.`);
 
@@ -91,7 +109,7 @@ async function videoDelDia(opts = {}, deps = {}) {
       avisos.push(`No pude dejarlo en la bandeja de Jarvis: ${error.message}`);
     }
   }
-  return { success: true, data: { viral, guion, gancho, video: video.data, enBandeja, avisos } };
+  return { success: true, data: { viral, guion, gancho, etapa, video: video.data, enBandeja, avisos } };
 }
 
 /** Mensaje de Telegram para Johan. */
@@ -104,6 +122,7 @@ function formatVideoDelDia(result) {
     const autor = viral.author && viral.author.handle ? `@${viral.author.handle}` : 'un video';
     lineas.push(`Idea tomada de ${autor} (${viral.score}× su normal)${viral.permalink ? `: ${viral.permalink}` : ''}`);
   }
+  if (result.data.etapa && lecciones.EMBUDO[result.data.etapa]) lineas.push(`Etapa del embudo: ${lecciones.EMBUDO[result.data.etapa].nombre}`);
   lineas.push(`Titular: ${guion.titular}`, `Texto: ${guion.texto}`, `Archivo: ${video.archivo}`);
   if (result.data.gancho) lineas.push(`Gancho: ${result.data.gancho.descripcion} (gana en ${result.data.gancho.creadores} ${result.data.gancho.creadores === 1 ? 'creador' : 'creadores'})`);
   if (guion.personaje) {
@@ -116,4 +135,4 @@ function formatVideoDelDia(result) {
   return lineas.join('\n');
 }
 
-module.exports = { videoDelDia, formatVideoDelDia, ganchosDelBanco };
+module.exports = { videoDelDia, formatVideoDelDia, ganchosDelBanco, temasRecientes };

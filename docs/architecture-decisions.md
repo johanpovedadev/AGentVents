@@ -456,7 +456,38 @@ oficina, el analista y el reporte de referentes cuando no reciben `--tenant`.
 está, no hace nada). Se hizo por la API y no con una migración de Flyway porque la V28 la tiene otro PR abierto de
 lion-platform-api. Para recordarlo: "buscar por nombre, no por número".
 
-## ADR-030: Videos muy coloridos por defecto
+## ADR-030: Lo que dejó el primer video y el embudo de 3 etapas quedan en el código de la oficina (21 dic 2026)
+
+**Contexto.** El primer video hecho con IA ("Vivía AMARRADO a mi negocio", reel de prueba del 20 dic) tuvo 187
+vistas, 7 s de tiempo promedio, 100 % de omisiones y 0 seguidores nuevos; la retención cae de 100 % a cerca de 35 % en
+el primer segundo y nadie llega al final de sus 45 s. De los que se quedaron, 50 % dio me gusta y 50 % lo guardó.
+El mismo día Johan pidió que la oficina use el embudo de 3 etapas de un video de referencia sobre ganar seguidores
+(atraer con contenido práctico, que el dueño se identifique con su problema, autoridad con casos).
+
+**Decisión.** `services/video/lecciones.js` guarda el primer video con sus números y cinco lecciones, todas marcadas
+como hipótesis (la muestra es de 2 espectadores): gancho sobre el dolor del que mira y no en primera persona,
+movimiento desde el segundo 0, 15 a 20 s (tope 30), mantener el fondo del mensaje y medir todo en el salón. Las leen:
+- el guionista (`guion.js`): no usa el tipo de gancho "historia" y la IA recibe las lecciones en el prompt;
+- Lion (`oficina/lion.js`): anota como nota, sin devolver, un video de más de 20 s o un gancho en primera persona;
+- el productor (`ffmpeg.js`): Lion da saltos grandes en el primer segundo y medio;
+- el salón (`salon/salon.js`): si el gancho del maestro es una historia, la ronda de estilos usa el gancho del
+  problema, y avisa si el maestro pasa de 30 s;
+- la jornada (`scripts/oficina.js`): deja el primer video con su medición en el registro de videos del CRM
+  (`/content-posts`), una sola vez.
+El embudo vive en el mismo archivo con sus nombres de marketing: TOFU (atraer: tips, tutoriales paso a paso, listas y
+herramientas gratis; meta alcance y seguidores), MOFU (identificar: problemas y errores del dueño, romper creencias y
+cómo lo resuelve el agente; meta "esta persona tiene la solución") y BOFU (vender: el agente en acción, casos con
+resultados, antes y después; meta ventas). El guionista etiqueta cada video (`embudo: 'TOFU' | 'MOFU' | 'BOFU'`) y
+`etapaSiguiente` mantiene la mezcla: pide un tutorial si en los últimos 3 videos no hubo uno y si no rota
+TOFU → MOFU → BOFU. Si el tema del viral no es de la etapa que toca, manda la etapa. El tutorial sin IA es real y se aplica hoy (Herramientas para la
+empresa de WhatsApp Business: bienvenida, ausencia y respuestas rápidas). Las cifras de los casos del video de
+referencia son del que vende la clase y no se usan.
+
+**Por qué.** Guardarlo en el código (y no en una nota) hace que cada corrida lo aplique sin que nadie lo repita, y
+queda en el historial de Git con el porqué. Notas y no bloqueos porque con tan pocos datos es hipótesis: el salón de
+pruebas es el que confirma o tumba cada regla. Truco para recordarlo: "post mortem" = anotar qué pasó y qué cambia.
+
+## ADR-032: Videos muy coloridos por defecto
 
 **Contexto:** Johan, 20 dic 2026: "la idea es que cambie cada 3 segundos para que la gente no se aburra y está muy colorido". El cambio de toma cada 3 s ya estaba (ADR-011, `VIDEO_SEGUNDOS_TOMA`).
 

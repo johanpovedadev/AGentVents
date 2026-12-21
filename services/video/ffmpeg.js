@@ -63,13 +63,19 @@ function enableHabla(habla) {
   return `(${tramos.join('+')})*lt(mod(t,0.3),0.15)`;
 }
 
+// Lección del primer video (21 dic 2026, ADR-030): algo se mueve desde el segundo 0. Lion da saltos grandes en el
+// primer segundo y medio y después se queda con el rebote suave de siempre.
+const SALTO_INICIAL_S = 1.5;
+const SALTO_INICIAL_PX = 90;
+
 /**
- * Filtros del personaje: la pose cerrada siempre, rebotando suave; la abierta encima solo mientras habla.
+ * Filtros del personaje: la pose cerrada siempre, rebotando suave (con saltos grandes al empezar); la abierta encima
+ * solo mientras habla.
  * Devuelve las entradas extra y los filtros, que se encadenan después de las tomas.
  */
 function personajeFilters(personaje, firstIndex, from) {
   const t = PERSONAJE_TAM;
-  const y = `H-h-40-12*abs(sin(t*2.2))`;
+  const y = `H-h-40-12*abs(sin(t*2.2))-${SALTO_INICIAL_PX}*abs(sin(t*8))*max(0,1-t/${SALTO_INICIAL_S})`;
   const x = '(W-w)/2';
   return {
     inputs: ['-loop', '1', '-i', personaje.cerrada, '-loop', '1', '-i', personaje.abierta],
@@ -170,4 +176,4 @@ function probeDuration(file, { bin = process.env.FFPROBE_PATH || 'ffprobe', exec
   });
 }
 
-module.exports = { buildArgs, saturacionDe, SATURACION, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM };
+module.exports = { buildArgs, saturacionDe, SATURACION, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM, SALTO_INICIAL_S, SALTO_INICIAL_PX };

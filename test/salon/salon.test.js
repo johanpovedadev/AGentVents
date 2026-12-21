@@ -288,3 +288,19 @@ test('opcionesEnv: valores por defecto y lo que se puede cambiar', () => {
   const c = salon.opcionesEnv({ SALON_AUTO: '0', SALON_HORAS_MEDIR: '48', SALON_CADA_DIAS: 'x', SALON_GRADUACION: 'ss_performance', SALON_DIR: '/s' });
   assert.deepEqual([c.auto, c.horasMedir, c.cadaDias, c.graduacion, c.dir], [false, 48, 3, 'SS_PERFORMANCE', '/s']);
 });
+
+test('armarLote: con un maestro de historia en primera persona y largo, aplica las lecciones del primer video', async () => {
+  const archivo = maestroArchivo();
+  const db = dbFalsa({ maestros: [{ ...MAESTRO(archivo), titular: 'Vivía AMARRADO a mi negocio' }] });
+  const { deps } = depsArmado({ db, probe: async () => 45 });
+  const r = await salon.armarLote({ tenantId: 1 }, deps);
+  assert.equal(r.success, true, r.error);
+  assert.ok(r.data.versiones.every((v) => v.gancho === 'problema'), 'los 6 estilos van con el gancho del problema');
+  assert.match(r.data.avisos[0], /historia en primera persona; .* gancho del problema/);
+  assert.match(r.data.avisos[1], /dura 45 s; la lección del primer video dice 15 a 20 s/);
+  assert.match(salon.formatLote(r), /⚠️ El gancho del video/);
+
+  const forzado = await salon.armarLote({ tenantId: 1, gancho: 'nicho', forzar: true }, depsArmado({ db: dbFalsa({ maestros: [{ ...MAESTRO(maestroArchivo()), titular: 'Vivía AMARRADO a mi negocio' }] }) }).deps);
+  assert.ok(forzado.data.versiones.every((v) => v.gancho === 'nicho'), 'si dices el gancho, manda el tuyo');
+  assert.deepEqual(forzado.data.avisos, []);
+});

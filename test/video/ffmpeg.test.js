@@ -71,6 +71,8 @@ test('buildArgs con personaje: dos imágenes en bucle, boca abierta solo mientra
   assert.match(filtro, /\[2:v\]scale=620:620,format=rgba\[pc\]/);
   assert.match(filtro, /\[3:v\]scale=620:620,format=rgba\[pa\]/);
   assert.match(filtro, /\[cat\]\[pc\]overlay/);
+  // Lección del primer video (ADR-030): Lion da saltos grandes en el primer segundo y medio.
+  assert.match(filtro, /y='H-h-40-12\*abs\(sin\(t\*2\.2\)\)-90\*abs\(sin\(t\*8\)\)\*max\(0,1-t\/1\.5\)'/);
   assert.match(filtro, /enable='\(between\(t,0,2\)\+between\(t,2\.5,4\)\)\*lt\(mod\(t,0\.3\),0\.15\)'/);
   assert.match(filtro, /\[p2\]subtitles='subs\.srt'.*Alignment=10/);
   assert.equal(args[args.indexOf('-map') + 1], '[subs]');

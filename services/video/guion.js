@@ -2,6 +2,7 @@ const { geminiModel } = require('../aiModel');
 const { cargarPersonalidad } = require('./personalidad');
 const { agenteBranding } = require('../branding/agenteBranding');
 const pruebaSocial = require('./pruebaSocial');
+const lecciones = require('./lecciones');
 
 /**
  * Guionista del video del día: convierte un video viral (y su explicación) en el titular y el texto que dice el
@@ -15,6 +16,8 @@ const pruebaSocial = require('./pruebaSocial');
  * solo con ALLOW_REAL_AI=1. Regla del ecosistema: la IA no inventa cifras. Los únicos números permitidos son los de
  * la prueba social real (pruebaSocial.js); un guion con cualquier otro número se rechaza y se usa la plantilla.
  * Con el banco de ganchos (ADR-016) el titular toma el TIPO de gancho que más rinde (pregunta, error común, POV...).
+ * Desde el 21 dic 2026 también lee las lecciones de los videos ya medidos (lecciones.js, ADR-030): no usa un tipo de
+ * gancho que una lección dijo evitar (la historia en primera persona) y la IA recibe esas lecciones en el prompt.
  */
 
 const CTA = 'Escribe GUÍA y te muestro cómo funciona.';
@@ -43,6 +46,12 @@ const PLANTILLAS = {
     texto: 'Desde donde esté, incluso viajando, el negocio sigue agendando. Abres en la mañana y las citas ya están confirmadas. Eso hace el agente que instalo en tu WhatsApp.'
   }
 };
+// Etapa "atraer" del embudo (ADR-030): tutorial práctico que se aplica hoy. Son opciones reales de WhatsApp Business
+// (Herramientas para la empresa: mensaje de bienvenida, mensaje de ausencia y respuestas rápidas). Sin cifras.
+const PLANTILLA_TUTORIAL = {
+  titular: 'Configura esto hoy en tu WhatsApp Business',
+  texto: 'Entra a Herramientas para la empresa. Primero, mensaje de bienvenida con tus servicios. Segundo, mensaje de ausencia para la noche. Tercero, respuestas rápidas con tus horarios. Guárdalo y hazlo hoy.'
+};
 const PLANTILLA_BASE = {
   titular: '¿Tu negocio vive pegado al WhatsApp?',
   texto: 'Llevo más de quince años en tecnología y hoy ayudo a negocios pequeños a no perder clientes. Mi agente contesta, muestra los horarios libres y agenda la cita por ti.'
@@ -60,9 +69,12 @@ const TITULAR_POR_TIPO = {
   como_hacer: 'Cómo agendar citas sin soltar a tu cliente'
 };
 
-/** Cambia el titular de la plantilla por uno con el tipo de gancho ganador. Sin gancho (o tipo pregunta) no cambia. */
+/**
+ * Cambia el titular de la plantilla por uno con el tipo de gancho ganador. Sin gancho (o tipo pregunta) no cambia, y
+ * tampoco si una lección dijo evitar ese tipo: la plantilla ya pregunta por el dolor del que mira.
+ */
 function conGancho(plantilla, gancho) {
-  const tit = gancho && TITULAR_POR_TIPO[gancho.tipo];
+  const tit = gancho && lecciones.tipoPermitido(gancho.tipo) && TITULAR_POR_TIPO[gancho.tipo];
   return tit ? { ...plantilla, titular: tit } : plantilla;
 }
 
@@ -81,22 +93,33 @@ function validarGuion(g, { permitidos = pruebaSocial.numerosPermitidos() } = {})
   return { titular, texto: texto.includes('GUÍA') ? texto : `${texto} ${CTA}` };
 }
 
-async function guionSimulado(viral, gancho = null) {
-  const tema = viral && viral.explicacion && viral.explicacion.tema;
+/** Etiqueta del embudo para el guion: { embudo: 'TOFU' | 'MOFU' | 'BOFU' } o nada si no hay etapa. */
+function etiqueta(etapa) {
+  return lecciones.EMBUDO[etapa] ? { embudo: lecciones.EMBUDO[etapa].sigla } : {};
+}
+
+/**
+ * Guion con plantilla. Con la etapa "atraer" del embudo siempre sale el tutorial (con su propio titular); con otra
+ * etapa, la plantilla del tema del viral o, si no hay, la de la etapa.
+ */
+async function guionSimulado(viral, gancho = null, etapa = null) {
+  if (etapa === 'atraer') return { ...validarGuion(PLANTILLA_TUTORIAL), fuente: 'plantilla', tema: lecciones.TEMA_TUTORIAL, gancho: null, etapa, ...etiqueta(etapa) };
+  const temaViral = viral && viral.explicacion && viral.explicacion.tema;
+  const tema = etapa ? lecciones.temaParaEtapa(etapa, temaViral) : temaViral;
   const p = conGancho(PLANTILLAS[tema] || PLANTILLA_BASE, gancho);
-  return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null, gancho: gancho ? gancho.tipo : null };
+  return { ...validarGuion(p), fuente: 'plantilla', tema: PLANTILLAS[tema] ? tema : null, gancho: gancho && lecciones.tipoPermitido(gancho.tipo) ? gancho.tipo : null, etapa, ...etiqueta(etapa) };
 }
 
 /** Instrucción del gancho para la IA: el tipo que gana y ejemplos que NO debe copiar. */
 function promptGancho(gancho) {
-  if (!gancho) return '';
+  if (!gancho || !lecciones.tipoPermitido(gancho.tipo)) return '';
   const ejemplos = (gancho.ejemplos || []).map((e) => e.texto).filter(Boolean).slice(0, 3);
   return `El titular es el gancho de los primeros 3 segundos: usa este tipo de gancho, que está rindiendo más de lo normal en tu nicho y en cuentas grandes: ${gancho.descripcion}. `
     + (ejemplos.length ? `Ejemplos reales solo para que veas la estructura (no copies sus palabras): ${JSON.stringify(ejemplos)}. ` : '');
 }
 
 function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personalidad = cargarPersonalidad(), marca = agenteBranding() } = {}) {
-  return async function escribir(viral, gancho = null) {
+  return async function escribir(viral, gancho = null, etapa = null) {
     const { GoogleGenerativeAI } = Gemini ? { GoogleGenerativeAI: Gemini } : require('@google/generative-ai');
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: geminiModel(), generationConfig: { responseMimeType: 'application/json' } });
     const e = (viral && viral.explicacion) || {};
@@ -106,14 +129,17 @@ function geminiGuionista({ apiKey = process.env.GEMINI_API_KEY, Gemini, personal
       + 'Toma la idea de este video que pegó, sin copiar sus palabras. Responde SOLO JSON con titular (máximo 8 palabras, pregunta o frase '
       + `que enganche) y texto (máximo 40 palabras, español de Colombia). No pongas otras cifras ni prometas resultados. `
       + `${pruebaSocial.datoParaPrompt()} `
-      + promptGancho(gancho)
+      + (etapa === 'atraer' ? '' : promptGancho(gancho))
+      + (lecciones.EMBUDO[etapa] ? `${lecciones.EMBUDO[etapa].prompt} ` : '')
+      + lecciones.promptLecciones()
       + `Idea: ${JSON.stringify({ gancho: e.gancho, tema: e.tema, formato: e.formato, comoAdaptarlo: e.comoAdaptarlo })}`;
     const result = await model.generateContent(prompt);
     const guion = validarGuion(JSON.parse(result.response.text()));
     // El agente de branding revisa que suene al personaje; si no, se usa la plantilla (que sí cumple).
     const revision = marca.revisar(guion);
     if (!revision.ok) throw new Error(`no sigue la ficha del personaje: ${revision.problemas.join(', ')}`);
-    return { ...guion, fuente: 'gemini', tema: e.tema || null, gancho: gancho ? gancho.tipo : null };
+    const tema = etapa ? lecciones.temaParaEtapa(etapa, e.tema) : (e.tema || null);
+    return { ...guion, fuente: 'gemini', tema, gancho: etapa !== 'atraer' && gancho && lecciones.tipoPermitido(gancho.tipo) ? gancho.tipo : null, etapa, ...etiqueta(etapa) };
   };
 }
 
@@ -123,12 +149,12 @@ function defaultGuionista(env = process.env) {
 }
 
 /** Escribe el guion; si la IA falla o se sale de las reglas, usa la plantilla y lo dice. */
-async function escribirGuion(viral, { guionista = defaultGuionista(), gancho = null } = {}) {
+async function escribirGuion(viral, { guionista = defaultGuionista(), gancho = null, etapa = null } = {}) {
   try {
-    return await guionista(viral, gancho);
+    return await guionista(viral, gancho, etapa);
   } catch (error) {
-    return { ...(await guionSimulado(viral, gancho)), aviso: `La IA no sirvió para el guion (${error.message}); usé la plantilla.` };
+    return { ...(await guionSimulado(viral, gancho, etapa)), aviso: `La IA no sirvió para el guion (${error.message}); usé la plantilla.` };
   }
 }
 
-module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, CTA };
+module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, PLANTILLA_TUTORIAL, CTA };

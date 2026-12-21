@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const lion = require('../../services/oficina/lion');
 const o = require('../../services/oficina/oficina');
 
-const videoBueno = { success: true, data: { guion: { descripcion: 'T\n🦁 — Lion\nEscribe GUÍA y te muestro cómo funciona.', revision: { ok: true, problemas: [] } }, video: { archivo: 'v.mp4', duracionS: 42, voz: 'google' } } };
+const videoBueno = { success: true, data: { guion: { descripcion: 'T\n🦁 — Lion\nEscribe GUÍA y te muestro cómo funciona.', revision: { ok: true, problemas: [] } }, video: { archivo: 'v.mp4', duracionS: 18, voz: 'google' } } };
 
 test('video: Lion aprueba lo que cumple la ficha y devuelve con motivos lo que no', () => {
   assert.deepEqual(lion.revisarVideo(videoBueno), { veredicto: 'aprobado', motivos: [], notas: [] });
@@ -11,7 +11,7 @@ test('video: Lion aprueba lo que cumple la ficha y devuelve con motivos lo que n
   const r = lion.revisarVideo(malo);
   assert.equal(r.veredicto, 'devuelto');
   assert.deepEqual(r.motivos, ['no hay archivo de video', 'el guion no sigue la ficha de Lion: no habla en primera persona', 'la descripción no invita a escribir GUÍA', 'dura más de 90 s (120 s)']);
-  assert.deepEqual(r.notas, ['va sin voz']);
+  assert.deepEqual(r.notas, ['va sin voz', 'dura 120 s y la lección del primer video dice 15 a 20 s']);
   assert.match(lion.revisarVideo({ success: true, data: { guion: { descripcion: 'GUÍA' }, video: { archivo: 'a', duracionS: 3 } } }).motivos[0], /dura muy poco \(3 s\)/);
   assert.equal(lion.revisarVideo({ success: true, data: { guion: { descripcion: 'GUÍA' }, video: { archivo: 'a' } } }).veredicto, 'aprobado', 'sin duración no inventa un motivo');
   assert.match(lion.revisarVideo({ success: false, error: 'FFmpeg' }).motivos[0], /no se armó el video: FFmpeg/);
@@ -38,6 +38,10 @@ test('lineaLion: texto corto para el resumen', () => {
   assert.equal(lion.lineaLion(null), '');
   assert.equal(lion.lineaLion({ veredicto: 'aprobado', motivos: [], notas: [] }), '🦁 Lion aprobó.');
   assert.equal(lion.lineaLion({ veredicto: 'aprobado', motivos: [], notas: ['va sin voz'] }), '🦁 Lion aprobó (va sin voz).');
+  // Lecciones del primer video (ADR-030): avisan, no devuelven.
+  const largo = lion.revisarVideo({ success: true, data: { guion: { titular: 'Vivía amarrado a mi negocio', descripcion: 'GUÍA' }, video: { archivo: 'a', duracionS: 45 } } });
+  assert.equal(largo.veredicto, 'aprobado');
+  assert.deepEqual(largo.notas, ['dura 45 s y la lección del primer video dice 15 a 20 s', 'el gancho habla de Lion en primera persona; la lección dice hablar del dolor del que mira']);
   assert.equal(lion.lineaLion({ veredicto: 'devuelto', motivos: ['a', 'b'], notas: [] }), '🦁 Lion lo devolvió: a; b.');
 });
 
