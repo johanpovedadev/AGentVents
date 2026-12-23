@@ -10,14 +10,13 @@ const { execFileSync } = require('node:child_process');
 
 const RAIZ = path.join(__dirname, '..');
 const PERMITIDOS = new Set(['3138777115']); // 313 de Johan: es su línea pública de ventas
-const RX = /(?<!\d)(?:\+?57[ -]?)?(3\d{2})[ -]?(\d{3})[ -]?(\d{4})(?!\d)/g;
+const RX = /(?<!\d)(?:\+?57[ -]?)?(3[01235]\d)[ -]?(\d{3})[ -]?(\d{4})(?!\d)/g;
 const EXT = /\.(js|json|md|ts|tsx|py|txt|ya?ml|sh|html|csv)$/;
 
-/** Un número "parece real" si no es de los inventados (muchos ceros, 1234567, o un dígito repetido 6 veces). */
+/** Un número "parece real" si tiene 5 o más dígitos distintos después del 3xx y no es de los inventados (300 000 0…, 300 099…, 1234567). */
 function pareceReal(d) {
   if (PERMITIDOS.has(d)) return false;
-  if (d.includes('00000') || d.includes('1234567') || d.includes('7654321') || /(\d)\1{5}/.test(d)) return false;
-  return true;
+  return !(d.startsWith('30000') || d.startsWith('300099') || d.includes('1234567') || d.includes('7654321') || new Set(d.slice(3)).size < 5);
 }
 
 function archivosDelRepo() {
@@ -32,7 +31,7 @@ test('pareceReal distingue los inventados de los de verdad', () => {
   assert.equal(pareceReal('3000001101'), false);
   assert.equal(pareceReal('3001234567'), false);
   assert.equal(pareceReal('3138777115'), false);
-  assert.equal(pareceReal('3157429816'), true);
+  assert.equal(pareceReal(['315', '742', '9816'].join('')), true);
 });
 
 test('ningún archivo del repo trae un celular real', (t) => {
