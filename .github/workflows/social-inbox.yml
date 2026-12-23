@@ -2,11 +2,8 @@ name: Escucha de mensajes de redes
 
 on:
   # Botón "Run workflow" para correrlo a mano desde la pestaña Actions.
+  # Lo programado corre en Oracle (agentvents-redes-mensajes, docs/deployment.md): sin horario aquí para no correr dos veces.
   workflow_dispatch:
-  # Cada 2 horas en el minuto :43 (GitHub retrasa más las ejecuciones en punto).
-  # Los mensajes no esperan un día: Johan quiere enterarse el mismo rato.
-  schedule:
-    - cron: '43 */2 * * *'
 
 permissions:
   contents: read

@@ -1,6 +1,6 @@
 {
   "name": "lion-agente-redes-ventas",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Agente de redes y ventas de Lion Platform: analítica de redes propia y de la competencia, informes de ventas y publicación, multi-tenant con licencias por producto.",
   "main": "services/agent.js",
   "packageManager": "pnpm@12.30.1",
