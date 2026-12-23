@@ -2,11 +2,8 @@ name: Recolector diario de redes
 
 on:
   # Botón "Run workflow" para correrlo a mano desde la pestaña Actions.
+  # Lo programado corre en Oracle (agentvents-redes-metricas, docs/deployment.md): sin horario aquí para no correr dos veces.
   workflow_dispatch:
-  # 06:17 UTC = 01:17 en Bogotá (UTC-5), todos los días. Minuto :17 y no :00
-  # porque GitHub retrasa más las ejecuciones programadas en punto.
-  schedule:
-    - cron: '17 6 * * *'
 
 permissions:
   contents: read

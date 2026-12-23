@@ -237,7 +237,7 @@ anota qué pasó y qué cambiar; el guionista, Lion y el salón lo leen en cada 
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `social-collect.yml` | Diario 01:17 Bogotá | Migraciones + recolección de redes (solo tenants con SOCIAL) |
+| `social-collect.yml` | Solo a mano (lo diario corre en Oracle) | Migraciones + recolección de redes (solo tenants con SOCIAL) |
 | `marketing-report.yml` | Solo a mano | Informes por Telegram (lo programado corre en el PC) |
 | `ci.yml` | Cada PR y push a `develop`/`main` | Pruebas con cobertura mínima del 80 % |
 
