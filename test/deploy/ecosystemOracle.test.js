@@ -1,0 +1,78 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const path = require('node:path');
+const fs = require('node:fs');
+const config = require('../../deploy/oracle/ecosystem.oracle.config.js');
+
+test('el servidor corre los 3 informes, las tareas de redes y el receptor de webhooks, cada uno a su hora', () => {
+  const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
+  assert.deepStrictEqual(Object.keys(byName).sort(), [
+    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
+    'agentvents-ventas-envio', 'agentvents-webhooks', 'agentvents-youtube-comentarios',
+  ]);
+  assert.strictEqual(byName['agentvents-ventas-envio'].cron_restart, '35 9 * * 1-5', 'ventas por WhatsApp: lunes a viernes, después del plan');
+  assert.strictEqual(byName['agentvents-youtube-comentarios'].cron_restart, '*/15 7-22 * * *', 'YouTube no tiene webhook: cada 15 min de día');
+  assert.strictEqual(byName['agentvents-seguimientos'].cron_restart, '0 6 * * 1-6');
+  assert.strictEqual(byName['agentvents-redes-mensajes'].cron_restart, '43 */2 * * *');
+  assert.strictEqual(byName['agentvents-redes-metricas'].cron_restart, '47 6 * * *', 'el resumen de redes va en la mañana');
+  assert.strictEqual(byName['agentvents-analista'].cron_restart, '30 7 * * 1', 'el analista corre el lunes, después de la foto de métricas');
+  assert.strictEqual(byName['agentvents-analista'].args, '--telegram');
+  assert.strictEqual(byName['agentvents-blog-reporte'].cron_restart, '50 5 * * 4', 'reporte del blog: jueves, como la tarea de Cowork');
+  assert.strictEqual(byName['agentvents-blog-agente'].cron_restart, '10 6 * * 5', 'borrador del blog: viernes');
+  assert.strictEqual(byName['agentvents-referentes'].cron_restart, '0 8 * * 0', 'referentes: domingo 8:00');
+  assert.strictEqual(byName['agentvents-referentes'].args, 'referentes scripts/reporteReferentes.js --telegram');
+  assert.strictEqual(byName['agentvents-oficina'].cron_restart, '0 9 * * *', 'oficina de contenido: todos los días 9:00');
+  assert.strictEqual(byName['agentvents-oficina'].args, '--telegram', 'el video llega a Telegram: Jarvis no ve la carpeta del servidor');
+  assert.strictEqual(byName['agentvents-salon'].cron_restart, '*/15 7-22 * * *', 'salón de pruebas: cada 15 min de día, sube lo aprobado y mide');
+  assert.strictEqual(byName['agentvents-salon'].args, 'salon scripts/salonPruebas.js --telegram');
+  assert.deepStrictEqual(byName['agentvents-oficina'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
+    'la oficina sale con la voz de Lion sin prender el resto de la IA');
+  assert.strictEqual(byName['agentvents-analista'].env.ALLOW_REAL_TTS, undefined, 'solo la oficina usa la voz real');
+});
+
+test('el instalador registra y para la oficina, y avisa si falta FFmpeg sin instalarlo', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  assert.match(sh, /pm2 delete [^\n]*agentvents-oficina/);
+  assert.match(sh, /pm2 stop [^\n]*agentvents-oficina/);
+  assert.match(sh, /command -v ffmpeg/);
+  assert.match(sh, /GOOGLE_TTS_API_KEY=\.\+/, 'avisa si falta la llave de la voz');
+  assert.doesNotMatch(sh, /echo[^\n]*\$\(grep[^\n]*GOOGLE_TTS/, 'nunca muestra la llave');
+  assert.doesNotMatch(sh, /^\s*sudo apt-get/m, 'no instala nada en el servidor por su cuenta');
+});
+
+test('cada tarea termina sola, en hora de Bogotá, y su script existe en el repo', () => {
+  const root = path.resolve(__dirname, '..', '..');
+  for (const app of config.apps) {
+    const servicio = config.servicios.some((s) => s.name === app.name);
+    assert.strictEqual(app.autorestart, servicio, `${app.name}: solo los servicios siempre prendidos se reinician solos`);
+    if (servicio) assert.strictEqual(app.cron_restart, undefined, `${app.name}: un servicio no tiene hora`);
+    assert.strictEqual(app.env.TZ, 'America/Bogota', app.name);
+    assert.strictEqual(app.cwd, root, app.name);
+    assert.ok(fs.existsSync(path.join(root, app.script)), `${app.name}: ${app.script}`);
+  }
+});
+
+test('el importador de chats de WhatsApp NO se muda (lee archivos del PC)', () => {
+  assert.ok(!config.apps.some((a) => /importWhatsappChats/.test(a.script)));
+});
+
+test('el instalador registra el catálogo de la oficina después de las migraciones', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  assert.ok(sh.indexOf('scripts/registrarAgentes.js') > sh.indexOf('scripts/migrate.js'));
+});
+
+test('las tareas sin registro propio pasan por scripts/conRegistro.js con su job; ventas sin guardar su mensaje', () => {
+  const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
+  const root = path.resolve(__dirname, '..', '..');
+  for (const name of ['agentvents-seguimientos', 'agentvents-ventas', 'agentvents-marketing', 'agentvents-ventas-envio', 'agentvents-blog-reporte', 'agentvents-blog-agente', 'agentvents-referentes', 'agentvents-youtube-comentarios']) {
+    const app = byName[name];
+    assert.strictEqual(app.script, 'scripts/conRegistro.js', name);
+    const partes = app.args.split(' ');
+    const script = partes[1] === '--solo-estado' ? partes[2] : partes[1];
+    assert.ok(fs.existsSync(path.join(root, script)), `${name}: ${script}`);
+    assert.strictEqual(app.job, undefined, 'job no se le pasa a PM2');
+  }
+  assert.match(byName['agentvents-ventas-envio'].args, /^ventas-313 --solo-estado scripts\/enviarPlanVentas\.js$/);
+  assert.strictEqual(byName['agentvents-seguimientos'].args, 'seguimientos scripts/runScheduledReport.js seguimientos');
+  assert.strictEqual(byName['agentvents-redes-metricas'].script, 'scripts/collectSocial.js', 'el recolector ya anota solo');
+});

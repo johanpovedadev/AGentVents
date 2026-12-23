@@ -87,7 +87,7 @@ async function ejecutarAccion(intencion) {
 
   const automatico = process.env.AUTO_APPROVE_ACTIONS === 'true';
   if (ACTION_TYPES.includes(intencion.tipo) && !automatico) {
-    await notifier.broadcast(`⏸️ Acción pendiente de aprobación\nTipo: ${intencion.tipo}\nDatos:\n${formatActionData(intencion.datos)}\n\nResponde 'aprobar' para ejecutar o 'rechazar' para descartar.`);
+    await notifier.urgente(`⏸️ Acción pendiente de aprobación\nTipo: ${intencion.tipo}\nDatos:\n${formatActionData(intencion.datos)}\n\nResponde 'aprobar' para ejecutar o 'rechazar' para descartar.`);
     return { estado: 'pendiente_aprobacion', intencion };
   }
 

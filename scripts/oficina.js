@@ -1,0 +1,87 @@
+require('dotenv').config();
+
+const { parseArgs } = require('../services/cliArgs');
+const oficina = require('../services/oficina/oficina');
+
+/**
+ * La oficina de agentes de contenido (ADR-022). Uso:
+ *   node scripts/oficina.js --estado                      tablero: qué agente está listo y qué le falta
+ *   node scripts/oficina.js --tenant 1 [--telegram]       jornada de hoy (lunes estudio, diario video); con --telegram
+ *                                                         te llega el resumen y el video
+ * En el servidor de Oracle corre sola todos los días a las 9:00 (agentvents-oficina, ADR-024).
+ *   node scripts/oficina.js --tenant 1 --solo estudio     una sola tarea: estudio | video | analista
+ * Nunca publica en público: si Lion aprueba el video, queda como borrador en TikTok y Short privado en YouTube
+ * (OFICINA_SUBIR, ADR-027); Instagram y Facebook esperan tu ✅ en Jarvis.
+ */
+function depsReales(env = process.env, propioId = null) {
+  const db = require('../services/social/db');
+  const { estudioVirales, formatEstudio } = require('../services/social/estudioVirales');
+  const { videoDelDia, formatVideoDelDia } = require('../services/video/videoDelDia');
+  const { analisisSemanal, formatAnalisis } = require('../services/video/analista');
+  const { conRegistro } = require('../services/oficina/registro');
+  // Cada tarea anota su corrida en social.job_run para la pantalla "Oficina" de Lion Platform (ADR-025).
+  const lion = require('../services/oficina/lion');
+  // Cada trabajo lo revisa Lion (aprueba o devuelve) y la corrida queda anotada con su veredicto.
+  const anotar = (job, trabajo, resumen, esperaAprobacion) => ({ tenantId }) =>
+    conRegistro({ db, job, tenantId }, async () => {
+      const r = await trabajo({ tenantId });
+      if (r && typeof r === 'object') r.revisionLion = lion.revisar(job, r);
+      return r;
+    }, { resumen, esperaAprobacion, revision: (r) => (r && r.revisionLion) || null });
+  return {
+    estudio: anotar('estudio', ({ tenantId }) => estudioVirales({ tenantId }, { db }), formatEstudio),
+    video: anotar('video', ({ tenantId }) => videoDelDia({ tenantId, ...oficina.opcionesVideo(env) }, { videoDeps: { db } }),
+      formatVideoDelDia, (r) => Boolean(r.data && r.data.video && r.data.video.archivo)),
+    analista: anotar('analista', ({ tenantId }) => analisisSemanal({ tenantId }, {
+      db,
+      listProspects: propioId && String(tenantId) === String(propioId) ? require('../services/lionPlatformClient').listProspects : null
+    }), formatAnalisis),
+    // Video aprobado: la oficina lo deja como borrador en TikTok y Short privado en YouTube (ADR-027).
+    subir: (r) => require('../services/oficina/subida').subirBorradores(r, { env }),
+    // El primer video con sus números y lecciones queda en el registro de videos del CRM (una sola vez, ADR-030).
+    lecciones: () => require('../services/video/lecciones').registrarEnCrm(),
+    formatEstudio,
+    formatVideo: formatVideoDelDia,
+    formatAnalista: formatAnalisis
+  };
+}
+
+async function main(argv = process.argv.slice(2), { env = process.env, deps, tenantPropio = require('../services/negocioPropio').tenantPropio } = {}) {
+  const a = parseArgs(argv);
+  if (a.estado) return { ok: true, texto: oficina.formatEstado(oficina.estadoOficina({ env })) };
+  // Sin --tenant la oficina trabaja para tu negocio "Lion" de Lion Platform (lo busca, lo crea o le prende SOCIAL si
+  // falta). Antes decía "Falta el tenant" en Oracle, y el 1 es Mundo Helados (20 dic 2026).
+  const propio = await tenantPropio({ env });
+  if (!a.tenant && !propio.success) return { ok: false, texto: `🏢 Jornada de la oficina: ${propio.error}`, video: null };
+  const tenantId = a.tenant || propio.id;
+  const d = deps || depsReales(env, propio.success ? propio.id : null);
+  const r = await oficina.jornada({ tenantId, solo: a.solo === true ? undefined : a.solo }, d);
+  const crm = d.lecciones ? require('../services/video/lecciones').lineaCrm(await d.lecciones()) : '';
+  const texto = [oficina.formatJornada(r), crm].filter(Boolean).join('\n');
+  return { ok: r.success, texto, video: oficina.videoDeLaJornada(r) };
+}
+
+/**
+ * Con --telegram: el resumen y, si hubo video, el archivo, para que te llegue aunque Jarvis no vea la carpeta del
+ * equipo donde se armó (el servidor de Oracle). Un fallo al mandar el video se avisa por texto y no tumba la jornada.
+ */
+// El texto va urgente: acompaña al video que espera tu ✅ hoy (si fuera al resumen, llegaría separado del video).
+async function avisar(r, { broadcast = (t) => require('../services/notifier').urgente(t), sendVideo = require('../services/telegramNotifier').sendVideo } = {}) {
+  await broadcast(r.texto);
+  if (!r.video) return;
+  const envio = await sendVideo(r.video);
+  if (!envio.success) await broadcast(`⚠️ El video quedó en el servidor (${r.video.archivo}) pero no llegó a Telegram: ${envio.error}`);
+}
+
+if (require.main === module) {
+  main()
+    .then(async (r) => {
+      console.log(r.texto);
+      if (parseArgs(process.argv.slice(2)).telegram) await avisar(r);
+      if (!r.ok) process.exitCode = 1;
+    })
+    .catch((error) => { console.error(`Error en la oficina: ${error.message}`); process.exitCode = 1; })
+    .finally(() => require('../services/social/db').close());
+}
+
+module.exports = { main, depsReales, avisar };

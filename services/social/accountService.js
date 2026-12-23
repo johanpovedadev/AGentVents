@@ -1,7 +1,7 @@
 const licenseService = require('../licenseService');
 const { cleanHandle } = require('./connectors/instagram');
 
-const PLATFORMS = ['instagram', 'youtube'];
+const PLATFORMS = ['instagram', 'youtube', 'tiktok'];
 const MAX_COMPETITORS = 10;
 
 function defaultDeps() {
@@ -9,7 +9,8 @@ function defaultDeps() {
     db: require('./db'),
     connectors: {
       instagram: require('./connectors/instagram'),
-      youtube: require('./connectors/youtube')
+      youtube: require('./connectors/youtube'),
+      tiktok: require('./connectors/tiktok')
     },
     requireProduct: licenseService.requireProduct
   };
@@ -33,6 +34,11 @@ async function addAccount({ tenantId, platform, handle, isCompetitor }, deps = {
   const license = await requireProduct(tenantId, licenseService.PRODUCTS.SOCIAL);
   if (!license.success) return license;
 
+  const connector = connectors[red];
+  if (typeof connector.enabled === 'function' && !connector.enabled()) {
+    return { success: false, error: `No se puede registrar @${usuario} en ${red}: ${connector.disabledReason()}` };
+  }
+
   if (isCompetitor) {
     const [{ total }] = await db.query(
       'SELECT count(*)::int AS total FROM social.account WHERE tenant_id = $1 AND platform = $2 AND is_competitor AND active',
@@ -44,7 +50,7 @@ async function addAccount({ tenantId, platform, handle, isCompetitor }, deps = {
   const candidate = { tenant_id: tenantId, platform: red, handle: usuario, is_competitor: Boolean(isCompetitor), external_id: null };
   let data;
   try {
-    data = await connectors[red].fetchAccount(candidate);
+    data = await connector.fetchAccount(candidate);
   } catch (error) {
     return { success: false, error: `No se pudo validar @${usuario} en ${red}: ${error.message}` };
   }

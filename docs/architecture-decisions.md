@@ -47,3 +47,517 @@ Cuando una decisión cambie no se edita el ADR viejo: se agrega uno nuevo que lo
 ## ADR-007: Telegram como único canal de avisos
 
 **Decisión:** se retira Slack. `notifier.js` se mantiene como capa para que agregar WhatsApp después no toque al resto del código.
+
+## ADR-008: Escucha de mensajes de redes por consulta cada 2 horas (Graph API)
+
+**Contexto:** Johan, 19 nov 2026: "necesitamos escuchar también los mensajes de redes". Los mensajes directos de Instagram y Messenger son prospectos que hoy se quedan fuera de Lion Platform.
+
+**Opciones:** (1) webhook de Meta en un servidor 24/7 (tiempo real, pero exige servidor público y revisión de la app); (2) consultar `/{page-id}/conversations` cada 2 horas desde GitHub Actions (elegida para empezar).
+
+**Decisión:** opción 2. Usa la misma infraestructura de ADR-004, solo APIs oficiales (ADR-005) y no necesita servidor. Los mensajes se guardan en `social.message` (idempotente por id de Meta). Si el tenant tiene licencia `CRM`, cada conversación nueva crea o actualiza un prospecto en Lion Platform, identificado por la etiqueta `ig:<id>` o `fb:<id>`. Telegram solo avisa cuando llegan mensajes nuevos sin responder o algo falla.
+
+**Consecuencia:** hasta 2 horas de demora. Igual que ADR-006, por ahora solo funciona para la página y cuenta conectadas de Johan. Cuando el servidor 24/7 esté listo se puede pasar a webhook sin cambiar la tabla ni el paso al CRM.
+
+## ADR-009: Videos virales de TikTok apagados por defecto; Apify solo con aprobación
+
+**Contexto:** Johan, 18 dic 2026: quiere un agente que encuentre los videos que se están volviendo virales en su nicho (agendas, citas, negocios locales) con sus números y por qué pegaron, para hacer su video diario. ADR-005 dice que TikTok queda fuera porque su Research API prohíbe uso comercial y la otra opción es scraping, que necesita una decisión explícita.
+
+**Opciones:** (1) no tener TikTok; (2) Apify (actor `clockworks~tiktok-scraper`, unos USD 0,20 por cada 1.000 videos) que lee datos públicos; (3) otro servicio pagado.
+
+**Decisión:** el conector `services/social/connectors/tiktok.js` existe con tres modos y arranca **apagado**. `simulado` usa datos falsos para probar todo sin gastar y nunca guarda en la base. `apify` solo corre si están `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1` (Johan) y `APIFY_TOKEN`. Mientras falte algo, el recolector y el registro de cuentas saltan TikTok y dicen por qué. El "por qué pegó" lo escribe Gemini solo con `ALLOW_REAL_AI=1`; si no, una regla simple. La IA nunca pone cifras: los números salen del conector y lo que falte es `null`.
+
+**Aprobación:** Johan aprobó Apify para TikTok el 18 dic 2026 (unos USD 0,20 por cada 1.000 videos, en su cuenta). Se enciende en el `.env` del PC con `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1` y su `APIFY_TOKEN`; el código sigue arrancando apagado en cualquier otra máquina.
+
+**Precio revisado (18 dic 2026):** la página oficial del actor (https://apify.com/clockworks/tiktok-scraper/pricing) ya no dice USD 0,20: cobra **USD 3,70 por cada 1.000 resultados** en el plan gratis (USD 3,00 en Starter, USD 2,30 en Scale) más USD 0,001 por arranque, y el plan gratis trae USD 5 de crédito al mes. El conector no usa extras de pago (descarga de videos, transcripción, comentarios). Una búsqueda de 4 términos con 20 resultados cada uno son 80 resultados, unos USD 0,30. La aprobación de Johan se dio con el precio viejo: hay que confirmarla con este.
+
+**Consecuencia:** para TikTok, esta decisión reemplaza la exclusión de ADR-005; Instagram y YouTube siguen solo con APIs oficiales. Los ganadores (2× o más sobre la mediana del autor, o del lote si el autor tiene menos de 3 videos) se guardan en `social.viral_video`, idempotente por tenant + red + id.
+
+## ADR-010: El video diario se arma en el PC con FFmpeg y nunca se publica solo
+
+**Contexto:** Johan quiere al menos un video diario usando su archivo de videos y fotos de viajes, con su voz o una voz clonada.
+
+**Decisión:** `services/video/producer.js` elige 3 a 5 tomas del archivo (videos primero, semilla para repetir el mismo resultado), arma un vertical 1080x1920 con titular arriba y subtítulos abajo, y lo deja en `data/videos/` (git lo ignora) con un registro en `social.video_job` en estado `esperando_aprobacion`. La voz puede ser `simulada` (silencio, para probar), `grabada` (un audio de Johan; con `WHISPER_CMD` saca los subtítulos de su voz) o `clonada` (ElevenLabs, solo con `ALLOW_REAL_AI=1` y llaves en `.env`). Publicar sigue pasando por la bandeja con aprobación.
+
+**Formato (Johan, 18 dic 2026):** "uno por semana con mi avatar y lo demás en muñequitos, puede ser un león". `formato.js` decide: con `--formato auto` (por defecto) el día del avatar (lunes, se cambia con `--dia-avatar`) sale el video del avatar, que ya trae su voz; los demás días habla el **león de Lion** encima de las tomas de viaje. El león es un personaje original dibujado con código (`tools/dibujarLeon.py`, dos poses en `assets/personajes/leon/`) y FFmpeg alterna la boca abierta y cerrada mientras corren los subtítulos, sin costo. El avatar con su cara es un video que Johan graba o que sale de un servicio pago (p. ej. HeyGen); no se contrata nada sin su aprobación. Si toca avatar y no hay archivo, sale el león con aviso.
+
+**Video del día:** `videoDelDia.js` une los dos agentes: el mejor viral → `guion.js` escribe un guion propio (toma la idea, no las palabras; máximo 50 palabras, cierra con "escribe GUÍA", sin cifras) → el productor lo arma. La voz del león (Johan, 18 dic 2026) es **Google Cloud Text-to-Speech** (`--voz google` o `VIDEO_VOZ=google`): el plan gratis de ElevenLabs no permite uso comercial y exige atribución, y Google tiene una cuota gratis mensual (1 millón de caracteres en voces Chirp 3 HD; un guion diario usa unos 300). Voz por defecto `es-US-Chirp3-HD-Charon` (Google no tiene es-CO). La llave va en `GOOGLE_TTS_API_KEY` (encabezado, nunca en la URL) y solo corre con `ALLOW_REAL_AI=1`. Sin voz configurada el video sale con subtítulos y el mensaje lo dice.
+
+**El león es Johan (18 dic 2026):** "que sea un clon de león con mi forma de ser". `personalidad.js` guarda cómo es y cómo habla (lo que él dijo de sí mismo) y se puede reemplazar con `data/archivo/personalidad.md` sin tocar código. Las plantillas están escritas en su voz y Gemini recibe la personalidad al inicio del prompt. Su material va en `data/archivo/` (git lo ignora).
+
+**Consecuencia:** el PC necesita FFmpeg. No hay servidor nuevo ni puerto nuevo.
+
+## ADR-011: Publicador y analista del video diario; toma cada 3 segundos y prueba social real
+
+**Contexto:** el plan de contenido define cinco agentes (buscador de virales, base de estadísticas, productor, publicador y analista). Johan, 18 dic 2026: "terminemos lo que faltó de los agentes de redes"; "que cualquier video cambie de toma cada 3 segundos para que la gente no se aburra"; y compartió el informe real del agente del estudio de pilates para usarlo en los guiones.
+
+**Decisión:**
+- **Publicador:** `videoDelDia` deja el video en la bandeja de Jarvis (`data/publicar/pendientes`) con su texto y un `.job` con el id de `social.video_job`. Con ✅ sale como reel en Instagram y video en Facebook (ya existía en `metaPublisher`), y `publishQueued` registra la publicación y los ids de cada red (migración 005). Nada se publica solo. TikTok queda fuera hasta que TikTok apruebe la app (sin eso sus videos salen privados).
+- **Analista:** `scripts/analistaSemanal.js` cruza cada video publicado con su última foto de métricas, los mensajes con "GUÍA" de las 48 h siguientes y, para la cuenta propia, los prospectos nuevos de Lion Platform en esas 48 h. Gana el que trajo conversaciones, no el de más vistas. Propone los 7 videos siguientes con la semana tipo del plan (avatar el lunes, león los demás) y marca como "medidos" los de hace más de 7 días.
+- **Toma cada 3 segundos** (`VIDEO_SEGUNDOS_TOMA`, `--segundos-toma`). Si hay menos clips que tomas, se repite el clip con otro pedazo del video. El avatar va de corrido, sin cortes, porque trae su propia voz.
+- **Prueba social:** `pruebaSocial.js` guarda los números del informe del 18 dic 2026 (96 mensajes en 15 chats en 7 días; 41 en 10 chats en un día). Son los únicos números que un guion puede traer (lista blanca). Sin teléfonos de clientes y sin el nombre del estudio hasta que la dueña dé permiso: el guion dice "un estudio de pilates en Bogotá".
+
+**Consecuencia:** el analista depende de que el recolector diario mida la cuenta de Instagram y de que la escucha de mensajes (ADR-008) esté corriendo; si falta un dato, sale "sin datos aún" y no 0.
+
+## ADR-012: Agente de branding con la ficha del personaje del león
+
+**Contexto:** Johan, 18 dic 2026: "necesitamos un agente de branding, psicología, PNL y marketing para que diseñe un personaje que enamore, que enganche". Los personajes de marca que funcionan (Juan Valdez, Phillie Phanatic, Duo de Duolingo) tienen algo en común: se ven y hablan igual durante años. Si cada guion de la IA inventa su propio tono, el león nunca se vuelve "alguien". Investigación y fuentes en `docs/marca/personaje-leon.md`.
+
+**Decisión:** `services/branding/ficha.js` guarda la ficha del personaje (nombre, historia, rasgos, voz, frases, lo que nunca hace con su patrón, cómo se ve, cómo conecta, series). Johan cambia solo lo que quiera en `data/archivo/ficha-personaje.json` (o `BRANDING_FICHA`); un archivo dañado no tumba el video: se usa la base y se avisa. `services/branding/agenteBranding.js` la aplica en dos puntos:
+1. **Antes de escribir:** `guion.js` le pasa a Gemini la ficha después de la personalidad de Johan (ADR-010). Si lo que vuelve rompe la ficha (promete resultados, mete afán falso o miedo, habla técnico, no habla en primera persona, copia un personaje famoso), se usa la plantilla y se avisa, igual que con las cifras.
+2. **Antes de armar:** `videoDelDia.js` marca el guion (personaje, firma, texto para la publicación), le pasa al productor la carpeta del dibujo del personaje y pone en el mensaje de Telegram si cumple la ficha.
+
+La PNL se trata como lo que el público entiende por ella: tiene poca evidencia (Sturt et al., 2012), así que solo se usa lo que coincide con comunicar bien (las palabras del cliente, su problema primero). Nada manipulador.
+
+**Nombre y enfoque (Johan, 18 dic 2026):** se llama **Lion**, como sus redes Ruta de Viaje Lion, y es un león viajero. "Más que glamour... nos tenemos que centrar en el avatar objetivo; lo importante es que ese león venda": la ficha guarda los avatares de cliente (citas, pedidos, turismo, automatizaciones) y una rotación por día; el agente le dice a la IA a qué cliente le habla el video de hoy. Las automatizaciones no entran a la rotación: se ofrecen a quien ya compró.
+
+**Voz y métodos de venta (Johan, 18 dic 2026):** "busca una voz que dé autoridad para la venta" y métodos probados. La ficha guarda `vozTTS` (es-US-Chirp3-HD-Orus, firme; alternativas Sadaltager, Alnilam, Charon) y la voz de Google la usa cuando `GOOGLE_TTS_VOZ` está vacío. `metodosVenta` lista Cialdini, aversión a la pérdida, StoryBrand, PAS y Made to Stick con su nivel de evidencia, y entra al prompt del guionista. Neuroventas ("cerebro reptiliano") queda fuera por falta de evidencia. `pnpm muestras-voz` deja una muestra por voz (solo con `ALLOW_REAL_AI=1` y la llave; cuota gratis de Google).
+
+**Consecuencia:** sin IA nueva, sin gasto y sin puerto. Las pruebas usan IA simulada. Cambiar al personaje (nombre, frases, dibujo, voz) es editar un JSON, no código. `pnpm marca` muestra la ficha.
+
+## ADR-013: Virales gratis con YouTube Shorts (API oficial) como fuente por defecto
+
+**Contexto:** el 18 dic 2026 se revisó el precio de Apify para TikTok (USD 3,70 por cada 1.000 resultados en el plan gratis, no USD 0,20) y Johan pidió una opción gratis. Las alternativas revisadas en fuentes oficiales:
+- **TikTok Research API:** solo para investigadores independientes o académicos sin ánimo de lucro, con solicitud aprobada (https://developers.tiktok.com/doc/about-research-api/). Un negocio no califica.
+- **Librerías de código abierto que leen TikTok o Instagram sin API** (scraping): gratis, pero van contra los términos de esas redes, se rompen cuando cambian la página y chocan con la regla 3 de AGENTS.md. Descartadas.
+- **Instagram Graph API, búsqueda por hashtag:** oficial y gratis, pero no da vistas ni el autor del video (solo likes y comentarios), máximo 30 hashtags distintos cada 7 días, y pide la función Instagram Public Content Access (https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-hashtag/top-media). Queda para después.
+- **Apify plan gratis:** USD 5 de crédito al mes sin tarjeta; al acabarse se pausa sin cobrar (https://apify.com/pricing). Alcanza para unos 1.350 videos de TikTok al mes. Sigue disponible con `--fuente tiktok`.
+- **YouTube Data API v3:** oficial, gratis con la `YOUTUBE_API_KEY` que ya usa el recolector, con cuota diaria (unas 100 búsquedas al día; https://developers.google.com/youtube/v3/determine_quota_cost). Da vistas, likes, comentarios y suscriptores del canal.
+
+**Decisión:** el buscador de virales usa YouTube Shorts por defecto (`services/social/connectors/youtubeVirales.js`): `search.list` con `videoDuration=short`, `order=viewCount`, región CO e idioma es de los últimos 90 días, luego `videos.list` y `channels.list` en grupos de 50. Misma interfaz que el conector de TikTok, así que `viralFinder` solo elige la fuente (`--fuente`, `VIRALES_FUENTE`; por defecto `youtube`) y guarda la plataforma en `social.viral_video.platform`. Modo `YOUTUBE_VIRALES=simulado` para probar sin red. TikTok con Apify queda igual (ADR-009) y no se activa solo.
+
+**Consecuencias:** cero costo y sin riesgo con los términos de las redes. YouTube Shorts no es TikTok: el público y los formatos se parecen pero no son iguales, así que de vez en cuando conviene comparar con TikTok usando el crédito gratis de Apify.
+
+## ADR-014: Virales de Instagram gratis por Business Discovery; lo demás de Instagram y TikTok, manual
+
+**Contexto:** Johan pidió (18 dic 2026) más opciones gratis para Instagram y TikTok. Revisadas en fuentes oficiales:
+- **Instagram Business Discovery** (https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/business_discovery): con nuestra cuenta de empresa se leen los datos públicos de otra cuenta Business o Creator: seguidores y sus publicaciones con likes, comentarios y `view_count`, que según la referencia de IG Media (https://developers.facebook.com/docs/instagram-platform/reference/instagram-media) solo existe en Business Discovery. No sirve para cuentas personales ni con restricción de edad. Gratis y dentro de las reglas de Meta.
+- **Instagram por hashtag:** sin vistas ni autor (ver ADR-013).
+- **Biblioteca de anuncios de Meta:** la web muestra los anuncios activos de cualquier anunciante, útil para ver a la competencia a mano. La API (`ads_archive`, https://developers.facebook.com/docs/graph-api/reference/ads_archive/) solo devuelve anuncios que llegaron a la Unión Europea o que son políticos o sociales, así que no sirve para anuncios comerciales de Colombia.
+- **TikTok Creative Center** (https://ads.tiktok.com/business/creativecenter/): tendencias de hashtags y videos por país y por industria. Sin cuenta solo muestra los 3 primeros; con una cuenta gratis de TikTok for Business se ve el ranking completo. No tiene API pública: es para mirarlo a mano.
+- **TikTok Display API** (https://developers.tiktok.com/doc/display-api-overview/): lee el perfil y los videos públicos de quien autoriza la app (Login Kit + producto aprobado). Sirve para medir los videos propios de Johan, no para buscar virales de otros.
+- **TikTok Research API:** solo investigadores sin ánimo de lucro (ADR-013).
+
+**Decisión:** nueva fuente `instagram` del buscador (`services/social/connectors/instagramVirales.js`): recibe una lista de cuentas (`--cuentas`, o `VIRALES_IG_CUENTAS`), trae hasta 50 videos o reels recientes de cada una por Business Discovery con `view_count`, y el buscador compara cada reel contra la mediana de su propia cuenta. Las cuentas que no se pueden leer se saltan y se avisan en el mensaje. Modo `IG_VIRALES=simulado` sin red. Creative Center y la Biblioteca de anuncios quedan como revisión manual; la Display API de TikTok queda para el analista de los videos propios cuando Johan quiera pedir la aprobación.
+
+**Consecuencias:** cero costo. Solo funciona con cuentas profesionales, y la lista de cuentas la mantiene Johan.
+
+
+## ADR-015: El analista mide también los videos subidos a mano y avisa si el recolector se quedó sin datos
+
+**Fecha:** 19 dic 2026. **Origen:** Johan preguntó qué pasó con el analista y si "la cuenta de donde sacamos las API colapsó".
+
+**Contexto:** el analista solo encontraba un video si el publicador lo había marcado con su número de Instagram (✅ en la bandeja). Johan sube los videos a mano como borrador (regla de sus redes), así que el analista nunca tenía videos que medir. Además, Meta responde "Invalid OAuth access token" cuando un token se daña, y ese texto quedaba callado porque el filtro de "todavía no está conectado" buscaba la palabra OAuth.
+
+**Decisión:**
+- El analista enlaza cada video del día sin número con el primer reel o video de la cuenta propia publicado en las 72 h siguientes a armarlo, que ningún otro video tenga. Si dos videos caen en el mismo reel, gana el más viejo.
+- El analista avisa si la última foto de métricas de la cuenta propia tiene 2 días o más, o si no hay ninguna.
+- El filtro de avisos calla solo "OAuth del cliente" (fase 6), no cualquier OAuth. El código 190 de Meta se traduce a "Token de Meta vencido o inválido".
+- `pnpm revisar-llaves` pregunta a Instagram y YouTube con la llamada más barata si las llaves responden, sin mostrarlas.
+- El analista corre en Oracle cada lunes a las 7:30 (`agentvents-analista`).
+
+**Consecuencias:** un reel que no es el video del día pero sale en esas 72 h se puede enlazar por error; el riesgo es bajo porque se publica un video al día. Si pasa, se corrige poniendo `ig_media_id` a mano en `social.video_job`.
+
+## ADR-016: Virales medidos contra su propio creador y banco de ganchos validados
+
+**Fecha:** 19 dic 2026. **Origen:** Johan aprobó "medir virales de verdad" y el banco de ganchos: "que se validen los videos de la competencia y también de cuentas grandes" (ejemplos: melisaescobarta, vilmanunez).
+
+**Contexto:** el buscador ya calculaba un score atípico, pero en YouTube casi nunca salían 3 videos del mismo canal en una búsqueda, así que comparaba contra la mediana de todo el lote: un video de una cuenta grande con muchas vistas parecía "viral" aunque estuviera en su normal, y el de una cuenta pequeña que se disparó quedaba escondido.
+
+**Decisión:**
+- `youtubeVirales.creatorBaselines` trae los últimos 20 videos subidos de cada canal candidato (máximo 15 canales por búsqueda: `channels.list` → lista *uploads* → `playlistItems.list` → `videos.list`, unas 25 unidades de la cuota gratis) y se quedan los Shorts (3 min o menos). El score compara cada video contra la mediana de **sus otros** videos (mínimo 5). Si no se puede, cae a la búsqueda (3+ del autor) y luego al lote, y el mensaje lo marca como "dato flojo". Instagram ya medía contra la cuenta (Business Discovery trae los reels de cada cuenta).
+- Banco de ganchos (`services/social/ganchos.js`, tabla `social.hook_bank`, migración 006): de cada video medido se guarda el gancho (título del Short o primera línea del reel), su tipo por reglas fijas (POV, error común, secreto, lista, antes y después, historia, pregunta, cómo hacer), el grupo (competencia o cuenta grande: por la lista `--grandes` / `VIRALES_CUENTAS_GRANDES` o, si no, 100.000 seguidores o más) y si quedó **validado** (rindió 2× o más de lo normal de su creador).
+- `rankingTipos` ordena los tipos por cuántos creadores distintos los validan (una fórmula que solo le sirve a una cuenta no es fórmula), luego por cantidad y mediana de score.
+- El guionista toma el tipo ganador: en plantilla cambia el titular por uno de `TITULAR_POR_TIPO`; con Gemini le da el tipo y hasta 3 ejemplos "solo para ver la estructura, sin copiar palabras". Sigue la regla de no inventar cifras.
+- `pnpm ganchos` corre cuentas grandes, competencia (Instagram) y búsquedas de YouTube en un solo informe.
+
+**Lo que no se hace:** no se descargan videos de otros para transcribir lo que dicen en los primeros 3 segundos; va contra las condiciones de YouTube e Instagram. El gancho es el texto que la API entrega, que casi siempre es el mismo que aparece escrito en pantalla.
+
+**Consecuencias:** más llamadas a YouTube (siguen siendo gratis). Una cuenta grande con un video normal ya no aparece como viral. El banco crece con cada búsqueda real; lo simulado no se guarda.
+
+## ADR-017: Un video maestro sin música de ninguna red, repartido por API (TikTok como borrador)
+
+**Fecha:** 19 dic 2026. **Origen:** Johan: "en TikTok lo publico de una vez y le subo la música; si lo subo a Instagram y después a TikTok hay veces molesta por la música; si lo subo de TikTok a Instagram funciona bien". Quiere TikTok en automático y de ahí repartir a Instagram, YouTube Shorts y donde sirva.
+
+**Contexto (fuentes oficiales, revisadas el 19 dic 2026):**
+- TikTok Content Posting API tiene dos caminos. *Direct Post* (scope `video.publish`): mientras la app no pase la auditoría de TikTok, todo lo publicado queda privado, y la guía de contenido obliga a una pantalla con privacidad elegida a mano sin valor por defecto, vista previa y consentimiento (https://developers.tiktok.com/doc/content-posting-api-get-started, https://developers.tiktok.com/doc/content-sharing-guidelines). *Upload* (scope `video.upload`): el video llega a la bandeja de TikTok del usuario como borrador y "no se publica hasta que el usuario lo termina en TikTok"; máximo 5 borradores sin publicar en 24 h (https://developers.tiktok.com/doc/content-posting-api-get-started-upload-content). Las apps no pueden poner marcas de agua ni logos.
+- Instagram: `trial_params` con `graduation_strategy` MANUAL o SS_PERFORMANCE crea reels de prueba por API (changelog del 3 dic 2025, https://developers.facebook.com/docs/instagram-platform/content-publishing). La Instagram Audio API (`GET /ig_audio`, `audio_configuration` al crear el reel) pone música de la biblioteca autorizada para apps (https://developers.facebook.com/docs/instagram-platform/content-publishing/audio-api/). Instagram no recomienda reels con logos de otras apps (Adam Mosseri, oct 2024).
+- YouTube `videos.insert` acepta los permisos `youtube.upload`, `youtube` o `youtube.force-ssl` y tiene su propio cupo de subidas (https://developers.google.com/youtube/v3/docs/videos/insert). La API no pone música de la biblioteca de YouTube.
+
+**Decisión:**
+- El video que arma el agente es el **maestro**: sin marca de agua y sin música de ninguna red. Nunca se baja un video de TikTok para subirlo a otra red.
+- Con el ✅ en Jarvis, `publishQueued` reparte ese mismo archivo: TikTok como **borrador** (Upload, `tiktokPublisher.js`; Johan le pone la música de TikTok y publica), Instagram como reel (opcional música de Instagram con `IG_AUDIO_ID` o `IG_AUDIO_BUSCAR`), YouTube como Short **privado** (`youtubePublisher.js`; opcional una canción libre de derechos mezclada bajita con `YOUTUBE_MUSICA`) y Facebook como antes. Así cada red solo ve su propia música.
+- Lo que ya salió en una red queda en `.hecho` y un reintento no lo vuelve a publicar. `social.video_job` guarda `tiktok_publish_id` y `youtube_video_id`.
+- Por defecto el video del día va a TikTok solo si está conectado, y a YouTube solo con `YOUTUBE_SUBIR=1` (las llaves de YouTube ya existen para los comentarios).
+- Reels de prueba (`reelsDePrueba.js`, `pnpm reels-de-prueba`): si un video del día rinde 2× o más de la mediana de los tuyos de los últimos 14 días, se arman 2 versiones con otro gancho en los primeros 3 s (los tipos que más ganan en el banco) y quedan en Jarvis como reels de prueba (`.prueba`), solo para no seguidores. Graduación MANUAL por defecto. Las versiones no cuentan en el analista (`es_prueba_de`).
+
+**Lo que hace Johan (no lo puede hacer un agente):** pedir en developers.tiktok.com el producto Content Posting API con `video.upload` y registrar la dirección de regreso; autorizar su TikTok una vez (`pnpm tiktok-autorizar`) y poner el refresh token en el `.env`; poner música en el borrador de TikTok y publicarlo; pasar a público el Short privado; decidir en Instagram qué reel de prueba pasa a sus seguidores.
+
+**Consecuencias:** TikTok sigue teniendo un paso a mano (la música), que es justo lo que Johan quiere hacer allá. Si TikTok aprueba algún día la auditoría, se puede cambiar a Direct Post sin tocar el resto. La Audio API puede tener menos canciones que la app.
+
+
+## ADR-018: Ventas por WhatsApp desde Oracle con Evolution, sin navegador (20 dic 2026)
+
+**Contexto.** El envío del plan de ventas corría como tarea de Cowork con el Chrome del PC de Johan (WhatsApp Web). Si
+el PC estaba apagado o se acababa la cuota de Claude, no salía nada. El 313 ya está vinculado en Evolution en Oracle
+(escucha y estados). Johan: "pásalo", "que sean menos, por ahí 5 diarios y seguimientos", y a quien ya lleva 2 o 3
+seguimientos "validar otros mensajes o qué oferta de valor podemos brindarles".
+
+**Decisión.**
+- `scripts/enviarPlanVentas.js` (PM2, lun–vie 9:35) manda el plan por `POST /message/sendText/johan313` de Evolution.
+- El plan de las 6:00 guarda los mensajes en `data/plan_ventas/<fecha>.json`; el envío los lee de ahí (sin leer las
+  notas de cientos de prospectos).
+- Mismas validaciones de la tarea de Cowork (`services/salesSender.js`), máximo 5 nuevos, seguimiento solo si respondió
+  alguna vez, pausas al azar de 4 a 9 min, horario de oficina, parada inmediata ante límite o bloqueo.
+- Lo enviado queda en `data/ventas_enviados.json` y en el CRM (outreach-sent, próximo paso y nota "ENVIADO").
+- Con 2 seguimientos enviados (`VENTAS_MAX_SEGUIMIENTOS`), el plan no repite: propone un mensaje nuevo con oferta de valor
+  y lo deja como nota "PROPUESTA" en el CRM. No se envía solo.
+- Apagado por defecto (`VENTAS_ENVIO=1` lo prende), para no mandar doble con la tarea de Cowork.
+
+**Por qué.** Sin navegador gasta casi nada en el servidor y no depende del PC ni de la cuota de Claude. Para recordarlo:
+"Evolution es el teléfono; el plan es la lista; el envío solo marca".
+
+**Riesgo.** Mandar por una API no oficial puede hacer que WhatsApp bloquee el número si se manda mucho; por eso pocos
+mensajes al día, pausas largas y parada ante cualquier aviso.
+
+## ADR-019: Reporte y agente del blog en Oracle por las API de Google (20 dic 2026)
+
+**Contexto.** El reporte del blog (jueves) y el agente del blog (viernes) eran tareas de Cowork que leían Search
+Console, AdSense y el Planificador de palabras clave en el Chrome del PC de Johan y editaban en Blogger con el mouse.
+El 18 dic fallaron por el límite semanal de Claude, y sin el PC prendido no corren. Johan: "subamos los del blog". Con
+los datos del reporte vio que lo que más rinde es actualizar las guías de "cómo llegar".
+
+**Decisión.**
+- Permiso de Google UNA vez desde el PC (`scripts\windows\autorizar_google_blog.bat` → `scripts/blogAutorizar.js`):
+  OAuth con regreso a 127.0.0.1 (el puerto se revisa antes, regla de Johan), con el mismo cliente OAuth del proyecto
+  de Google Cloud que ya usa YouTube. El refresh token queda en el `.env` (`GOOGLE_BLOG_REFRESH_TOKEN`) y
+  `mudar_agentvents_oracle.bat` lo sube al servidor (`~/agentvents/.env`, permisos 600). Nunca se escribe en un chat.
+- Permisos pedidos: `webmasters.readonly`, `adsense.readonly`, `blogger` y `adwords` (este último para no volver a
+  autorizar cuando llegue el token de desarrollador de Google Ads).
+- `scripts/blogReporte.js` (PM2, jueves 5:50): Search Console (28 días vs 28 anteriores, páginas y consultas), AdSense
+  (7 y 28 días) y las entradas de Blogger. Recomienda 2 entradas con muchas impresiones y CTR bajo o puesto 5–20, sin
+  tocar lo actualizado hace menos de 60 días; las guías de "cómo llegar" pesan el doble (`BLOG_PRIORIDAD`). Guarda
+  `data/blog/reporte_<fecha>.json` y manda el resumen a Jarvis.
+- `scripts/blogAgente.js` (PM2, viernes 6:10): toma la primera recomendación sin borrador pendiente, le pasa a la IA la
+  entrada y las búsquedas reales de Search Console, revisa la propuesta (no más corta, "En resumen", datos
+  estructurados válidos, sin precios nuevos, solo el WhatsApp 573138777115, sin comentarios HTML) y la deja como
+  BORRADOR en Blogger con la etiqueta `propuesta-actualizacion`. Si no pasa la revisión no guarda nada.
+- Publicar es `scripts/blogPublicar.js --borrador <id>`, sin tarea programada: solo cuando Johan dice "sí". Copia la
+  propuesta sobre la entrada original (PATCH) y borra el borrador.
+- IA: DeepSeek (compatible con OpenAI) o Gemini, solo con `ALLOW_REAL_AI=1`; en pruebas, `redactorSimulado`.
+- Planificador de palabras clave por la API de Google Ads (`services/blog/keywordPlanner.js`): listo pero apagado
+  hasta tener `GOOGLE_ADS_DEVELOPER_TOKEN` y `GOOGLE_ADS_CUSTOMER_ID`.
+- `instalar_agentvents.sh` ahora conserva `data/` entre versiones (antes cada actualización la dejaba vacía).
+
+**Por qué.** Las API oficiales de Google no necesitan navegador ni el PC, y casi no gastan en el servidor. Para
+recordarlo: "OAuth es prestar la llave una vez; refresh token es la llave que dura; access token es el pase de una hora".
+
+**Límite.** La tarea de Cowork verificaba precios y horarios en sitios oficiales con el navegador. El servidor no
+navega: la IA no puede agregar datos nuevos y marca "(por confirmar)" lo dudoso; esa verificación queda para Johan al
+revisar el borrador.
+
+
+## ADR-021: Tu cuenta de TikTok se mide gratis por la Display API oficial (20 dic 2026)
+
+**Contexto.** Johan publica primero en TikTok (desde el borrador que deja el publicador, ADR-017), pero el analista
+solo medía Instagram. La única forma de leer TikTok era Apify (ADR-009), que es de pago y Johan no aceptó el precio.
+
+**Decisión.**
+- `services/social/connectors/tiktokPropio.js` lee TU cuenta con la Display API: `GET /v2/user/info/` (seguidores y
+  número de videos, scope `user.info.stats`) y `POST /v2/video/list/` (vistas, likes, comentarios y compartidos de cada
+  video público, scope `video.list`). Máximo 3 páginas de 20 por corrida. Guardados, alcance y tiempo visto: `null`.
+- Mismo token que el publicador; la autorización pide los scopes de `TIKTOK_SCOPES` (por defecto solo `video.upload`,
+  para no romper lo que ya está aprobado). Llega apagado: `TIKTOK_PROPIO=apagado | simulado | api`.
+- El recolector usa este conector para la cuenta propia de TikTok (`is_competitor = false`); Apify queda solo para la
+  competencia. Lo simulado nunca se guarda.
+- El analista enlaza cada video del día con el primer video tuyo de TikTok publicado en las 72 h siguientes
+  (`video_job.tiktok_media_id`, migración 007), suma las vistas de las dos redes y avisa si TikTok deja de traer datos.
+  `tiktok_publish_id` es el id del borrador y no sirve para medir.
+
+**Por qué.** Es oficial, gratis y es la red donde más se publica. Para recordarlo: "Display API = la vitrina de TUS
+videos; Research API = la de todos, pero solo para investigadores".
+
+**Límite.** La API no entrega los mensajes directos de TikTok: los chats con GUÍA se siguen contando por Instagram y
+Messenger. La app necesita aprobados los scopes de lectura en developers.tiktok.com.
+
+## ADR-022: La oficina de agentes se dirige con una jornada fija, sin un "jefe" con IA (20 dic 2026)
+
+**Contexto.** El anuncio de la "oficina de 9 agentes" trae un jefe que reparte el trabajo. El doc "Oficina de 9
+agentes: qué es real y qué te sirve" (19 dic 2026) concluyó que Johan trabaja solo y el orden es siempre el mismo
+(buscar, armar, describir, publicar con ✅, medir), así que un jefe con IA gasta tokens sin decidir nada nuevo. Faltaba
+saber de un vistazo qué agente está listo y qué le falta.
+
+**Decisión.**
+- `services/oficina/oficina.js` + `pnpm oficina`:
+  - `--estado`: tablero de los 9 agentes (listo, falta algo, descartado) con el motivo en palabras de negocio. Solo
+    revisa si la variable existe en el `.env`; nunca muestra su valor.
+  - Jornada: en hora de Bogotá, lunes estudio de virales, todos los días video del día, domingo analista. `--solo`
+    fuerza una tarea. Si una falla, sigue con las demás; un solo resumen a Jarvis con `--telegram`.
+- La jornada nunca publica (el video queda en la bandeja para el ✅) y **no se programa sola**: ponerla en PM2 u Oracle
+  es decisión de Johan.
+- La descripción con "Escribe GUÍA" que arma la marca ahora sí es el texto del post (`bandeja.textoDelPost`).
+
+**Por qué.** Código con orden fijo = cero tokens, fácil de probar y de explicar en una entrevista. Para recordarlo:
+"orquestador = director de orquesta: no toca, solo dice quién entra".
+
+**Descartados.** Jefe con IA (lo reemplaza la jornada) y clonación de cara (costo y etiqueta de IA; Lion es animado).
+
+## ADR-023: Reporte semanal de referentes (Martell y Hormozi) gratis, en Oracle (20 dic 2026)
+
+**Contexto.** Johan: "yo no ponerme a analizar video por video, sino que se haga automático y que me llegue el reporte", sobre las cuentas de Dan Martell y Alex Hormozi. Instagram no deja leer esos perfiles sin iniciar sesión, y TikTok solo se puede leer con Apify, que es de pago (ADR-009).
+
+**Decisión.** `scripts/reporteReferentes.js` (PM2 en Oracle, `agentvents-referentes`, domingo 8:00) junta en un solo mensaje para Jarvis:
+- Instagram: el buscador de virales con fuente `instagram` (Business Discovery, ADR-014) sobre `REFERENTES_IG` (por defecto `danmartell,hormozi`): los reels que rinden 2× o más de lo normal de su propia cuenta, con gancho, tema, formato y cómo adaptarlo. Los ganadores y ganchos se guardan como en cualquier búsqueda.
+- YouTube: la prueba de competencia (`competitorProbe`) sobre `REFERENTES_YOUTUBE` (por defecto `@DanMartell,@AlexHormozi`): suscriptores, frecuencia, top 3 y temas del dueño de pyme que no tocan. ~6 unidades de cuota de 10.000 diarias.
+- Otras cuentas del nicho (ampliado el mismo día; Johan: "que vaya buscando en esas cuentas y en todas las cuentas de Instagram y de redes sociales"): el buscador de virales con fuente `youtube` busca Shorts en CUALQUIER canal por `REFERENTES_BUSQUEDAS` (por defecto: agendar citas whatsapp, conseguir clientes negocio, automatizar whatsapp negocio, clientes estudio de pilates) y el mensaje lista los creadores nuevos que pegaron, para que Johan decida si los agrega a la lista. En Instagram no hay forma gratis de buscar en todas las cuentas: la búsqueda por hashtag no da vistas ni autor (ADR-013), así que ahí solo se leen las cuentas de la lista.
+- TikTok: apagado; el mensaje lo dice. Se activa solo con el sí de Johan a Apify.
+
+**Consecuencias.** Cero costo en APIs; la búsqueda abierta gasta ~430 unidades de cuota de YouTube por semana. La explicación de cada ganador usa la IA real solo con `ALLOW_REAL_AI=1` (unos pocos videos por semana). Business Discovery solo lee cuentas Business o Creator; si alguna no se puede leer, el mensaje lo avisa y sigue con las demás. Se instala con `mudar_agentvents_oracle.bat` desde el PC.
+
+## ADR-024: La oficina de contenido corre sola en Oracle a las 9:00 (20 dic 2026)
+
+**Contexto.** Johan, por llamada el 20 dic 2026, dijo que sí a "programar la oficina de contenido para que corra sola
+a las 9 de la mañana". Esto reemplaza la línea de ADR-022 que dejaba la programación para después. En el servidor no
+están sus fotos de viaje (el `.bat` de mudanza no sube `data/`) y Jarvis, que lee la bandeja `/publicar`, corre en su
+PC, así que un video que se quede en una carpeta del servidor nadie lo vería.
+
+**Decisión.**
+- `agentvents-oficina` en `deploy/oracle/ecosystem.oracle.config.js`: `scripts/oficina.js --telegram`, todos los días
+  a las 9:00 (hora de Bogotá, `cron_restart`, termina sola). No abre puertos.
+- La jornada ya no incluye al analista: él tiene su propia tarea (lunes 7:30) y correrlo dos veces repetiría el resumen.
+  Queda `--solo analista` para correrlo a mano.
+- Video con Lion sin fotos: si la carpeta del archivo no existe o está vacía, el productor usa `assets/fondos/` (cuatro
+  fondos propios con los colores de la ficha, `tools/dibujarFondos.py`) y lo avisa. Los videos solo de viajes siguen
+  necesitando las fotos.
+- Con `--telegram` llegan el resumen y el archivo del video (`telegramNotifier.sendVideo`, límite de 50 MB de la API de
+  bots; el video del día pesa 1 a 2 MB). El video también queda en la bandeja del servidor por si Jarvis se muda allá.
+- El instalador avisa si falta FFmpeg y no lo instala solo.
+
+**Por qué.** Así el video del día existe aunque el PC esté apagado, y Johan lo recibe donde ya mira. Para recordarlo:
+"cron = despertador; PM2 = el que se acuerda de ponerlo cada noche".
+
+**Límite.** Sin `VIDEO_VOZ=google` y su llave en el `.env`, el video sale sin voz (lo dice el tablero). La oficina
+nunca publica: subirlo como borrador sigue siendo de Johan.
+
+## ADR-025: La oficina se ve en Lion Platform y Lion, el jefe, revisa cada trabajo (20 dic 2026)
+
+**Contexto.** Johan (llamada, 20 dic 2026): quiere ver en Lion Platform cómo trabajan sus agentes, como "botsitos"
+que se vean trabajando, qué hacen, cada cuánto trabajan y qué hicieron en su último informe. Y aclaró que el jefe es
+Lion: "él va a ser el que valide lo que hagan los demás". ADR-022 había descartado un jefe con IA.
+
+**Decisión.**
+- AGentVents escribe; Lion Platform solo lee, en la misma base (esquema `social`, migración 008):
+  - `social.agente`: catálogo (nombre, puesto, qué hace mientras trabaja, tarea de PM2 y su `cron`). Lo escribe
+    `scripts/registrarAgentes.js` en cada instalación, tomando la hora de `ecosystem.oracle.config.js`.
+  - `social.job_run` (ya lo usaban el recolector y los mensajes) suma `tenant_id`, `resumen` (primera línea del
+    informe, máx. 300 letras, nunca textos de clientes), `espera_aprobacion`, `revision` y `revision_motivo`.
+- `services/oficina/registro.js` anota cada corrida (RUNNING → OK/FAILED). Si la base falla, el agente trabaja igual.
+- Lion revisa con reglas fijas, **sin IA** (`services/oficina/lion.js`): el video necesita archivo, guion que cumpla la
+  ficha, descripción con GUÍA y duración de 5 a 90 s; el estudio necesita 10 virales y alguna recomendación; el
+  analista se aprueba y avisa si no hubo videos. Lo devuelto no espera el ✅ y su archivo no llega a Telegram: llega el
+  motivo. Johan sigue dando el ✅ final antes de publicar. El jefe deja de estar "descartado" en el tablero.
+
+**Por qué.** Una sola fuente de verdad (la base) y cero tokens. Para recordarlo: "control de calidad = el que revisa
+antes de que salga de la fábrica".
+
+## ADR-026: Todos los agentes que corren en el servidor salen en la Oficina (20 dic 2026)
+
+**Contexto.** Johan (llamada, 20 dic 2026): "los agentes que estén funcionando, los agentes de WhatsApp, todos los
+agentes que tengamos corriendo". El blog, las ventas del 313, los referentes, los comentarios de YouTube y los informes
+corrían en PM2 sin anotar sus corridas.
+
+**Decisión.**
+- `scripts/conRegistro.js <job> [--solo-estado] <script> [args]` envuelve la tarea sin tocar su código: la corre como
+  proceso hijo, reenvía su salida y anota en `social.job_run` si salió bien (código 0) y la primera línea que imprimió.
+- En `ecosystem.oracle.config.js`, la función `conRegistro(job, tarea)` pone esa envoltura a seguimientos, informes de
+  ventas y marketing, ventas del 313, blog (reporte y agente), referentes y comentarios de YouTube. El recolector, los
+  mensajes, la oficina y el analista ya anotan solos.
+- Ventas del 313 va con `--solo-estado`: se anota "Terminó bien" o "Falló", nunca su mensaje, que puede traer nombres
+  de clientes.
+- El catálogo (`services/oficina/catalogo.js`) suma esos 8 agentes con su puesto y lo que hacen mientras trabajan.
+  Los bots de WhatsApp y Leo Financiero los pone Lion Platform desde su propia tabla `bots`.
+
+**Por qué.** Una sola forma de anotar, sin tocar cada tarea. Para recordarlo: "envoltura = sobre: la carta (la tarea)
+va igual, el sobre (el registro) solo anota cuándo salió y cómo llegó".
+
+## ADR-027: El video de la oficina sale completo, con voz, y se sube solo como borrador o privado (20 dic 2026)
+
+**Contexto.** Johan (llamada, 20 dic 2026): "ya quedó las claves de la API para que ya no se suba la voz manual, sino
+que haga todo el video completamente... automatizar todo el proceso de subir los videos desde que se crean". Su regla
+sigue: nada sale en público sin su ✅. Antes, la oficina de Oracle armaba el video sin voz si `ALLOW_REAL_AI` no estaba
+en 1, y el video solo llegaba a Telegram para que él lo subiera a mano.
+
+**Decisión.**
+- La tarea `agentvents-oficina` de PM2 lleva `VIDEO_VOZ=google` y `ALLOW_REAL_TTS=1`. `ALLOW_REAL_TTS` prende **solo**
+  la voz de Google (`voice.vozRealPermitida`), no el guion con Gemini ni el resto de la IA. La llave sigue siendo
+  `GOOGLE_TTS_API_KEY` del `.env`; el instalador solo dice si está, nunca la muestra.
+- Si Google no responde, el video no se arma y Lion lo devuelve con el motivo: no sale un video mudo como si nada.
+- Cuando Lion aprueba el video, `services/oficina/subida.js` lo deja como **borrador en TikTok** (bandeja de la app) y
+  como **Short privado en YouTube** (privacidad `private` fija, aunque `YOUTUBE_PRIVACIDAD` diga otra cosa).
+  `OFICINA_SUBIR` elige las redes (por defecto `tiktok,youtube`; `no` lo apaga) y solo acepta esas dos: Instagram y
+  Facebook publican de una vez por su API, así que siguen esperando el ✅ en Jarvis.
+- Cada red que subió queda anotada en la bandeja (`.hecho`) para que un ✅ después no la repita, y `social.video_job`
+  pasa a `esperando_aprobacion` con sus ids (`jobs.registrarBorradores`). Cuando Johan lo publica en TikTok, el
+  analista lo encuentra y lo pasa a `publicado`.
+- El borrador de TikTok llega sin texto (la API de bandeja no lo deja poner), así que el mensaje de Telegram trae la
+  descripción lista para copiar y pegar.
+- Un video sin voz no se sube. Una red sin conectar o que falla se cuenta en el resumen y no frena la otra.
+
+**Por qué.** Johan solo tiene que abrir TikTok, pegar el texto y publicar. Para recordarlo: "borrador = cajón cerrado;
+publicar = vitrina. La oficina llena el cajón; la vitrina la abre Johan".
+
+## ADR-028: Salón de pruebas de Instagram: el mismo video en 6 estilos y varios ganchos, con un ✅ por lote (20 dic 2026)
+
+**Contexto.** Johan (dictado, 20 dic 2026): "un salón de pruebas en Instagram… sacar varios videos con varios estilos,
+con varios ganchos… subirlos a reel de prueba… validar cuáles funcionan mejor… que quede automático". Ya existían los
+reels de prueba de ADR-017, pero solo cambiaban el gancho del video que ya había ganado, y los 6 estilos de Lion eran
+bocetos fijos fuera del repo.
+
+**Decisión.**
+- **Estilos por FFmpeg, sin IA ni Python** (`services/salon/estilos.js`): vector, cómic, pizarra y pixel son filtros
+  sobre el video maestro; chat y solo texto se arman con un fondo de color y subtítulos `.ass` (libass) con la voz y el
+  texto del maestro. El gancho va siempre arriba, los primeros 3 segundos, igual en todos.
+- **Una variable a la vez** (`services/salon/salon.js`): ronda de **estilos** (6 estilos, el mismo gancho) y, si hubo
+  ganador, ronda de **ganchos** (ese estilo con 5 ganchos: el original y los 4 del Doc de Martell y Hormozi: problema
+  del dueño, dos opciones, promesa y nicho). El gancho con número queda fuera hasta tener la cifra real (regla 5).
+- **Un ✅ por lote**: cada versión entra a la bandeja con un `.lote`. `scripts/publicar.js lista` las junta en una
+  tarjeta; `publicar` de cualquier pieza aprueba el lote entero (`.aprobado`) y `descartar` lo descarta entero. Jarvis
+  y `lion-ctl.sh` no cambian de órdenes. Nunca se publica sin ese ✅, aunque `AUTO_APPROVE_ACTIONS` esté prendido: un
+  reel de prueba es público para quien no te sigue.
+- **PM2 `agentvents-salon` cada 15 min (7–22)**: sube lo aprobado (con `publishQueued`, que ya recuerda en qué red
+  salió cada pieza), mide a las 72 h (`SALON_HORAS_MEDIR`) por el id de cada reel (`/insights`, no la lista de
+  publicaciones, porque un reel de prueba puede no salir ahí) y arma el siguiente lote cada `SALON_CADA_DIAS` (3).
+- **Ganador**: el de más vistas, si tiene al menos 100 (`SALON_MIN_VISTAS`) y le saca 20 % a la segunda. Si no, "sin
+  ganador claro": mejor decir que no se sabe que inventar.
+- Tabla `social.experimento` y columnas `experimento_id`, `estilo`, `gancho_id` en `social.video_job` (migración 009).
+  Las versiones llevan `es_prueba_de` = el maestro, así el analista no las cuenta como videos normales.
+
+**Por qué.** Cambiar dos cosas a la vez no dice cuál funcionó. Con un ✅ por lote Johan aprueba una vez y el resto
+corre solo. Para recordarlo: "una variable a la vez, como el experimento de las plantas y la luz en el colegio".
+
+**Riesgos y cosas sin confirmar.**
+- Que la app de Meta de Johan publique reels de prueba (`trial_params`) y que Instagram entregue los insights de un
+  reel de prueba por la API: se ve en la primera corrida real (PR #55 revisa los permisos sin publicar).
+- Pocas vistas por versión pueden dejar rondas sin ganador; por eso el mínimo de vistas y el empate explícito.
+- El tiempo de las frases en chat y solo texto se reparte por el largo del texto, no por la voz real: puede ir un poco
+  adelantado o atrasado frente a la voz.
+
+## ADR-029: Tu negocio en Lion Platform es "Lion", no el 1 (20 dic 2026)
+
+**Contexto.** El salón, la oficina y los referentes usaban el negocio 1 cuando no se les decía otro. En Lion Platform
+el 1 es Mundo Helados (el primero que se creó) y nadie tenía la licencia SOCIAL, así que Jarvis decía "El tenant 1 no
+tiene licencia activa de SOCIAL". Johan es el administrador de todo y su marca necesita su propio negocio.
+
+**Decisión.** `services/negocioPropio.js` busca el negocio por su slug (`SOCIAL_TENANT_SLUG`, por defecto `lion`).
+Si no existe lo crea con SOCIAL por la API de administración (la cuenta del agente es SUPER_ADMIN); si existe sin
+SOCIAL, se la suma sin quitarle nada. `SOCIAL_TENANT_ID` en el `.env`, si está, sigue mandando. Lo usan el salón, la
+oficina, el analista y el reporte de referentes cuando no reciben `--tenant`.
+
+**Por qué.** Por nombre no hay que saber qué número le tocó al negocio en cada base, y el seed es idempotente (si ya
+está, no hace nada). Se hizo por la API y no con una migración de Flyway porque la V28 la tiene otro PR abierto de
+lion-platform-api. Para recordarlo: "buscar por nombre, no por número".
+
+## ADR-030: Lo que dejó el primer video y el embudo de 3 etapas quedan en el código de la oficina (21 dic 2026)
+
+**Contexto.** El primer video hecho con IA ("Vivía AMARRADO a mi negocio", reel de prueba del 20 dic) tuvo 187
+vistas, 7 s de tiempo promedio, 100 % de omisiones y 0 seguidores nuevos; la retención cae de 100 % a cerca de 35 % en
+el primer segundo y nadie llega al final de sus 45 s. De los que se quedaron, 50 % dio me gusta y 50 % lo guardó.
+El mismo día Johan pidió que la oficina use el embudo de 3 etapas de un video de referencia sobre ganar seguidores
+(atraer con contenido práctico, que el dueño se identifique con su problema, autoridad con casos).
+
+**Decisión.** `services/video/lecciones.js` guarda el primer video con sus números y cinco lecciones, todas marcadas
+como hipótesis (la muestra es de 2 espectadores): gancho sobre el dolor del que mira y no en primera persona,
+movimiento desde el segundo 0, 15 a 20 s (tope 30), mantener el fondo del mensaje y medir todo en el salón. Las leen:
+- el guionista (`guion.js`): no usa el tipo de gancho "historia" y la IA recibe las lecciones en el prompt;
+- Lion (`oficina/lion.js`): anota como nota, sin devolver, un video de más de 20 s o un gancho en primera persona;
+- el productor (`ffmpeg.js`): Lion da saltos grandes en el primer segundo y medio;
+- el salón (`salon/salon.js`): si el gancho del maestro es una historia, la ronda de estilos usa el gancho del
+  problema, y avisa si el maestro pasa de 30 s;
+- la jornada (`scripts/oficina.js`): deja el primer video con su medición en el registro de videos del CRM
+  (`/content-posts`), una sola vez.
+El embudo vive en el mismo archivo con sus nombres de marketing: TOFU (atraer: tips, tutoriales paso a paso, listas y
+herramientas gratis; meta alcance y seguidores), MOFU (identificar: problemas y errores del dueño, romper creencias y
+cómo lo resuelve el agente; meta "esta persona tiene la solución") y BOFU (vender: el agente en acción, casos con
+resultados, antes y después; meta ventas). El guionista etiqueta cada video (`embudo: 'TOFU' | 'MOFU' | 'BOFU'`) y
+`etapaSiguiente` mantiene la mezcla: pide un tutorial si en los últimos 3 videos no hubo uno y si no rota
+TOFU → MOFU → BOFU. Si el tema del viral no es de la etapa que toca, manda la etapa. El tutorial sin IA es real y se aplica hoy (Herramientas para la
+empresa de WhatsApp Business: bienvenida, ausencia y respuestas rápidas). Las cifras de los casos del video de
+referencia son del que vende la clase y no se usan.
+
+**Por qué.** Guardarlo en el código (y no en una nota) hace que cada corrida lo aplique sin que nadie lo repita, y
+queda en el historial de Git con el porqué. Notas y no bloqueos porque con tan pocos datos es hipótesis: el salón de
+pruebas es el que confirma o tumba cada regla. Truco para recordarlo: "post mortem" = anotar qué pasó y qué cambia.
+
+## ADR-032: Videos muy coloridos por defecto
+
+**Contexto:** Johan, 20 dic 2026: "la idea es que cambie cada 3 segundos para que la gente no se aburra y está muy colorido". El cambio de toma cada 3 s ya estaba (ADR-011, `VIDEO_SEGUNDOS_TOMA`).
+
+**Decisión:** cada toma (video o foto de fondo) pasa por `eq=saturation=1.5:contrast=1.06` en FFmpeg. Se cambia con `VIDEO_SATURACION` (o la opción `saturacion` del productor); 1 deja los colores como vienen. Aplica a todo lo que arma el productor: video del día, oficina y avatar.
+
+**Consecuencia:** el salón de pruebas aplica sus estilos encima del video ya armado, así que en los estilos que también suben la saturación el color sale más fuerte; si un estilo gana en el salón, ese manda.
+
+## ADR-033: "Respondió" es que respondió una persona, y los mensajes de ventas no llevan oferta (21 dic 2026)
+
+**Contexto.** El 21 dic 2026 el 313 le escribió a Taavá Studio como "negocio nuevo", con "5 cupos de fundador con el
+primer mes gratis". Taavá ya había recibido un mensaje en agosto (campaña por CSV, fuera del CRM) y solo había
+contestado con su saludo automático de WhatsApp Business. Ese mismo día Matisse Peluquería contestó con su bienvenida
+automática. Johan: "está reenviando mensajes a los que respondieron con el auto mensaje" y "por ahora el precio no lo
+vamos a mostrar".
+
+**Decisión.**
+1. Un seguimiento (S) o la promo (P) solo sale si respondió una PERSONA. Lo decide la IA leyendo la conversación
+   (`services/respuestaReal.js`), no una lista de frases (regla de Johan: no parches, que la IA entienda). Sin IA, o si
+   la IA no contesta claro, no sale: falla cerrado.
+2. Antes de escribirle a un negocio nuevo (N) se mira el chat del 313 en Evolution (`historial`, `findMessages`), no
+   solo el CRM. Si ya había chat, no sale y queda en el CRM para revisar. Si Evolution no deja mirar, tampoco sale.
+3. Ningún mensaje automático lleva precio ni oferta. La promo de fundadores queda apagada hasta `VENTAS_PROMO=1` y,
+   cuando se prenda, sin precio. El envío revisa el texto final y salta el que traiga oferta ("trae oferta").
+4. Primer mensaje corto: un párrafo de 3 líneas, saludo natural ("Hola, equipo de…"), el problema afirmado y una
+   pregunta. Si la IA escribe de más, sale la plantilla corta.
+
+5. La revisión también va en el PLAN de las 6 a. m. (Oracle), no solo en el envío: el plan lo puede mandar la tarea de
+   Cowork del PC, que lee las notas PLAN del CRM. Lo que no debe salir no entra al plan, lo mande quien lo mande
+   (validación en el productor). El plan dice al final a quién dejó por fuera y por qué ("🧹 Revisión antes del plan").
+
+**Límites.** Evolution solo ve lo que guardó del 313; si el chat de agosto no se sincronizó al vincularlo, no lo ve.
+Lo de fondo es pasar los contactos de la campaña por CSV al CRM.
+
+**Para recordarlo:** "un contestador no es una persona".
+
+## ADR-034: El plan aprende de los mensajes que sí recibieron respuesta (21 dic 2026)
+
+**Contexto.** Johan: "necesitamos que los agentes validen cuáles funcionan y cuáles no, por qué no están funcionando,
+todas las estadísticas ... mirar un patrón de cuáles fueron los que sí respondieron ... porque los últimos que hemos
+enviado ninguno lo han respondido". Y: "esos envíos ... hasta que terminen esos contactos y no volvemos a manejar".
+
+**Decisión.**
+1. `services/ventasAprendizaje.js` mira cada negocio al que le escribimos: el primer mensaje nuestro y qué pasó
+   (respondió una persona, demo o más, solo automático, nunca respondió). Cuenta por mes, versión A/B, con o sin
+   oferta, largo, enlace, firma y tipo de negocio. Las cifras salen de las conversaciones; la IA solo decide si
+   respondió una persona y escribe en palabras lo que ve en esas cifras, sin números nuevos.
+2. Corre antes del plan de las 6 a. m. (mismo trabajo `agentvents-seguimientos`, sin tarea nueva en PM2). Guarda en
+   `data/ventas_aprendizaje.json` los mensajes que sí funcionaron y los que no, y el plan escribe los nuevos guiándose
+   por ellos (sin copiar precios, ofertas ni enlaces). El reporte va a Jarvis solo los lunes;
+   `node scripts/estadisticasVentas.js --telegram` lo saca cuando se quiera.
+3. Caché por conversación (`data/ventas_resultados_cache.json`): una conversación que no cambió no vuelve a gastar IA.
+4. Contactos: cuando se acaban los negocios cargados, el plan lo dice y sigue solo con seguimientos. No se cargan más
+   (no hay tarea programada que cargue prospectos; `buscarHeladerias.js` es a mano).
+
+**Para recordarlo:** "contar antes de opinar".
+
+## ADR-035: Los avisos pasan por el cartero (21 dic 2026)
+
+**Contexto.** Johan (21 dic 2026) veía a los agentes "perdidos": unos 15 le escribían directo por Telegram, cada uno a
+su hora, y algunos avisos llegaban dos veces. Aceptó el plan "un dueño, un cartero, un tablero" y dijo: "Sí, arranca
+cartero de avisos en Telegram".
+
+**Decisión.** `notifier.broadcast(texto, opts)` entrega primero al cartero de saas-bot (`bot-wasap/cartero.js`, en
+Oracle `127.0.0.1:8105`) cuando hay `CARTERO_URL`. El cartero manda lo urgente ya y junta el resto en dos resúmenes al
+día. Si no hay `CARTERO_URL` o el cartero no contesta, el aviso sale directo como antes (nada se pierde).
+- Por defecto todo es `resumen`. Son `urgente` (`notifier.urgente`) solo los avisos de alguien que espera o de algo que
+  se aprueba hoy: mensajes de redes sin responder, comentarios con GUÍA o MAC, el texto que acompaña al video de la
+  oficina y a la vista previa del salón, y las acciones pendientes de aprobación.
+- El agente sale del nombre de la tarea en PM2 (`agentvents-analista` → `analista`) o de `CARTERO_AGENTE`.
+- Los videos (`sendVideo`) siguen yendo directo: el cartero solo lleva texto.
+
+**Consecuencias.** Se prende poniendo `CARTERO_URL` en `~/agentvents/.env` cuando el cartero esté corriendo. Los
+informes del lunes (7:30 a 8:20) llegan juntos en el resumen de las 6:30 p. m. en vez de uno por uno.

@@ -3,3 +3,24 @@ node_modules/
 
 # Chats de WhatsApp leídos por la tarea de Claude (datos personales): nunca al repo
 data/chats_entrantes/
+
+# Negocios ya sugeridos en el plan de ventas (estado del servidor)
+data/ventas_sugeridos.json
+
+# Videos armados por el agente (pesan mucho; se aprueban antes de publicar)
+data/videos/
+
+# Archivo de Johan para los videos (viajes, videos y fotos suyos, personalidad): nunca al repo
+data/archivo/
+
+data/plan_ventas/
+data/ventas_enviados.json
+
+# Reportes y borradores del blog que guarda el servidor
+data/blog/
+
+# Estudios semanales de virales que guarda el agente
+data/estudios/
+
+# Videos de prueba de Remotion (se guardan en agente-redes, no en el repo)
+remotion/out/

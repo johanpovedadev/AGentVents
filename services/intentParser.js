@@ -1,4 +1,5 @@
 require('dotenv').config();
+const { geminiModel } = require('./aiModel');
 
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
@@ -24,7 +25,7 @@ Instrucción: ${message}`;
     const gemini = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
     // Alias "latest" en vez de una versión fija — evita que el intérprete se
     // rompa cada vez que Google retira un modelo (pasó con gemini-1.5-flash).
-    const model = gemini.getGenerativeModel({ model: 'gemini-flash-latest', generationConfig: { responseMimeType: 'application/json' } });
+    const model = gemini.getGenerativeModel({ model: geminiModel(), generationConfig: { responseMimeType: 'application/json' } });
     const result = await model.generateContent(prompt);
     const text = result.response.text().trim().replace(/^```json\s*|\s*```$/g, '');
     const intencion = JSON.parse(text);

@@ -114,6 +114,16 @@ async function listTenants() {
   return lionRequest('/admin/tenants');
 }
 
+/** Crea un negocio (tenant) con sus productos. Solo SUPER_ADMIN. */
+async function createTenant({ name, slug, products }) {
+  return lionRequest('/admin/tenants', { method: 'POST', body: JSON.stringify({ name, slug, products }) });
+}
+
+/** Reemplaza los productos licenciados de un negocio. Solo SUPER_ADMIN. */
+async function updateTenantProducts(tenantId, products) {
+  return lionRequest(`/admin/tenants/${encodeURIComponent(tenantId)}/products`, { method: 'PATCH', body: JSON.stringify({ products }) });
+}
+
 /** Deja una nota en el historial del prospecto (ej. "No quiere bot; paga si le recuperan la cuenta"). */
 async function addNote(prospectId, description) {
   return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/activities`, {
@@ -138,4 +148,55 @@ async function updateTemperature(prospectId, temperature) {
   });
 }
 
-module.exports = { createProspect, listProspects, listTenants, recordMessages, updateNextAction, addNote, updateTags, updateTemperature };
+/**
+ * Carga varios prospectos de una vez (POST /prospects/import). Lion Platform salta los que ya existen con el mismo
+ * teléfono. Cada fila va con los campos del backend (businessName, phone, businessType, address, zone, city, source…).
+ * @returns {Promise<{success:boolean, data?:{created:number, skipped:number}, error?:string}>}
+ */
+async function importProspects(rows) {
+  if (!Array.isArray(rows) || !rows.length) return { success: true, data: { created: 0, skipped: 0 } };
+  return lionRequest('/prospects/import', { method: 'POST', body: JSON.stringify({ prospects: rows }) });
+}
+
+/** Mensajes del chat guardados en el CRM (la escucha del 313 los llena). Cada uno trae direction INBOUND/OUTBOUND. */
+async function listMessages(prospectId) {
+  return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/messages`);
+}
+
+/** Marca que se le escribió (lastOutreachSentAt). `sentAt` en ISO. */
+async function markOutreachSent(prospectId, sentAt) {
+  return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/outreach-sent`, {
+    method: 'POST',
+    body: JSON.stringify({ sentAt })
+  });
+}
+
+/** Cambia la etapa (por ejemplo SIN_WHATSAPP). */
+async function updateStage(prospectId, stage) {
+  return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/stage`, {
+    method: 'PATCH',
+    body: JSON.stringify({ stage })
+  });
+}
+
+/** Videos del registro de contenido del CRM (los del tenant del usuario con que entra AGentVents). */
+async function listContentPosts() {
+  return lionRequest('/content-posts');
+}
+
+/** Anota un video en el registro de contenido del CRM (red, tema, gancho...). */
+async function createContentPost(post) {
+  return lionRequest('/content-posts', { method: 'POST', body: JSON.stringify(post) });
+}
+
+/** Mediciones guardadas de un video, de la más vieja a la más nueva. */
+async function listContentMetrics(postId) {
+  return lionRequest(`/content-posts/${encodeURIComponent(postId)}/metrics`);
+}
+
+/** Guarda una medición nueva de un video (vistas, me gusta, tiempo promedio...). No borra las anteriores. */
+async function recordContentMetrics(postId, metricas) {
+  return lionRequest(`/content-posts/${encodeURIComponent(postId)}/metrics`, { method: 'POST', body: JSON.stringify(metricas) });
+}
+
+module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, createTenant, updateTenantProducts, recordMessages, updateNextAction, addNote, updateTags, updateTemperature, listContentPosts, createContentPost, listContentMetrics, recordContentMetrics };

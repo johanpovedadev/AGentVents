@@ -5,7 +5,7 @@
  *
  * La tarea deja archivos JSON en data/chats_entrantes/ con este formato:
  *   { "generado": "2026-11-14T20:45:00-05:00",
- *     "chats": [{ "nombre": "Kate", "telefono": "573214497185", "fuente": "OTRO",
+ *     "chats": [{ "nombre": "Kate", "telefono": "573000001118", "fuente": "OTRO",
  *                 "etiqueta": "blog", "resumen": "Termales de Chipaque, 3 adultos y 3 niños",
  *                 "temperatura": "WARM", "siguientePaso": "Mandar opciones con niños",
  *                 "fechaSeguimiento": "2026-11-16", "nota": "opcional: queda en el historial",
@@ -19,7 +19,7 @@
 
 const MAX_MENSAJES = 40;
 
-/** Últimos 10 dígitos: "+57 321 449 7185", "573214497185" y "3214497185" son el mismo. */
+/** Últimos 10 dígitos: "+57 300 000 1118", "573000001118" y "3000001118" son el mismo. */
 function phoneKey(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   return digits.length >= 7 ? digits.slice(-10) : '';

@@ -85,3 +85,12 @@ test('shouldSnapshot: diario los primeros 30 días, después solo los lunes', ()
   assert.equal(shouldSnapshot(null, TODAY), true);
   assert.equal(isoDay(TODAY), '2026-10-13');
 });
+
+test('TikTok apagado: el recolector lo salta con el motivo y no lo consulta', async () => {
+  const db = createFakeDb([[/FROM social\.account WHERE active/, [ACCOUNTS[4]]]]);
+  let llamadas = 0;
+  const tiktok = { enabled: () => false, disabledReason: () => 'TikTok está apagado.', fetchAccount: async () => { llamadas += 1; } };
+  const result = await collect({ db, connectors: { tiktok }, loadLicenses: licenses({ 1: ['SOCIAL'] }) }, TODAY);
+  assert.equal(llamadas, 0);
+  assert.deepEqual(result.summary.omitidas.map((o) => o.motivo), ['TikTok está apagado.']);
+});

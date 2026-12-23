@@ -48,7 +48,8 @@ async function requireProduct(tenantId, product) {
   const loaded = await loadLicenses();
   if (!loaded.success) return loaded;
   if (!hasProduct(loaded.data, tenantId, product)) {
-    return { success: false, error: `El tenant ${tenantId} no tiene licencia activa de ${product}.` };
+    // Se dice dónde se prende, para que el aviso de Jarvis no quede en el aire.
+    return { success: false, error: `El tenant ${tenantId} no tiene licencia activa de ${product}: se prende en Lion Platform, en Gestionar negocios, casilla ${product}.` };
   }
   return { success: true };
 }

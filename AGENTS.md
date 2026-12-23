@@ -38,17 +38,61 @@ services/
   lionPlatformClient.js  API de Lion Platform
   salesReportService.js  diagnóstico de ventas
   marketingReportService.js
-  metaPublisher.js       publicar en Facebook/Instagram
+  metaPublisher.js       publicar en Facebook/Instagram (reels de prueba con trial_params y música con la Audio API)
+  publisher/
+    queue.js             bandeja de Jarvis (pendientes, .redes, .job, .prueba, .hecho)
+    publishQueued.js     reparto del video maestro con tu ✅: TikTok borrador, Instagram, YouTube privado, Facebook (ADR-017)
+    tiktokPublisher.js   TikTok Content Posting API "Upload" (borrador en tu bandeja)
+    youtubePublisher.js  YouTube videos.insert (Short privado)
+    reelsDePrueba.js     versiones con otro gancho del video ganador, como reels de prueba
   notifier.js            Telegram
   social/
-    connectors/          instagram.js, youtube.js (misma interfaz: fetchAccount)
+    connectors/          instagram.js, youtube.js, tiktok.js (misma interfaz: fetchAccount)
+    connectors/tiktokSimulado.js  datos falsos de TikTok para probar sin gastar
+    connectors/tiktokPropio.js    TU cuenta de TikTok gratis por la Display API oficial (ADR-021)
+    viralFinder.js       buscador de videos virales (YouTube Shorts o Instagram gratis, TikTok de pago) + por qué pegaron (ADR-009, ADR-013, ADR-014)
+    connectors/youtubeVirales.js  Shorts más vistos del nicho por la YouTube Data API (gratis)
+    connectors/instagramVirales.js  reels de cuentas de referencia por Business Discovery (gratis, ADR-014)
+    estudioVirales.js    estudio semanal: duración, hora, gancho, tema y red que más rinden (solo lee la base, sin IA)
+    ganchos.js           banco de ganchos: tipo de gancho, competencia o cuenta grande, validado si rindió 2× su creador (ADR-016)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
     collector.js         recolector diario
+    inboxCollector.js    escucha de mensajes (Instagram Direct y Messenger) → social.message y Lion Platform
+    connectors/metaInbox.js  conversaciones de la página vía Graph API
     accountService.js    registrar cuentas
     socialReportService.js
     db.js                Postgres (Neon)
+  video/                 armado del video diario (ADR-010)
+    archive.js           lista y elige clips del archivo de viajes
+    plan.js              tomas, tiempos y subtítulos
+    formato.js           avatar un día por semana, el león los demás
+    guion.js             guion propio a partir de un viral (sin cifras inventadas)
+    personalidad.js      el león habla como Johan (base o data/archivo/personalidad.md)
+    videoDelDia.js       virales → guion → video → bandeja de Jarvis, para tu ✅
+    pruebaSocial.js      números reales del agente en el estudio de pilates (los únicos que puede decir un guion)
+    bandeja.js           publicador: deja el video en /publicar con su texto
+    jobs.js              estados del video en social.video_job (publicado, medido)
+    analista.js          analista semanal: qué ganó, qué perdió y los 7 videos siguientes
+    ffmpeg.js            arma el comando de FFmpeg (vertical 1080x1920)
+    voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
+    whisper.js           subtítulos desde la voz grabada (opcional)
+    producer.js          une todo; nunca publica
+  oficina/oficina.js     la oficina de agentes: tablero (--estado) y jornada sin IA: lunes estudio, diario video; en Oracle a las 9:00 con el video a Telegram (ADR-022, ADR-024)
+  oficina/lion.js        Lion, el jefe: revisa cada trabajo con reglas fijas y lo aprueba o devuelve (ADR-025)
+  oficina/registro.js    anota cada corrida en social.job_run para la pantalla Oficina de Lion Platform
+  oficina/catalogo.js    nombre, puesto y horario de cada agente (social.agente)
+  salon/estilos.js       los 6 estilos de Lion por FFmpeg (vector, cómic, pizarra, pixel, chat, texto) y el mosaico (ADR-028)
+  salon/salon.js         salón de pruebas: lote de reels de prueba con un ✅, medición a las 72 h y ganador (ADR-028)
+  salon/metricas.js      métricas de un reel por su id de Instagram
+  cliArgs.js             lector de argumentos de los scripts
+  branding/
+    ficha.js             ficha del personaje del león (ADR-011)
+    agenteBranding.js    aplica la ficha a cada guion y video
 migrations/              SQL del esquema social
-scripts/                 CLI: runAgent, migrate, collectSocial, addAccount
+assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
+tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
+assets/fondos/           fondos de la marca para los videos de Lion cuando no están tus fotos (tools/dibujarFondos.py)
+scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas
 ```
 
 ## Agregar una red nueva

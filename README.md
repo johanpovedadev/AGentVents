@@ -55,7 +55,7 @@ programan ahí con PM2, en el `ecosystem.config.js` de saas-bot (nunca a mano):
 
 | App de PM2 | Cuándo (Bogotá) | Qué manda a Telegram |
 |---|---|---|
-| `agentvents-seguimientos` | Lunes a sábado 07:45 | Seguimientos vencidos, estancados, pagos atrasados, pedir reseña + **plan de seguimiento del día**: a quién escribir, mensaje sugerido y enlace wa.me |
+| `agentvents-seguimientos` | Lunes a sábado 06:00 | Seguimientos vencidos, estancados, pagos atrasados, pedir reseña + **plan de ventas del día**: seguimientos y **10 negocios nuevos** con su mensaje (técnica *preguntar antes del precio* y la regla de **llegar siempre a un acuerdo** (qué sigue y cuándo)) y enlace wa.me para enviarlo desde el celular |
 | `agentvents-ventas` | Lunes 08:10 | Diagnóstico de ventas del embudo |
 | `agentvents-marketing` | Lunes 08:20 | Prospectos nuevos por canal |
 
@@ -69,11 +69,175 @@ no oficiales vinculados al número) y deja un JSON en `data/chats_entrantes/` (g
 prospecto por teléfono (sin duplicar), guarda los mensajes y el próximo seguimiento, mueve el archivo a
 `procesados/` y avisa por Telegram. Formato en `services/whatsappChatImporter.js`.
 
+## Videos virales y video diario (dic 2026)
+
+**Buscar virales del nicho, gratis** (ADR-013). Por defecto lee YouTube Shorts con la API oficial y la `YOUTUBE_API_KEY` del `.env` (no cuesta plata, solo cuota diaria):
+
+```bash
+pnpm virales -- --tenant 1 --buscar "agendar citas whatsapp,clientes que no llegan a la cita" --hashtag pilates --top 5
+YOUTUBE_VIRALES=simulado pnpm virales -- --tenant 1 --buscar "agendar citas" --top 5   # sin red, datos de prueba
+```
+
+**Reels de Instagram, gratis** (ADR-014): dale cuentas Business o Creator de referencia y trae sus reels con vistas, likes y comentarios, comparados contra lo normal de cada cuenta. Usa el token de Instagram del `.env`:
+
+```bash
+pnpm virales -- --tenant 1 --fuente instagram --cuentas curiosfer,darnellcaseoficial --top 5
+IG_VIRALES=simulado pnpm virales -- --tenant 1 --fuente instagram --cuentas estudio_pilates_demo   # sin red
+```
+
+Para mirar a mano, también gratis: TikTok Creative Center (tendencias por país, con cuenta gratis de TikTok for Business) y la Biblioteca de anuncios de Meta (anuncios activos de la competencia).
+
+TikTok con Apify sigue disponible y es de pago (ADR-009): `--fuente tiktok`; para probar con datos falsos:
+
+```bash
+TIKTOK_SOURCE=simulado pnpm virales -- --tenant 1 --fuente tiktok --buscar "agendar citas" --hashtag pilates --top 5
+```
+
+Devuelve los videos que sacan 2× o más su normal, con vistas, likes, guardados, y una explicación: gancho, tema, formato y cómo adaptarlo a tu negocio. `--telegram` lo manda a Telegram. Con YouTube (o con Apify aprobado: `TIKTOK_SOURCE=apify`, `TIKTOK_APIFY_APROBADO=1`) usa datos reales y guarda los ganadores en `social.viral_video` con su plataforma.
+
+**Armar el video del día** (ADR-010). Necesita FFmpeg en el PC:
+
+```bash
+pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "¿Cuántas citas pierdes por contestar tarde?" --texto "Si contestas el WhatsApp a las 9 de la noche, ese cliente ya agendó con otro." --sin-base
+pnpm video -- --tenant 1 --carpeta "D:/Viajes" --titular "..." --voz grabada --audio mi_voz.m4a
+```
+
+**Formato:** con `--formato auto` (por defecto) el lunes sale el video con tu avatar (`--avatar mi_avatar.mp4`, ya con tu voz) y los demás días habla el león de Lion encima de tus tomas. También puedes forzar `--formato personaje`, `avatar` o `viajes` (sin personaje), y cambiar el día con `--dia-avatar jueves`. Si es lunes y no hay avatar, sale el león y te avisa.
+
+Deja el `.mp4` vertical en `data/videos/AAAA-MM-DD_titular.mp4`.
+
+**El video del día termina en tu bandeja de Jarvis** (`/publicar`): con ✅ sale como reel en Instagram y video en Facebook, y queda registrado para el analista. `--sin-bandeja` lo deja solo en `data/videos/`. Cambia de toma cada 3 segundos (`VIDEO_SEGUNDOS_TOMA`). Sale muy colorido: saturación 1,5 en cada toma (`VIDEO_SATURACION`, 1 = como viene). Los guiones usan los números reales del estudio de pilates (96 mensajes en 15 chats en una semana), sin su nombre ni teléfonos.
+
+**Analista semanal:**
+
+```bash
+pnpm analista -- --tenant 1 --telegram
+```
+
+Te dice qué video ganó y cuál perdió (por chats con GUÍA y prospectos nuevos en las 48 h siguientes, no solo por vistas) y te propone los 7 videos de la semana siguiente. En el servidor de Oracle corre solo cada lunes a las 7:30 (`agentvents-analista`) y manda el resumen a Jarvis.
+
+Si subes el video a mano como borrador (sin el ✅ de la bandeja), el analista lo enlaza solo con el primer reel tuyo que salió en las 72 h siguientes a armarlo. Si el recolector no trae métricas de tu Instagram desde hace 2 días o más, el resumen lo avisa.
+
+**¿Siguen vivas las llaves de las redes?**
+
+```bash
+pnpm revisar-llaves
+```
+
+Le pregunta a Instagram y a YouTube "¿quién soy?" con las llaves del `.env` y dice ✅ o ❌ con el motivo (por ejemplo, token de Meta vencido, código 190). Nunca muestra las llaves. El instalador de Oracle lo corre al final.
+
+Si Instagram responde, también revisa, **sin publicar nada**, lo que necesita el reparto (ADR-017): si el token puede
+publicar reels (eso mismo sirve para los reels de prueba), si la música por API (Audio API) contesta y, con `META_APP_ID`
+en el `.env`, qué permisos tiene el token y cuándo vence. Si falta algo, dice cuál permiso.
+
+**Dónde poner tu material (en el PC, dentro de AGentVents; git lo ignora):**
+
+```
+data/archivo/viajes/        videos y fotos de viajes: el fondo de los videos (carpeta por defecto)
+data/archivo/yo/            videos tuyos hablando a cámara y fotos tuyas: el avatar de los lunes
+data/archivo/personalidad.md  opcional: cómo eres y cómo hablas; el león habla así (si no está, usa la base)
+```
+
+**Video del día de una sola vez** (virales → guion → video):
+
+```bash
+pnpm video-del-dia -- --tenant 1 --carpeta "D:/Viajes" --buscar "agendar citas" --hashtag pilates --telegram
+```
+
+Toma el viral que más se salió de lo normal, escribe un guion propio sobre esa idea (plantilla sin IA, o Gemini con `ALLOW_REAL_AI=1`; si la IA pone cifras se usa la plantilla) y arma el video con el formato del día. Si TikTok está apagado o no hay virales, sigue con un guion base y lo avisa. Te llega a Telegram con el titular, el texto y de qué video salió la idea. La voz del león es Google Cloud Text-to-Speech: con `VIDEO_VOZ=google`, `GOOGLE_TTS_API_KEY` y `ALLOW_REAL_AI=1` en el `.env` lee el guion con la voz de la ficha de Lion, `es-US-Chirp3-HD-Orus` (se cambia con `GOOGLE_TTS_VOZ`; `ALLOW_REAL_AI=1 pnpm muestras-voz` deja una muestra de cada voz candidata). Sin eso, el video sale sin voz y el mensaje te lo dice. Otras opciones: `--tomas 4`, `--semilla 7` (mismo resultado), `--evitar archivo1,archivo2`, `--salida`, `--telegram`. **Nunca publica**: el video queda esperando tu aprobación.
+
+## Virales de verdad, banco de ganchos y reparto a todas las redes (19 dic 2026)
+
+**Virales de verdad (ADR-016).** El buscador compara cada video contra los OTROS videos recientes de su propio creador.
+Así una cuenta pequeña que sacó 10× su normal aparece como viral, y una cuenta grande con muchas vistas pero en su
+normal no. El mensaje dice contra qué se comparó ("lo normal de su cuenta, 380 vistas en 18 videos").
+
+**Banco de ganchos (ADR-016).** Guarda el gancho de cada video medido (título del Short o primera línea del reel), su
+tipo (POV, error común, secreto, lista, pregunta...) y si quedó validado (2× o más de su creador). El video del día usa
+el tipo que más gana en el titular, dicho con las palabras de Lion.
+
+```bash
+pnpm ganchos -- --tenant 1 --grandes melisaescobarta,vilmanunez --competencia cuenta1 --buscar "agendar citas whatsapp" --telegram
+IG_VIRALES=simulado YOUTUBE_VIRALES=simulado pnpm ganchos -- --tenant 1 --grandes estudio_pilates_demo --buscar "citas"   # sin red
+```
+
+**Reparto del video maestro (ADR-017).** El video que arma el agente no trae marca de agua ni música de ninguna red. Con
+tu ✅ en Jarvis el mismo archivo va a:
+
+| Red | Cómo llega | Qué haces tú |
+|---|---|---|
+| TikTok | Borrador en tu bandeja de TikTok | Le pones la música de TikTok y lo publicas |
+| Instagram | Reel (con música de Instagram si pones `IG_AUDIO_BUSCAR`) | Nada |
+| YouTube | Short privado (con canción libre de derechos si pones `YOUTUBE_MUSICA`) | Lo pasas a público en Studio |
+| Facebook | Video | Nada |
+
+Así cada red solo ve su propia música y nunca se sube un video bajado de otra red. Si una red falla, el reintento no
+vuelve a publicar en las que ya salió. TikTok se conecta una vez:
+
+```bash
+pnpm tiktok-autorizar                     # imprime el enlace; entras con tu TikTok y aceptas
+pnpm tiktok-autorizar -- --code EL_CODIGO # imprime TIKTOK_REFRESH_TOKEN para tu .env
+```
+
+Antes, en developers.tiktok.com tu app necesita Content Posting API con `video.upload` aprobado y `TIKTOK_REDIRECT_URI`
+registrada. YouTube usa las llaves del agente de comentarios; para que el video del día suba ahí, `YOUTUBE_SUBIR=1`.
+
+**Reels de prueba (ADR-017).** Cuando un video tuyo rinde 2× o más de tu normal, saca 2 versiones con otro gancho en
+los primeros 3 segundos y las deja en Jarvis como reels de prueba (solo los ven quienes no te siguen):
+
+```bash
+pnpm reels-de-prueba -- --tenant 1 --telegram                       # MANUAL: tú decides en Instagram cuál pasa
+pnpm reels-de-prueba -- --tenant 1 --graduacion SS_PERFORMANCE      # Instagram lo pasa solo si va bien
+```
+
+Después de bajar estos cambios: `pnpm migrate` (crea `social.hook_bank` y las columnas nuevas de `social.video_job`).
+
+## Salón de pruebas de Instagram (20 dic 2026, ADR-028)
+
+**En fácil:** el salón toma tu último video de Lion y saca varias versiones del MISMO video. Primero cambia solo cómo se
+ve (los 6 estilos: vector, cómic, pizarra, pixel, chat de WhatsApp y solo texto, con el mismo gancho). Cuando un estilo
+gana, cambia solo la frase de los primeros 3 segundos (5 ganchos). Todas llegan a `/publicar` de Jarvis como **una
+sola tarjeta**: con ✅ salen todas como reels de prueba (solo las ve gente que no te sigue); con ❌ se descartan. A las
+72 horas te llega por Telegram cuál ganó.
+
+| Paso | Quién | Cuándo |
+|---|---|---|
+| Armar el lote y mandarte un mosaico de 8 s con todas las versiones | el salón | cada 3 días, si no hay otro lote en curso |
+| Aprobar el lote | **tú**, un ✅ en `/publicar` | cuando quieras |
+| Subirlas como reels de prueba | el salón | máx. 15 min después de tu ✅ |
+| Medir y decir el ganador | el salón | 72 h después de subirlas |
+| Armar la ronda de ganchos con el estilo ganador | el salón | en la siguiente vuelta |
+
+```bash
+pnpm salon -- --tenant 1                                   # la vuelta automática (la corre PM2 cada 15 min)
+pnpm salon -- armar --tenant 1 --ronda estilos --forzar    # un lote ya, a mano
+pnpm salon -- armar --tenant 1 --ronda ganchos --estilo comic
+```
+
+Necesita FFmpeg en el equipo donde corre (el servidor ya lo tiene para la oficina) y `pnpm migrate` (migración 009).
+Ajustes en `.env`: `SALON_AUTO`, `SALON_CADA_DIAS`, `SALON_HORAS_MEDIR`, `SALON_MIN_VISTAS`, `SALON_GRADUACION`.
+
+## Lecciones del primer video y embudo de 3 etapas (21 dic 2026, ADR-030)
+
+El cuaderno de la oficina está en `services/video/lecciones.js`. Cuando un video sale y miramos sus números, ahí se
+anota qué pasó y qué cambiar; el guionista, Lion y el salón lo leen en cada corrida.
+
+- **Primer video:** 187 vistas, 7 s de promedio, 100 % pasó de largo, 45 s de duración. De los que se quedaron, la
+  mitad dio me gusta y la mitad lo guardó.
+- **Lo que cambia (hipótesis hasta que el salón lo confirme):** gancho sobre el dolor del que mira, Lion saltando desde
+  el segundo 0, 15 a 20 s y el mismo fondo de mensaje.
+- **Embudo:** TOFU (atraer con tutoriales y tips), MOFU (los problemas y errores del dueño y cómo se resuelven) y BOFU
+  (el agente en acción y casos reales). Cada video sale etiquetado con su etapa, la oficina rota las tres y nunca pasan
+  3 videos seguidos sin tutorial. Truco: Top, Middle y Bottom Of the FUnnel (arriba, mitad y abajo del embudo).
+- **CRM:** la jornada deja el primer video con sus números en el registro de videos de Lion Platform, una sola vez.
+- **Perfil:** la propuesta de bio para tus redes está en `docs/perfil-redes.md` (texto para pegar; nada se cambia solo).
+- **Estrategia de contenido (6 prompts de viralcoach, 21 dic 2026):** auditoría del perfil, 4 pilares, guion de reel de alcance, embudo GUÍA, protocolo de 20 minutos y métrica de la semana en `docs/marca/prompts-viralcoach.md`.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
-| `social-collect.yml` | Diario 01:17 Bogotá | Migraciones + recolección de redes (solo tenants con SOCIAL) |
+| `social-collect.yml` | Solo a mano (lo diario corre en Oracle) | Migraciones + recolección de redes (solo tenants con SOCIAL) |
 | `marketing-report.yml` | Solo a mano | Informes por Telegram (lo programado corre en el PC) |
 | `ci.yml` | Cada PR y push a `develop`/`main` | Pruebas con cobertura mínima del 80 % |
 
@@ -84,3 +248,37 @@ prospecto por teléfono (sin duplicar), guarda los mensajes y el próximo seguim
 - [`docs/deployment.md`](docs/deployment.md): Neon, GitHub Actions, Koyeb, Oracle y túnel.
 - [`TESTING.md`](TESTING.md): cómo probar.
 - [`AGENTS.md`](AGENTS.md): reglas para agentes de IA que trabajen en este repo.
+
+
+## Bandeja de publicaciones y prueba de competencia (dic 2026)
+
+**El personaje del león (ADR-012).** Todos los guiones y videos usan la ficha del personaje: nombre, historia, cómo
+habla, frases y lo que nunca hace. Para verla:
+
+```bash
+pnpm marca
+```
+
+El personaje se llama **Lion**, el león viajero de Ruta de Viaje Lion, y cada día le habla a un tipo de cliente
+(citas, pedidos o turismo) según la rotación de la ficha. Para cambiar
+algo, escribe solo eso en `data/archivo/ficha-personaje.json`, por ejemplo `{ "firma": "Tu negocio no para." }`.
+Si un guion de la IA promete resultados, habla de descuentos, mete afán falso o habla técnico, se cambia por la
+plantilla y te llega el aviso. Investigación y ficha completa: `docs/marca/personaje-leon.md`.
+
+**Publicar (siempre con tu ✅ en Jarvis):** deja en `data/publicar/pendientes/` una foto o video y, con el mismo nombre,
+un `.txt` con el texto del post (y opcional un `.redes` con `instagram,facebook,linkedin`). En Jarvis, `/publicar`
+muestra la bandeja con botones ✅ / ❌. Instagram (foto, carrusel o **reel**), Facebook (foto o **video**) y
+**LinkedIn** (texto o texto + imagen). Si una red falla, la pieza se queda en la bandeja y te dice qué falló.
+
+```bash
+node scripts/publicar.js lista
+node scripts/publicar.js publicar 01_caso_bri.jpg instagram,linkedin
+node scripts/publicar.js descartar 01_caso_bri.jpg
+```
+
+**Competencia (apagada, solo a pedido):** `/competencia` en Jarvis o `node scripts/competencia.js [@canal ...]`.
+Trae suscriptores, top videos, cada cuánto publican y **los temas del dueño de pyme que NO tocan** (sin IA: compara sus
+títulos contra los temas del documento de estrategia). No guarda nada ni queda programada.
+
+**Modelo de IA fijo:** `services/aiModel.js` (Flash-Lite por defecto, `GEMINI_MODEL` para cambiarlo). Nunca
+`gemini-flash-latest`: cambia de modelo y de precio sin aviso.
