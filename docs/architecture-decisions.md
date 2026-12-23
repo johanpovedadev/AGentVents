@@ -561,3 +561,30 @@ día. Si no hay `CARTERO_URL` o el cartero no contesta, el aviso sale directo co
 
 **Consecuencias.** Se prende poniendo `CARTERO_URL` en `~/agentvents/.env` cuando el cartero esté corriendo. Los
 informes del lunes (7:30 a 8:20) llegan juntos en el resumen de las 6:30 p. m. en vez de uno por uno.
+
+## ADR-036: Disección de videos con FFmpeg + Gemini, y horarios desde tu propia cuenta (23 dic 2026)
+
+**Contexto.** Johan (23 dic 2026) pidió "validar desde la nube un skill para ver los videos de redes" y que los agentes
+"vean los videos y los disecciones paso a paso, cómo se hicieron, y los horarios". Prueba hecha ese día desde la nube
+de Claude: la red de esa sesión no deja entrar a YouTube, TikTok, Instagram ni Facebook (ni con yt-dlp ni con el
+navegador, que muestra errores o pide verificación), pero FFmpeg sí mide un video que ya está en disco. Los skills de
+este tipo más usados (video-content-analyzer de bradautomates, ~1.000 instalaciones y 348 estrellas; claude-watch)
+hacen lo mismo: bajan el video con yt-dlp y lo hacen mirar por Gemini o por Claude.
+
+**Decisión.**
+1. `services/video/diseccion.js` separa tres pasos: medir (FFmpeg, gratis), mirar (Gemini con la File API, o el
+   enlace público de YouTube directo, solo con `ALLOW_REAL_AI=1`) y comparar (las lecciones de ADR-030).
+2. No se baja ningún video con herramientas que raspan las redes (yt-dlp, scrapers): rompe la regla 3. El video entra
+   como archivo, como enlace de YouTube o por el `media_url` oficial de Instagram Business Discovery (siguiente paso).
+   TikTok sigue por Apify, de pago, solo con el sí de Johan (ADR-009).
+3. Gemini Flash-Lite (`aiModel.js`) porque ya es la IA del agente y entiende video con audio; las pruebas usan el
+   analista simulado.
+4. Horarios: `services/social/horarios.js` mide TU cuenta contra TU cuenta (vistas / mediana de la cuenta) por franja
+   de 2 h y día en hora de Bogotá. No se usa la métrica `online_followers` de Instagram porque Meta ya no la lista en
+   la referencia de Account Insights.
+
+**Consecuencias.** Corre donde haya FFmpeg (PC u Oracle). Sin llave de Gemini la disección dice solo lo medido y lo
+avisa. Falta conectar `media_url` de Business Discovery para traer solos los reels de referencia.
+
+**Para recordarlo:** "medir, mirar, comparar".
+
