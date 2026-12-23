@@ -588,3 +588,13 @@ avisa. Falta conectar `media_url` de Business Discovery para traer solos los ree
 
 **Para recordarlo:** "medir, mirar, comparar".
 
+
+## ADR-037: reels con movimiento en Remotion (23 dic 2026)
+
+El reel de Navidad se rehízo en Remotion para que nada entre quieto (chat que se escribe solo, cámara, barridos,
+subtítulos karaoke, sonido sintetizado). Detalle, medidas y cómo armarlo en `remotion/README.md`.
+
+## ADR-038: reel que enseña (TOFU) y piezas compartidas de Remotion (23 dic 2026)
+
+Primer reel que enseña un truco de WhatsApp Business para ganar seguidores, sin vender. Las piezas repetidas pasaron
+a `remotion/src/kit/`. Detalle en `remotion/README.md`.
