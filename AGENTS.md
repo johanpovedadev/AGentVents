@@ -56,6 +56,7 @@ services/
     estudioVirales.js    estudio semanal: duración, hora, gancho, tema y red que más rinden (solo lee la base, sin IA)
     ganchos.js           banco de ganchos: tipo de gancho, competencia o cuenta grande, validado si rindió 2× su creador (ADR-016)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
+    horarios.js          mejores horarios para publicar según TUS videos frente a lo normal de tu cuenta (ADR-036)
     collector.js         recolector diario
     inboxCollector.js    escucha de mensajes (Instagram Direct y Messenger) → social.message y Lion Platform
     connectors/metaInbox.js  conversaciones de la página vía Graph API
@@ -77,6 +78,7 @@ services/
     voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
     whisper.js           subtítulos desde la voz grabada (opcional)
     producer.js          une todo; nunca publica
+    diseccion.js         disecciona un video paso a paso: FFmpeg mide (duración, cortes, cuándo suena) y Gemini mira cómo se hizo (ADR-036)
   oficina/oficina.js     la oficina de agentes: tablero (--estado) y jornada sin IA: lunes estudio, diario video; en Oracle a las 9:00 con el video a Telegram (ADR-022, ADR-024)
   oficina/lion.js        Lion, el jefe: revisa cada trabajo con reglas fijas y lo aprueba o devuelve (ADR-025)
   oficina/registro.js    anota cada corrida en social.job_run para la pantalla Oficina de Lion Platform
@@ -92,7 +94,7 @@ migrations/              SQL del esquema social
 assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
 assets/fondos/           fondos de la marca para los videos de Lion cuando no están tus fotos (tools/dibujarFondos.py)
-scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas
+scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```
 
 ## Agregar una red nueva

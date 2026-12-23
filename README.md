@@ -233,6 +233,31 @@ anota qué pasó y qué cambiar; el guionista, Lion y el salón lo leen en cada 
 - **Perfil:** la propuesta de bio para tus redes está en `docs/perfil-redes.md` (texto para pegar; nada se cambia solo).
 - **Estrategia de contenido (6 prompts de viralcoach, 21 dic 2026):** auditoría del perfil, 4 pilares, guion de reel de alcance, embudo GUÍA, protocolo de 20 minutos y métrica de la semana en `docs/marca/prompts-viralcoach.md`.
 
+## Disección de videos y mejores horarios (23 dic 2026, ADR-036)
+
+**En fácil:** le das un video y lo ve en cámara lenta con una libreta. Primero lo **mide** sin IA (cuánto dura, en qué
+segundo cambia la imagen, cuándo empieza a sonar) y saca fotos del segundo 0, 1, 3 y de cada cambio de toma. Después,
+con la IA prendida, **Gemini mira el video completo con su audio** y escribe cómo se hizo: gancho, tramos, texto en
+pantalla, voz y música, ganchos de mitad de video, cierre y 3 pasos para hacerlo con Lion. Al final lo **compara** con
+lo que ya aprendimos (15 a 20 s, gancho en los primeros 3 s). Truco: "medir, mirar, comparar".
+
+```bash
+pnpm disecciona -- --archivo data/referentes/reel.mp4                 # gratis: solo FFmpeg
+ALLOW_REAL_AI=1 pnpm disecciona -- --archivo data/referentes/reel.mp4 # + Gemini mira cómo se hizo
+ALLOW_REAL_AI=1 pnpm disecciona -- --youtube https://www.youtube.com/shorts/XXXX   # Gemini abre el Short directo
+pnpm disecciona -- --horarios --tenant 1 --telegram                    # tus mejores horas para publicar
+```
+
+Deja `diseccion.md`, `diseccion.json` y los cuadros en `data/disecciones/<nombre>/`. Nunca publica nada.
+
+**De dónde sale el video (solo vías oficiales, regla 3):** un archivo tuyo (por ejemplo un reel que guardaste), el
+enlace de un Short de YouTube (Gemini lo abre directo, sin bajarlo) o, más adelante, el `media_url` oficial de
+Instagram para cuentas Business o Creator. TikTok queda con Apify, que es de pago y espera tu sí.
+
+**Mejores horarios:** junta tus propios videos por franja de 2 horas y por día (hora de Bogotá) y compara las vistas
+de cada uno contra lo normal de tu cuenta. Una franja con un solo video no se recomienda. La hora de los virales de
+otros ya sale en `pnpm estudio-virales`.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |
