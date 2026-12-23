@@ -1,4 +1,4 @@
-// Reel de Navidad "con movimiento" armado con Remotion (23 dic 2026, ADR-036).
+// Reel de Navidad "con movimiento" armado con Remotion (23 dic 2026, ADR-037).
 //
 // En fácil: el mismo mensaje del reel de Navidad, pero nada entra quieto. El chat se escribe solo (notificación,
 // "escribiendo…", mensajes que rebotan, chulitos que se ponen azules), la cámara se acerca al celular, Lion cae con

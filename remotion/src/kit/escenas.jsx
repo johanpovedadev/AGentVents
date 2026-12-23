@@ -1,4 +1,4 @@
-// Escenas con barrido y confeti, para los reels con movimiento (ADR-036, ADR-037).
+// Escenas con barrido y confeti, para los reels con movimiento (ADR-037, ADR-038).
 //
 // En fácil: el video se parte en escenas y entre una y otra la imagen "barre" hacia un lado, borrosa, como cuando
 // alguien pasa el celular rápido. Así no hay cortes secos ni fundidos lentos. El confeti sale en los momentos de

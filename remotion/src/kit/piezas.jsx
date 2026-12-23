@@ -1,4 +1,4 @@
-// Piezas que comparten los reels con movimiento de Lion (ADR-036, ADR-037).
+// Piezas que comparten los reels con movimiento de Lion (ADR-037, ADR-038).
 //
 // En fácil: son las "fichas de Lego" de los videos: el fondo con luces borrosas, el titular que entra palabra por
 // palabra, los subtítulos tipo karaoke, el celular, el dedo que toca la pantalla con su onda, el interruptor que se

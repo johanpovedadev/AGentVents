@@ -1,5 +1,5 @@
 // Guion del reel que ENSEÑA (etapa TOFU, "atraer", del embudo ADR-030): 3 cosas que tu WhatsApp Business hace solo
-// (23 dic 2026, ADR-037). Solo datos y cuentas: sin React, para probarlo con node:test y para que
+// (23 dic 2026, ADR-038). Solo datos y cuentas: sin React, para probarlo con node:test y para que
 // tools/sonidoTutorial.py saque de aquí los tiempos de los sonidos.
 //
 // En fácil: es un video que le enseña algo útil al dueño de un negocio con citas (estudio, barbería, consultorio)

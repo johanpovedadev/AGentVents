@@ -17,7 +17,7 @@ new FontFace(FUENTE, `url(${staticFile('DejaVuSans-Bold.ttf')})`).load()
   .then((f) => { document.fonts.add(f); continueRender(espera); })
   .catch((e) => { console.error(e); continueRender(espera); });
 
-// Letra Inter (licencia OFL, ver public/fuentes/LICENCIA.txt) para los videos con movimiento (ADR-036).
+// Letra Inter (licencia OFL, ver public/fuentes/LICENCIA.txt) para los videos con movimiento (ADR-037).
 const esperaInter = delayRender('Cargando Inter');
 Promise.all([
   new FontFace(LETRA, `url(${staticFile('fuentes/Inter-Regular.otf')})`, { weight: '400' }).load(),

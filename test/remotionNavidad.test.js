@@ -1,4 +1,4 @@
-// Reel de Navidad con movimiento en Remotion (ADR-036): solo datos y cuentas, sin navegador.
+// Reel de Navidad con movimiento en Remotion (ADR-037): solo datos y cuentas, sin navegador.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');

@@ -1,4 +1,4 @@
-// Reel que enseña (TOFU) y cuentas de tiempo compartidas (ADR-037): solo datos, sin navegador.
+// Reel que enseña (TOFU) y cuentas de tiempo compartidas (ADR-038): solo datos, sin navegador.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');

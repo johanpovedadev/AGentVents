@@ -1,4 +1,4 @@
-// Guion del reel de Navidad "con movimiento" (23 dic 2026, ADR-036). Solo datos y cuentas: sin React,
+// Guion del reel de Navidad "con movimiento" (23 dic 2026, ADR-037). Solo datos y cuentas: sin React,
 // para probarlo con node:test y para que tools/sonidoNavidad.py saque de aquí los tiempos de los sonidos.
 //
 // En fácil: aquí dice qué pasa en cada segundo. El chat se ve desde el celular de la clienta: ella escribe a la

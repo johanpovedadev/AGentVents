@@ -113,7 +113,7 @@ embudo y una plantilla de guion propia en español. No se instaló ni se usa nin
 - Los párpados de "cansado" y "decidido" se notan un poco con luz fuerte.
 - Las caras se dibujan con Python y tardan unos 8 minutos en volver a salir.
 
-## ADR-036: reel con movimiento — el chat se escribe solo (23 dic 2026)
+## ADR-037: reel con movimiento — el chat se escribe solo (23 dic 2026)
 
 **Explicado fácil:** Johan vio el reel de Navidad "muy plano": las tomas eran fotos fijas con texto. Este reel cuenta
 lo mismo, pero nada entra quieto. El chat se ve desde el celular de la clienta: le llega la notificación, ella escribe,
@@ -146,7 +146,7 @@ de nadie. Lion es dibujo propio. Sin precio ni oferta, y la cita del chat es el 
 **Pendiente.** Voz de Lion (Google TTS, como los demás); llevar las piezas (chat, subtítulos karaoke, barrido) a una
 plantilla que use la oficina para el video diario; Chromium en Oracle si la oficina va a armar con Remotion allá.
 
-## ADR-037: reel que enseña (TOFU) y piezas compartidas (23 dic 2026)
+## ADR-038: reel que enseña (TOFU) y piezas compartidas (23 dic 2026)
 
 **Explicado fácil:** Johan quiere que los videos le enseñen algo útil a su público (dueños de negocios con citas)
 para que lo sigan. Este reel enseña "3 cosas que tu WhatsApp hace solo": en el celular, un dedo toca **Herramientas

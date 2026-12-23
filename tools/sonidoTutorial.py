@@ -1,4 +1,4 @@
-"""Música y efectos del reel "3 cosas que tu WhatsApp hace solo" (ADR-037).
+"""Música y efectos del reel "3 cosas que tu WhatsApp hace solo" (ADR-038).
 
 En fácil: igual que el de Navidad: el sonido se arma con matemáticas y toma los tiempos del guion del video
 (remotion/src/tutorial/guionTutorial.js): un "pop" por cada mensaje que llega, un toque cuando el dedo toca la

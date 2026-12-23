@@ -1,4 +1,4 @@
-// Cuentas de tiempo que comparten los reels con movimiento (ADR-036). Sin React, para probarlas con node:test.
+// Cuentas de tiempo que comparten los reels con movimiento (ADR-037). Sin React, para probarlas con node:test.
 //
 // En fácil: dado un segundo del video, dicen qué titular va, cuántas palabras del subtítulo ya se pintaron y
 // cuántas letras de un texto ya se "escribieron". En técnico: funciones puras del tiempo (mismo segundo = mismo

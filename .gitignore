@@ -24,4 +24,5 @@ data/estudios/
 
 # Videos de prueba de Remotion (se guardan en agente-redes, no en el repo)
 remotion/out/
+data/disecciones/
 __pycache__/

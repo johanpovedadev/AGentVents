@@ -1,4 +1,4 @@
-// Reel que enseña: "3 cosas que tu WhatsApp hace solo" (TOFU, ADR-037).
+// Reel que enseña: "3 cosas que tu WhatsApp hace solo" (TOFU, ADR-038).
 //
 // En fácil: el celular muestra paso a paso dónde tocar. Un dedo toca la opción y deja una onda, el interruptor se
 // prende, el mensaje se escribe solo letra por letra, se elige "Fuera del horario comercial" y al final se usa una
