@@ -9,6 +9,8 @@
  *   - youtube: Short PRIVADO (tu borrador en YouTube Studio). Con YOUTUBE_MUSICA (ruta a una canción libre de
  *     derechos) se la mezcla bajita antes de subir, porque la API de YouTube no pone música.
  *   - facebook y linkedin: como antes.
+ *   - whatsapp: NO es el video. Es la portada con el gancho y el link de Facebook en los estados del 313 (ADR-039).
+ *     Va siempre de último, porque necesita el link del video ya publicado.
  *
  * Si una red falla, la pieza se queda en "pendientes" para reintentar; las redes donde ya salió quedan anotadas en el
  * .hecho y el reintento NO las vuelve a publicar. Si todas salen bien, pasa a "publicados".
@@ -21,6 +23,7 @@ const metaPublisher = require('../metaPublisher');
 const { publishToLinkedIn } = require('./linkedinPublisher');
 const tiktokPublisher = require('./tiktokPublisher');
 const youtubePublisher = require('./youtubePublisher');
+const estadoWhatsapp = require('./estadoWhatsapp');
 const ffmpeg = require('../video/ffmpeg');
 
 function publicUrl(file, env = process.env) {
@@ -118,6 +121,8 @@ async function publishQueued(name, redesPedidas, { d: dirs = queue.dirs(), deps 
   const item = queue.get(name, dirs);
   if (!item) return { success: false, error: 'No está en la bandeja (o el nombre no es válido).' };
   const redes = (redesPedidas && redesPedidas.length ? redesPedidas : item.redes).filter((r) => queue.REDES_VALIDAS.includes(r));
+  // El estado del 313 lleva el link del video: se deja para el final, cuando las otras redes ya respondieron.
+  redes.sort((a, b) => (a === 'whatsapp') - (b === 'whatsapp'));
   if (!redes.length) return { success: false, error: `Ninguna red válida (${queue.REDES_VALIDAS.join(', ')}).` };
   const url = publicUrl(item.archivo, deps.env);
   const resultados = {};
@@ -128,7 +133,9 @@ async function publishQueued(name, redesPedidas, { d: dirs = queue.dirs(), deps 
       yaEstaban.push(red);
       continue;
     }
-    resultados[red] = await publicarEn(red, item, url, d);
+    resultados[red] = red === 'whatsapp'
+      ? await (deps.estadoWhatsapp || estadoWhatsapp).dejarEnEstados(item, { resultados, env: d.env, fs: d.fs, run: d.run })
+      : await publicarEn(red, item, url, d);
     if (resultados[red] && resultados[red].success) queue.marcarRedHecha(item.archivo, red, idDe(resultados[red]), dirs);
   }
   const todoBien = Object.values(resultados).every((r) => r && r.success);
@@ -165,6 +172,8 @@ function redesPorDefecto(env = process.env) {
   const youtubePrendido = env.YOUTUBE_SUBIR === '1' || youtubePublisher.mode(env) === 'simulado';
   if (youtubePrendido && youtubePublisher.mode(env) !== 'apagado') redes.push('youtube');
   redes.push('facebook');
+  // Gancho con el link en los estados del 313 (ADR-039): solo si la carpeta de estados está configurada.
+  if (String(env.WA_ESTADOS_DIR || '').trim()) redes.push('whatsapp');
   return redes;
 }
 
