@@ -5,13 +5,13 @@ const { runScheduledReport } = require('../services/scheduledReports');
 
 const TODAY = '2026-11-16';
 const P = [
-  { id: 1, businessName: 'Javier (API WhatsApp)', phone: '573202235442', temperature: 'HOT', nextActionDate: '2026-11-16', nextStep: 'Recuperar la cuenta y cobrar', stage: 'EN_NEGOCIACION' },
-  { id: 2, businessName: 'Gym Campestre', phone: '3001112233', temperature: 'WARM', nextActionDate: '2026-09-07', nextStep: 'Llamar', stage: 'PROPUESTA_ENVIADA' },
-  { id: 3, businessName: 'Bri Pilates', phone: '573142597781', temperature: 'WARM', nextActionDate: '2026-11-17', stage: 'CONTACTADO' },
-  { id: 4, businessName: 'Perdido SAS', phone: '3009998877', temperature: 'HOT', nextActionDate: '2026-11-01', stage: 'PERDIDO' },
+  { id: 1, businessName: 'Javier (API WhatsApp)', phone: '573000001117', temperature: 'HOT', nextActionDate: '2026-11-16', nextStep: 'Recuperar la cuenta y cobrar', stage: 'EN_NEGOCIACION' },
+  { id: 2, businessName: 'Gym Campestre', phone: '3000001107', temperature: 'WARM', nextActionDate: '2026-09-07', nextStep: 'Llamar', stage: 'PROPUESTA_ENVIADA' },
+  { id: 3, businessName: 'Bri Pilates', phone: '573000001116', temperature: 'WARM', nextActionDate: '2026-11-17', stage: 'CONTACTADO' },
+  { id: 4, businessName: 'Perdido SAS', phone: '3000001115', temperature: 'HOT', nextActionDate: '2026-11-01', stage: 'PERDIDO' },
   { id: 5, businessName: 'Sin teléfono', phone: '', temperature: 'HOT', nextActionDate: '2026-11-01' },
-  { id: 6, businessName: 'Frío', phone: '3005556677', temperature: 'COLD', nextActionDate: '2026-10-01' },
-  { id: 7, businessName: 'Sin temperatura', phone: '3005556600', nextActionDate: '2026-10-01' }
+  { id: 6, businessName: 'Frío', phone: '3000001112', temperature: 'COLD', nextActionDate: '2026-10-01' },
+  { id: 7, businessName: 'Sin temperatura', phone: '3000001111', nextActionDate: '2026-10-01' }
 ];
 
 test('selectDue: hoy o vencidos, sin cerrados ni sin teléfono, calientes primero y luego los más viejos', () => {
@@ -22,10 +22,10 @@ test('selectDue: hoy o vencidos, sin cerrados ni sin teléfono, calientes primer
 });
 
 test('digits y waLink: 10 dígitos se completan con 57', () => {
-  assert.equal(plan.digits('300 111 2233'), '573001112233');
-  assert.equal(plan.digits('573202235442'), '573202235442');
+  assert.equal(plan.digits('300 000 1107'), '573000001107');
+  assert.equal(plan.digits('573000001117'), '573000001117');
   assert.equal(plan.digits('123'), '');
-  assert.equal(plan.waLink({ phone: '3001112233' }, 'Hola Ana'), 'https://wa.me/573001112233?text=Hola%20Ana');
+  assert.equal(plan.waLink({ phone: '3000001107' }, 'Hola Ana'), 'https://wa.me/573000001107?text=Hola%20Ana');
 });
 
 test('writeMessages: usa la IA (simulada) y si falla o no hay, la plantilla con el nombre', async () => {
@@ -56,7 +56,7 @@ test('formatPlan: numerado, icono, vencido, próximo paso, mensaje y enlace', ()
   assert.match(text, /S1\. 🟡 Gym Campestre \(vencía 2026-09-07\)/);
   assert.match(text, /👉 Llamar/);
   assert.match(text, /💬 Hola Gym/);
-  assert.match(text, /📲 https:\/\/wa\.me\/573001112233\?text=Hola%20Gym/);
+  assert.match(text, /📲 https:\/\/wa\.me\/573000001107\?text=Hola%20Gym/);
   assert.match(text, /S2\. ⚪ Sin temperatura/);
   assert.match(plan.formatPlan([], TODAY), /no hay contactos/);
 });
@@ -95,14 +95,14 @@ test('los seguimientos de la mañana mandan también el plan; si el plan falla, 
 // ---- Negocios nuevos y técnica "preguntar antes del precio" (Johan, 27 nov 2026) ----
 const memStore = (init = {}) => { const st = { data: { ...init }, saves: 0 }; return { st, load: () => st.data, save: (d) => { st.data = { ...d }; st.saves++; } }; };
 const NUEVOS = [
-  { id: 101, businessName: 'Heladería La 80', businessType: 'Heladería', phone: '+573001110001', stage: 'POR_CONTACTAR', googleRating: 4.5 },
-  { id: 102, businessName: 'Ferretería El Tornillo', businessType: 'Ferretería', phone: '3001110002', stage: 'POR_CONTACTAR', googleRating: 4.9 },
-  { id: 103, businessName: "Storia D'Amore Calle 93", businessType: 'Restaurante', phone: '3001110003', stage: 'POR_CONTACTAR', googleRating: 4.7 },
-  { id: 104, businessName: "Storia D'Amore Zona T", businessType: 'Restaurante italiano', phone: '3001110004', stage: 'POR_CONTACTAR', googleRating: 4.8 },
+  { id: 101, businessName: 'Heladería La 80', businessType: 'Heladería', phone: '+573000001100', stage: 'POR_CONTACTAR', googleRating: 4.5 },
+  { id: 102, businessName: 'Ferretería El Tornillo', businessType: 'Ferretería', phone: '3000001101', stage: 'POR_CONTACTAR', googleRating: 4.9 },
+  { id: 103, businessName: "Storia D'Amore Calle 93", businessType: 'Restaurante', phone: '3000001102', stage: 'POR_CONTACTAR', googleRating: 4.7 },
+  { id: 104, businessName: "Storia D'Amore Zona T", businessType: 'Restaurante italiano', phone: '3000001103', stage: 'POR_CONTACTAR', googleRating: 4.8 },
   { id: 105, businessName: 'Panadería Fija', businessType: 'Panadería', phone: '6015551234', stage: 'POR_CONTACTAR', googleRating: 5 },
-  { id: 106, businessName: 'Ya contactado', businessType: 'Restaurante', phone: '3001110006', stage: 'POR_CONTACTAR', lastOutreachSentAt: '2026-11-23T20:00:00Z' },
-  { id: 107, businessName: 'Con seguimiento', businessType: 'Restaurante', phone: '3001110007', stage: 'POR_CONTACTAR', nextActionDate: '2026-12-01' },
-  { id: 108, businessName: 'Contactado', businessType: 'Restaurante', phone: '3001110008', stage: 'CONTACTADO' }
+  { id: 106, businessName: 'Ya contactado', businessType: 'Restaurante', phone: '3000001104', stage: 'POR_CONTACTAR', lastOutreachSentAt: '2026-11-23T20:00:00Z' },
+  { id: 107, businessName: 'Con seguimiento', businessType: 'Restaurante', phone: '3000001105', stage: 'POR_CONTACTAR', nextActionDate: '2026-12-01' },
+  { id: 108, businessName: 'Contactado', businessType: 'Restaurante', phone: '3000001106', stage: 'CONTACTADO' }
 ];
 
 test('selectNew: comida primero, una sede por cadena, solo celulares, nunca contactados ni ya sugeridos', () => {
@@ -115,7 +115,7 @@ test('selectNew: comida primero, una sede por cadena, solo celulares, nunca cont
   assert.deepEqual(plan.selectNew(NUEVOS, { today: '2026-11-30', limit: 1 }).map((p) => p.id), [101]);
   assert.deepEqual(plan.selectNew(null, { today: '2026-11-30' }), []);
   assert.equal(plan.mobile('6015551234'), '');
-  assert.equal(plan.mobile('3001110001'), '573001110001');
+  assert.equal(plan.mobile('3000001100'), '573000001100');
 });
 
 test('primer mensaje: IA simulada con la técnica de preguntas; sin IA, plantilla sin precio que termina en pregunta', async () => {
@@ -163,7 +163,7 @@ test('el plan trae los negocios nuevos con enlace, recuerda las 3 preguntas y gu
   assert.match(res.data, /🆕 2 negocios nuevos para hoy/);
   assert.match(res.data, /N1\. Heladería La 80 — Heladería · ⭐ 4\.5/);
   assert.match(res.data, /N2\. Storia D'Amore Zona T — Restaurante italiano · ⭐ 4\.8/);
-  assert.match(res.data, /📲 https:\/\/wa\.me\/573001110004\?text=/);
+  assert.match(res.data, /📲 https:\/\/wa\.me\/573000001103\?text=/);
   assert.match(res.data, /no des el precio todavía/);
   assert.match(res.data, /🤝 Regla: cada conversación termina en un ACUERDO concreto/);
   assert.deepEqual(store.st.data, { 104: '2026-11-30', 101: '2026-11-30' });
@@ -226,7 +226,7 @@ test('promo: máximo 5 cupos — si ya hay 5 clientes que entraron con la promo,
   const sent = Object.fromEntries(llenos.map((p) => [p.id, '2026-12-01']));
   assert.deepEqual(plan.selectPromo([...llenos, ...P], { today: DIC, sent, env: PRENDIDA }), []);
   const dos = Object.fromEntries(llenos.slice(0, 2).map((p) => [p.id, '2026-12-01']));
-  assert.equal(plan.selectPromo([...llenos, ...P, { id: 50, businessName: 'Otro', phone: '3001112299', temperature: 'WARM' }, { id: 51, businessName: 'Otro 2', phone: '3001112298', temperature: 'HOT' }], { today: DIC, sent: dos, limit: 10, env: PRENDIDA }).length, 3, 'quedan 3 cupos');
+  assert.equal(plan.selectPromo([...llenos, ...P, { id: 50, businessName: 'Otro', phone: '3000001109', temperature: 'WARM' }, { id: 51, businessName: 'Otro 2', phone: '3000001108', temperature: 'HOT' }], { today: DIC, sent: dos, limit: 10, env: PRENDIDA }).length, 3, 'quedan 3 cupos');
 });
 
 test('promo: mes gratis solo para interesados con requisitos, sin precio (IA simulada y plantilla)', async () => {

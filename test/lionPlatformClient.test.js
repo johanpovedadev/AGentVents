@@ -70,10 +70,10 @@ test('createProspect usa el teléfono como nombre y guarda una fuente desconocid
   const client = freshClient();
   global.fetch = async (url, options) => {
     if (url.endsWith('/auth/login')) return { ok: true, status: 200, json: async () => ({ token: 'jwt' }) };
-    assert.deepEqual(JSON.parse(options.body), { businessName: '3001112233', phone: '3001112233', source: 'OTRO' });
+    assert.deepEqual(JSON.parse(options.body), { businessName: '3000001107', phone: '3000001107', source: 'OTRO' });
     return { ok: true, status: 201, json: async () => ({ id: '9' }) };
   };
-  const result = await client.createProspect({ telefono: 3001112233, fuente: 'tiktok' });
+  const result = await client.createProspect({ telefono: 3000001107, fuente: 'tiktok' });
   assert.equal(result.success, true);
 });
 
