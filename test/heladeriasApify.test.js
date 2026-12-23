@@ -6,14 +6,14 @@ const lion = require('../services/lionPlatformClient');
 
 // Lugares como los devuelve el actor compass/crawler-google-places (recortados).
 const PLACES = [
-  { title: 'Helados La Nieve', phoneUnformatted: '+573001112233', totalScore: 4.6, reviewsCount: 120, address: 'Cl 10 #20-30', neighborhood: 'Chapinero', city: 'Bogotá',
+  { title: 'Helados La Nieve', phoneUnformatted: '+573000001107', totalScore: 4.6, reviewsCount: 120, address: 'Cl 10 #20-30', neighborhood: 'Chapinero', city: 'Bogotá',
     additionalInfo: { 'Opciones de servicio': [{ 'Entrega a domicilio': true }, { 'Para llevar': true }] } },
-  { title: 'Gelato Sin Domicilio', phoneUnformatted: '+573004445566', additionalInfo: { 'Opciones de servicio': [{ Domicilio: false }, { 'Consumo en el lugar': true }] } },
+  { title: 'Gelato Sin Domicilio', phoneUnformatted: '+573000001110', additionalInfo: { 'Opciones de servicio': [{ Domicilio: false }, { 'Consumo en el lugar': true }] } },
   { title: 'Heladería Fijo', phoneUnformatted: '+5716012345', additionalInfo: {} },
-  { title: 'Paletería Sin Datos', phone: '300 777 8899', totalScore: 4.2 },
-  { title: 'Cerrada', phoneUnformatted: '+573009990000', permanentlyClosed: true },
+  { title: 'Paletería Sin Datos', phone: '300 000 1113', totalScore: 4.2 },
+  { title: 'Cerrada', phoneUnformatted: '+573000001114', permanentlyClosed: true },
   { title: 'Ya en el CRM', phoneUnformatted: '+573101234567' },
-  { title: 'Helados La Nieve (repetido)', phoneUnformatted: '+57 300 111 2233' }
+  { title: 'Helados La Nieve (repetido)', phoneUnformatted: '+57 300 000 1107' }
 ];
 
 test('delivery: sí / no / desconocido según Google Maps', () => {
@@ -28,7 +28,7 @@ test('toProspect: solo celulares, abiertos y con domicilio posible; fila lista p
   const row = h.toProspect(PLACES[0], 'Bogotá');
   assert.deepEqual(
     { businessName: row.businessName, phone: row.phone, businessType: row.businessType, source: row.source, zone: row.zone },
-    { businessName: 'Helados La Nieve', phone: '573001112233', businessType: 'Heladería', source: 'GOOGLE_MAPS', zone: 'Chapinero' }
+    { businessName: 'Helados La Nieve', phone: '573000001107', businessType: 'Heladería', source: 'GOOGLE_MAPS', zone: 'Chapinero' }
   );
   assert.match(row.priorityReason, /⭐ 4\.6 \(120 reseñas\) · domicilio: sí/);
   assert.equal(h.toProspect(PLACES[1]), null, 'Google Maps dice que no hace domicilio');

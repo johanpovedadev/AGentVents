@@ -17,7 +17,7 @@ function fakeClient(existing = [], overrides = {}) {
 }
 
 const kate = {
-  nombre: 'Kate', telefono: '+57 321 449 7185', fuente: 'OTRO', etiqueta: 'blog',
+  nombre: 'Kate', telefono: '+57 300 000 1118', fuente: 'OTRO', etiqueta: 'blog',
   resumen: 'Termales con 3 niños', temperatura: 'warm', siguientePaso: 'Mandar opciones fáciles',
   fechaSeguimiento: '2026-11-16',
   mensajes: [
@@ -28,9 +28,9 @@ const kate = {
 };
 
 test('phoneKey: el mismo número con o sin 57, espacios o signos', () => {
-  assert.equal(phoneKey('+57 321 449 7185'), '3214497185');
-  assert.equal(phoneKey('573214497185'), '3214497185');
-  assert.equal(phoneKey('3214497185'), '3214497185');
+  assert.equal(phoneKey('+57 300 000 1118'), '3000001118');
+  assert.equal(phoneKey('573000001118'), '3000001118');
+  assert.equal(phoneKey('3000001118'), '3000001118');
   assert.equal(phoneKey('12'), '');
   assert.equal(phoneKey(undefined), '');
 });
@@ -46,7 +46,7 @@ test('crea el prospecto nuevo con su resumen, guarda los mensajes y pone el segu
 });
 
 test('si ya existe (mismo teléfono en otro formato) no lo duplica: solo actualiza', async () => {
-  const client = fakeClient([{ id: 7, phone: '3214497185' }]);
+  const client = fakeClient([{ id: 7, phone: '3000001118' }]);
   const r = await importChats([kate, { ...kate, nombre: 'Kate otra vez' }], client);
   assert.equal(client.calls.create.length, 0);
   assert.deepEqual(r.actualizados, ['Kate', 'Kate otra vez']);
@@ -63,7 +63,7 @@ test('sin teléfono, fecha inválida o sin mensajes: no revienta', async () => {
   const client = fakeClient();
   const r = await importChats([
     { nombre: 'Sin número' },
-    { nombre: 'Luis', telefono: '3001112233', fechaSeguimiento: 'mañana', temperatura: 'HOT' }
+    { nombre: 'Luis', telefono: '3000001107', fechaSeguimiento: 'mañana', temperatura: 'HOT' }
   ], client);
   assert.match(r.errores[0], /Sin número: sin teléfono/);
   assert.equal(client.calls.next.length, 0);
@@ -104,12 +104,12 @@ test('formatSummary: nuevos, actualizados, calientes y problemas', () => {
 
 test('nota, etiquetas (sumadas a las que tenía) y temperatura en un prospecto existente', async () => {
   const calls = { note: [], tags: [], temp: [] };
-  const client = fakeClient([{ id: 9, phone: '573202235442', tags: ['api-whatsapp'] }], {
+  const client = fakeClient([{ id: 9, phone: '573000001117', tags: ['api-whatsapp'] }], {
     addNote: async (id, d) => { calls.note.push({ id, d }); return { success: true }; },
     updateTags: async (id, t) => { calls.tags.push({ id, t }); return { success: true }; },
     updateTemperature: async (id, t) => { calls.temp.push({ id, t }); return { success: true }; }
   });
-  await importChats([{ nombre: 'Javier', telefono: '3202235442', nota: 'No quiere bot', etiquetas: ['no-quiere-bot', 'api-whatsapp'], temperatura: 'hot' }], client);
+  await importChats([{ nombre: 'Javier', telefono: '3000001117', nota: 'No quiere bot', etiquetas: ['no-quiere-bot', 'api-whatsapp'], temperatura: 'hot' }], client);
   assert.deepEqual(calls.note, [{ id: 9, d: 'No quiere bot' }]);
   assert.deepEqual(calls.tags, [{ id: 9, t: ['api-whatsapp', 'no-quiere-bot'] }]);
   assert.deepEqual(calls.temp, [{ id: 9, t: 'HOT' }]);
@@ -122,13 +122,13 @@ test('en uno nuevo no cambia la temperatura aparte; si nota o etiquetas fallan, 
     updateTags: async () => ({ success: false, error: 't' }),
     updateTemperature: async () => { calls.temp++; return { success: false, error: 'x' }; }
   });
-  const r = await importChats([{ nombre: 'Ana', telefono: '3001112233', nota: 'x', etiquetas: ['a'], temperatura: 'WARM' }], client);
+  const r = await importChats([{ nombre: 'Ana', telefono: '3000001107', nota: 'x', etiquetas: ['a'], temperatura: 'WARM' }], client);
   assert.equal(calls.temp, 0);
   assert.equal(r.errores.length, 2);
 });
 
 test('existente con temperatura que falla: lo reporta', async () => {
-  const client = fakeClient([{ id: 1, phone: '3001112233' }], { updateTemperature: async () => ({ success: false, error: 'x' }) });
-  const r = await importChats([{ nombre: 'Ana', telefono: '3001112233', temperatura: 'COLD' }], client);
+  const client = fakeClient([{ id: 1, phone: '3000001107' }], { updateTemperature: async () => ({ success: false, error: 'x' }) });
+  const r = await importChats([{ nombre: 'Ana', telefono: '3000001107', temperatura: 'COLD' }], client);
   assert.match(r.errores[0], /temperatura/);
 });
