@@ -6,6 +6,8 @@ import { LionActua, LionHoja } from './Expresiones';
 import tomasModulo from './tomas';
 import { LETRA, LETRA_TITULO, NavidadMovimiento } from './navidad/Navidad';
 import guionNavidad from './navidad/guionNavidad';
+import { TutorialWhatsApp } from './tutorial/Tutorial';
+import guionTutorial from './tutorial/guionTutorial';
 
 const { FPS, duracionEnFrames } = tomasModulo;
 
@@ -33,6 +35,8 @@ const Raiz = () => (
       durationInFrames={duracionEnFrames('largo')} fps={FPS} width={1080} height={1920} />
     <Composition id="NavidadMovimiento" component={NavidadMovimiento} defaultProps={{ conSonido: true }}
       durationInFrames={guionNavidad.duracionEnFrames()} fps={guionNavidad.FPS} width={1080} height={1920} />
+    <Composition id="TutorialWhatsApp" component={TutorialWhatsApp} defaultProps={{ conSonido: true }}
+      durationInFrames={guionTutorial.duracionEnFrames()} fps={guionTutorial.FPS} width={1080} height={1920} />
     <Composition id="LionActua" component={LionActua}
       durationInFrames={15 * FPS} fps={FPS} width={1080} height={1920} />
     <Composition id="LionHoja" component={LionHoja}

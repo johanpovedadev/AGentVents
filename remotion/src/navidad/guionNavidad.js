@@ -9,6 +9,9 @@
 // cada cosa. El componente de React solo dibuja lo que estas funciones devuelven (mismo segundo = misma imagen).
 // Truco para recordarlo: "el guion manda, el dibujo obedece".
 
+const tiempo = require('../kit/tiempo');
+const { palabrasDichas } = tiempo;
+
 const FPS = 30;
 const DURACION_S = 15;
 const TRANSICION_S = 0.32;
@@ -69,19 +72,9 @@ function mensajesVisibles(seg) {
   return CHAT.filter((m) => seg >= m.seg);
 }
 
-/** Cuántas palabras del subtítulo ya "se dijeron" (se pintan de amarillo, estilo karaoke). */
-function palabrasDichas([desde, hasta, texto], seg) {
-  const total = texto.split(/\s+/).length;
-  if (seg < desde) return 0;
-  const k = (seg - desde) / ((hasta - desde) * 0.9);
-  return Math.min(total, Math.floor(k * total) + 1);
-}
-
 /** Titular activo de una escena, con cuánto lleva (para animar cada palabra). */
 function titularEn(escena, segLocal) {
-  let actual = null;
-  for (const [s, texto] of escena.titulares) if (segLocal >= s || actual === null) actual = { texto, edad: segLocal - s };
-  return actual;
+  return tiempo.titularEn(escena.titulares, segLocal);
 }
 
 const duracionEnFrames = () => Math.round(DURACION_S * FPS);

@@ -10,54 +10,21 @@
 // guionNavidad.js. Cámara = transform sobre el contenedor del celular. Truco: "nada entra quieto: todo llega,
 // rebota y se asienta".
 import React from 'react';
-import {
-  AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing
-} from 'remotion';
+import { AbsoluteFill, Audio, interpolate, staticFile, useVideoConfig, Easing } from 'remotion';
 import { LionAnimado } from '../lion/Lion';
+import {
+  LETRA, LETRA_TITULO, DORADO, VERDE_OK, clamp, useSeg, resorte, azar, Fondo, Titular, Subtitulos, Burbuja, Escribiendo
+} from '../kit/piezas';
+import { EscenasConBarrido, Confeti } from '../kit/escenas';
 import guion from './guionNavidad';
 
 const { CHAT, ESCENAS, SUBTITULOS, TRANSICION_S, SELLO_SEG, NOTIFICACION } = guion;
 
-export const LETRA = 'LionInter';
-export const LETRA_TITULO = 'LionInterDisplay';
-const DORADO = '#ffcd5a';
-const VERDE_OK = '#25d366';
+export { LETRA, LETRA_TITULO };
 
-const useSeg = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return frame / fps;
-};
-const resorte = (seg, fps, config = { damping: 11, stiffness: 160 }) =>
-  spring({ frame: Math.round(seg * fps), fps, config });
-const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' };
-
-// ---------- números al azar pero siempre iguales (para que cada cuadro salga igual en cada render) ----------
-function azar(semilla) {
-  let s = semilla;
-  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-}
+// Números al azar con semilla fija: cada cuadro sale igual en cada render.
 const r1 = azar(24);
 const NIEVE = Array.from({ length: 90 }, () => ({ x: r1() * 1080, y: r1() * 1920, r: 2 + r1() * 5, v: 40 + r1() * 100, f: r1() * 6 }));
-const r2 = azar(7);
-const BOKEH = Array.from({ length: 22 }, () => ({ x: r2() * 1080, y: r2() * 1920, r: 30 + r2() * 90, c: ['#ffbe5a', '#ff5a5a', '#78dc96', '#ffe6aa'][Math.floor(r2() * 4)], f: r2() * 6 }));
-const r3 = azar(11);
-const CONFETI = Array.from({ length: 70 }, () => ({ vx: r3() * 2 - 1, vy: -0.6 - r3(), c: ['#e12d37', DORADO, VERDE_OK, '#50a0ff', '#ffffff'][Math.floor(r3() * 5)], a: r3() * 360, t: 10 + r3() * 10 }));
-
-// ---------- fondos ----------
-const Fondo = ({ de, a, seg, deriva = 0.4 }) => (
-  <AbsoluteFill style={{ background: `linear-gradient(180deg, ${de}, ${a})` }}>
-    {BOKEH.map((b, i) => (
-      <div key={i} style={{
-        position: 'absolute', width: b.r * 2, height: b.r * 2, borderRadius: '50%', background: b.c, filter: 'blur(22px)',
-        opacity: 0.28 + 0.14 * Math.sin(seg * 2 + b.f),
-        left: ((b.x + seg * deriva * b.r + Math.sin(seg * 0.5 + b.f) * 20) % 1280) - 100 - b.r,
-        top: b.y + Math.cos(seg * 0.4 + b.f) * 18 - b.r
-      }} />
-    ))}
-  </AbsoluteFill>
-);
-
 const Nieve = ({ seg, grande = false }) => (
   <AbsoluteFill style={{ pointerEvents: 'none' }}>
     {NIEVE.map((n, i) => {
@@ -79,84 +46,7 @@ const Luces = ({ seg, top = 40 }) => {
   });
 };
 
-// ---------- textos ----------
-const Titular = ({ texto, edad, top = 60, tam = 72, acento = DORADO, caja = 'rgba(120,18,30,0.9)' }) => {
-  const { fps } = useVideoConfig();
-  const palabras = texto.split(' ');
-  const fondo = interpolate(edad, [0, 0.25], [0, 1], clamp);
-  return (
-    <div style={{ position: 'absolute', top, left: 50, right: 50, textAlign: 'center' }}>
-      <span style={{ display: 'inline', background: caja, opacity: fondo, borderRadius: 22, padding: '4px 24px', boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone', lineHeight: 1.35, fontFamily: LETRA_TITULO, fontSize: tam }}>
-        {palabras.map((p, i) => {
-          const k = resorte(edad - 0.07 * i, fps, { damping: 9, stiffness: 220 });
-          const ultima = i >= palabras.length - 2;
-          return (
-            <span key={i} style={{ display: 'inline-block', color: ultima ? acento : 'white', opacity: Math.min(1, k * 1.5), transform: `translateY(${(1 - k) * 40}px) scale(${0.6 + 0.4 * k})`, marginRight: '0.25em' }}>{p}</span>
-          );
-        })}
-      </span>
-    </div>
-  );
-};
-
-const Subtitulos = () => {
-  const seg = useSeg();
-  const actual = SUBTITULOS.find(([a, b]) => seg >= a && seg <= b + 0.2);
-  if (!actual) return null;
-  const [a, b, texto] = actual;
-  const entra = interpolate(seg, [a, a + 0.2, b, b + 0.2], [0, 1, 1, 0], clamp);
-  const dichas = guion.palabrasDichas(actual, seg);
-  return (
-    <div style={{ position: 'absolute', bottom: 210, left: 70, right: 70, textAlign: 'center', opacity: entra }}>
-      <span style={{ background: 'rgba(0,0,0,0.68)', borderRadius: 24, padding: '10px 26px', lineHeight: 1.45, fontFamily: LETRA, fontWeight: 700, fontSize: 48, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>
-        {texto.split(' ').map((p, i) => <span key={i} style={{ color: i < dichas ? DORADO : '#ebebf0' }}>{p} </span>)}
-      </span>
-    </div>
-  );
-};
-
 // ---------- celular con el chat ----------
-const Chulitos = ({ estado }) => {
-  if (!estado) return null;
-  const color = estado === 3 ? '#53bdeb' : '#aabeb9';
-  const uno = (dx) => <polyline key={dx} points={`${dx},9 ${dx + 6},15 ${dx + 18},1`} fill="none" stroke={color} strokeWidth={4} />;
-  return <svg width={34} height={18} style={{ marginLeft: 8 }}>{estado === 1 ? uno(2) : [uno(2), uno(13)]}</svg>;
-};
-
-const Burbuja = ({ m, seg }) => {
-  const { fps } = useVideoConfig();
-  const k = resorte(seg - m.seg, fps, { damping: 10, stiffness: 200 });
-  return (
-    <div style={{ display: 'flex', justifyContent: m.mio ? 'flex-end' : 'flex-start', marginBottom: 22 }}>
-      <div style={{
-        maxWidth: 620, background: m.mio ? '#005c4b' : '#202c33', color: '#e9edef', borderRadius: 26,
-        borderTopRightRadius: m.mio ? 6 : 26, borderTopLeftRadius: m.mio ? 26 : 6, padding: '16px 24px 10px',
-        fontFamily: LETRA, fontSize: 38, lineHeight: 1.3, opacity: Math.min(1, k * 3),
-        transform: `translateY(${(1 - k) * 30}px) scale(${0.4 + 0.6 * k})`, transformOrigin: m.mio ? 'bottom right' : 'bottom left',
-        boxShadow: '0 4px 10px rgba(0,0,0,0.25)'
-      }}>
-        {m.texto}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', fontSize: 24, color: m.mio ? '#aabeb9' : '#8c9ba5', marginTop: 4 }}>
-          {m.hora}<Chulitos estado={m.mio ? guion.estadoTick(m, seg) : 0} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const Escribiendo = ({ seg, desde }) => {
-  const { fps } = useVideoConfig();
-  const k = resorte(seg - desde, fps, { damping: 12, stiffness: 220 });
-  return (
-    <div style={{ width: 140, height: 76, borderRadius: 26, background: '#202c33', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, transform: `scale(${0.5 + 0.5 * k})`, transformOrigin: 'left center', opacity: Math.min(1, k * 2) }}>
-      {[0, 1, 2].map((i) => {
-        const b = Math.max(0, Math.sin(seg * 9 - i * 0.9));
-        return <div key={i} style={{ width: 18, height: 18, borderRadius: 9, background: `rgb(${150 + 80 * b},${150 + 80 * b},${150 + 80 * b})`, transform: `translateY(${-b * 12}px)` }} />;
-      })}
-    </div>
-  );
-};
-
 const Pantalla = ({ seg }) => {
   const { fps } = useVideoConfig();
   const escribiendo = guion.escribiendoEn(seg);
@@ -176,7 +66,7 @@ const Pantalla = ({ seg }) => {
         <div style={{ textAlign: 'center', marginBottom: 30 }}>
           <span style={{ background: '#182229', color: '#96a5aa', borderRadius: 12, padding: '6px 24px', fontFamily: LETRA, fontWeight: 600, fontSize: 26 }}>HOY</span>
         </div>
-        {guion.mensajesVisibles(seg).map((m, i) => <Burbuja key={i} m={m} seg={seg} />)}
+        {guion.mensajesVisibles(seg).map((m, i) => <Burbuja key={i} texto={m.texto} mio={m.mio} hora={m.hora} edad={seg - m.seg} ticks={m.mio ? guion.estadoTick(m, seg) : 0} />)}
         {tramo ? <Escribiendo seg={seg} desde={tramo[0]} /> : null}
         {seg >= SELLO_SEG ? (
           <div style={{ display: 'flex', justifyContent: 'center', marginTop: 40 }}>
@@ -219,15 +109,6 @@ const EscenaChat = ({ seg }) => {
       <Nieve seg={seg + 3} grande />
     </AbsoluteFill>
   );
-};
-
-const Confeti = ({ edad, cx, cy }) => {
-  if (edad <= 0 || edad > 2.2) return null;
-  return CONFETI.map((p, i) => {
-    const x = cx + p.vx * 900 * edad;
-    const y = cy + p.vy * 1100 * edad + 1300 * edad * edad;
-    return <div key={i} style={{ position: 'absolute', left: x, top: y, width: p.t * 1.6, height: p.t * 0.8, background: p.c, opacity: Math.max(0, Math.min(1, 1.6 - edad / 1.4)), transform: `rotate(${p.a + edad * 400}deg)` }} />;
-  });
 };
 
 const Mesa = ({ seg }) => (
@@ -319,39 +200,10 @@ const EscenaGuia = ({ seg, escena }) => {
 
 const DIBUJO = { chat: EscenaChat, familia: EscenaFamilia, recordatorio: EscenaRecordatorio, guia: EscenaGuia };
 
-// Una escena con su barrido de entrada y de salida. El Sequence empieza medio barrido antes del corte.
-const ConBarrido = ({ escena, primera, ultima }) => {
-  const segLocal = useSeg() - (primera ? 0 : TRANSICION_S / 2);   // segundo dentro de la escena
-  const largo = escena.hasta - escena.desde;
-  const entra = primera ? 1 : interpolate(segLocal, [-TRANSICION_S / 2, TRANSICION_S / 2], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const sale = ultima ? 0 : interpolate(segLocal, [largo - TRANSICION_S / 2, largo + TRANSICION_S / 2], [0, 1], { ...clamp, easing: Easing.inOut(Easing.cubic) });
-  const x = (1 - entra) * 1080 - sale * 1080;
-  const borroso = 18 * (Math.sin(Math.PI * (1 - entra)) + Math.sin(Math.PI * sale));
-  const Dibujo = DIBUJO[escena.id];
-  return (
-    <AbsoluteFill style={{ transform: `translateX(${x}px)`, filter: borroso > 0.5 ? `blur(${borroso}px)` : 'none' }}>
-      <Dibujo seg={Math.max(0, Math.min(largo, segLocal))} escena={escena} />
-    </AbsoluteFill>
-  );
-};
-
-export const NavidadMovimiento = ({ conSonido = true }) => {
-  const { fps } = useVideoConfig();
-  return (
-    <AbsoluteFill style={{ background: 'black' }}>
-      {ESCENAS.map((e, i) => {
-        const primera = i === 0;
-        const ultima = i === ESCENAS.length - 1;
-        const desde = primera ? 0 : e.desde - TRANSICION_S / 2;
-        const hasta = ultima ? e.hasta : e.hasta + TRANSICION_S / 2;
-        return (
-          <Sequence key={e.id} from={Math.round(desde * fps)} durationInFrames={Math.round((hasta - desde) * fps)}>
-            <ConBarrido escena={e} primera={primera} ultima={ultima} />
-          </Sequence>
-        );
-      })}
-      <Subtitulos />
-      {conSonido ? <Audio src={staticFile('navidad/sonido-navidad.wav')} /> : null}
-    </AbsoluteFill>
-  );
-};
+export const NavidadMovimiento = ({ conSonido = true }) => (
+  <AbsoluteFill style={{ background: 'black' }}>
+    <EscenasConBarrido escenas={ESCENAS} dibujos={DIBUJO} transicion={TRANSICION_S} />
+    <Subtitulos lista={SUBTITULOS} />
+    {conSonido ? <Audio src={staticFile('navidad/sonido-navidad.wav')} /> : null}
+  </AbsoluteFill>
+);

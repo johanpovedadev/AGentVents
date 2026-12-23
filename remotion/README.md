@@ -145,3 +145,28 @@ de nadie. Lion es dibujo propio. Sin precio ni oferta, y la cita del chat es el 
 
 **Pendiente.** Voz de Lion (Google TTS, como los demás); llevar las piezas (chat, subtítulos karaoke, barrido) a una
 plantilla que use la oficina para el video diario; Chromium en Oracle si la oficina va a armar con Remotion allá.
+
+## ADR-037: reel que enseña (TOFU) y piezas compartidas (23 dic 2026)
+
+**Explicado fácil:** Johan quiere que los videos le enseñen algo útil a su público (dueños de negocios con citas)
+para que lo sigan. Este reel enseña "3 cosas que tu WhatsApp hace solo": en el celular, un dedo toca **Herramientas
+→ Mensaje de bienvenida**, se prende el interruptor y el mensaje se escribe solo; luego **Mensaje de ausencia** con
+**Fuera del horario comercial**, y al final una **respuesta rápida** con `/horario`. Lion abre preocupado por los
+mensajes de la noche, se le prende el bombillo y cierra celebrando con "Sígueme para más trucos". No vende ni nombra
+el agente: es la etapa "atraer" del embudo (ADR-030).
+
+**Términos técnicos:** composición `TutorialWhatsApp` (`src/tutorial/`), 20,6 s. Las piezas que se repiten pasaron a
+`src/kit/`: `piezas.jsx` (fondo con luces, titular palabra por palabra, subtítulos karaoke, celular, burbujas,
+"escribiendo…", interruptor y dedo con onda), `escenas.jsx` (escenas con barrido y confeti) y `tiempo.js` (cuentas
+puras: titular activo, texto que se escribe, karaoke). El reel de Navidad ahora usa las mismas piezas. Sonido con
+`tools/sonidoTutorial.py`, que reutiliza las funciones de `tools/sonidoNavidad.py` y lee `guion.momentos()`. Truco
+para recordarlo: "fichas de Lego: cada reel nuevo se arma con las mismas fichas".
+
+Los pasos se tomaron de la guía oficial de WhatsApp Business (Herramientas → Mensaje de bienvenida, Mensaje de
+ausencia con "Enviar siempre / Personalizar horario / Fuera del horario comercial", Respuestas rápidas con "/").
+El celular es un dibujo propio, no una captura de la app.
+
+```bash
+python3 tools/sonidoTutorial.py
+cd remotion && npx remotion render src/index.jsx TutorialWhatsApp out/tutorial-whatsapp.mp4
+```
