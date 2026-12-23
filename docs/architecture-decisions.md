@@ -598,3 +598,27 @@ subtítulos karaoke, sonido sintetizado). Detalle, medidas y cómo armarlo en `r
 
 Primer reel que enseña un truco de WhatsApp Business para ganar seguidores, sin vender. Las piezas repetidas pasaron
 a `remotion/src/kit/`. Detalle en `remotion/README.md`.
+
+## ADR-039: el gancho del video va a los estados del 313, nunca el video completo (23 dic 2026)
+
+**Contexto.** Johan dijo que "no está funcionando lo del envío de WhatsApp" y aclaró que era lo de los estados y chats
+del 313. Revisando el código: ningún programa llevaba los videos a WhatsApp. La oficina sube borradores a TikTok y
+YouTube, y la bandeja publica en Instagram, Facebook y YouTube con su ✅, pero el paso de WhatsApp de cada publicación
+(`publicacion-*.md`) era a mano. Los estados automáticos del 313 (saas-bot, `escucha-313` en Oracle) solo recibían el
+blog, y ese vigilante está apagado desde el 15 dic. Su regla: en estados y chats de WhatsApp va un gancho con el link
+del video en la red, no el video completo, para que la vista y el like cuenten allá.
+
+**Decisión.** Una "red" más en la bandeja, `whatsapp`, que se procesa de última con el ✅ de Jarvis:
+`services/publisher/estadoWhatsapp.js` saca la portada del video (un cuadro del segundo 1, FFmpeg) y escribe un `.txt`
+con el gancho (el `.gancho` de la pieza, que ahora es el titular del video del día, o la primera línea del post sin
+hashtags) y el link de Facebook. Deja los dos en `WA_ESTADOS_DIR`, la carpeta de estados pendientes del 313, y el
+publicador de estados de saas-bot lo sube en su próxima franja al azar (mañana, mediodía o tarde). Primero escribe el
+texto, luego la foto con nombre `.parcial` y la renombra al final: el publicador nunca toma una foto a medias o sin
+texto. Si Facebook falla, el estado no sale y la pieza queda en pendientes; el reintento usa el id de Facebook ya
+anotado y no vuelve a publicar allá. `redesPorDefecto` suma `whatsapp` solo si `WA_ESTADOS_DIR` está puesta.
+
+**Lo que no hace.** No escribe en chats de contactos: mandar el mismo mensaje a muchas personas que no lo pidieron es
+publicidad, y eso lo decide y lo envía Johan (por ejemplo con una lista de difusión de WhatsApp Business). YouTube no da
+link mientras el Short esté privado, así que el link es el de Facebook.
+
+**Para recordarlo:** "al estado va la vitrina, no la tienda".
