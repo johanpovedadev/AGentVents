@@ -1,0 +1,60 @@
+{
+  "titulo": "Truco de WhatsApp Business: mensaje de ausencia",
+  "semilla": 24,
+  "frases": [
+    {
+      "texto": "¿Te escriben de noche?",
+      "gesto": "pensar",
+      "plano": "cerca"
+    },
+    {
+      "texto": "Activa esto en WhatsApp Business.",
+      "gesto": "camara",
+      "plano": "medio"
+    },
+    {
+      "texto": "Entra a Herramientas para la empresa.",
+      "subtitulo": "Herramientas para la empresa",
+      "gesto": "senalar",
+      "plano": "lado",
+      "tarjeta": {
+        "paso": 1,
+        "titulo": "Herramientas para la empresa",
+        "detalle": "Menú de tres puntos o Configuración"
+      }
+    },
+    {
+      "texto": "Toca Mensaje de ausencia y actívalo.",
+      "subtitulo": "Mensaje de ausencia: actívalo",
+      "gesto": "senalar",
+      "plano": "lado",
+      "tarjeta": {
+        "paso": 2,
+        "titulo": "Mensaje de ausencia",
+        "detalle": "Activa el interruptor"
+      }
+    },
+    {
+      "texto": "Escribe: te respondo mañana a primera hora.",
+      "subtitulo": "“Te respondo mañana a primera hora”",
+      "gesto": "explicar",
+      "plano": "lado",
+      "tarjeta": {
+        "paso": 3,
+        "titulo": "Escribe tu mensaje",
+        "detalle": "Te respondo mañana a primera hora."
+      }
+    },
+    {
+      "texto": "Y nadie se queda sin respuesta.",
+      "gesto": "celebrar",
+      "plano": "medio"
+    },
+    {
+      "texto": "Sígueme para más trucos.",
+      "subtitulo": "Sígueme para más trucos",
+      "gesto": "saludo",
+      "plano": "medio"
+    }
+  ]
+}
