@@ -4,8 +4,8 @@ const { parseArgs, list } = require('../services/cliArgs');
 const { buildReferentesReport } = require('../services/social/referentesReport');
 
 /**
- * Reporte semanal de referentes (Martell y Hormozi por defecto). Uso:
- *   node scripts/reporteReferentes.js [--tenant N]  (sin --tenant: tu negocio Lion) [--cuentas danmartell,hormozi] [--canales @DanMartell,@AlexHormozi] [--buscar "agendar citas whatsapp"] [--top 5] [--telegram]
+ * Reporte semanal de referentes (Martell, Hormozi y Fede Caball por defecto). Uso:
+ *   node scripts/reporteReferentes.js [--tenant N]  (sin --tenant: tu negocio Lion) [--cuentas danmartell,hormozi,fedecaball] [--canales @DanMartell,@AlexHormozi] [--buscar "agendar citas whatsapp"] [--top 5] [--telegram]
  * En Oracle lo corre PM2 el domingo a las 8:00 (agentvents-referentes) con --telegram.
  * Prueba sin red: IG_VIRALES=simulado (Instagram) y sin YOUTUBE_API_KEY.
  */

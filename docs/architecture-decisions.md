@@ -306,7 +306,7 @@ saber de un vistazo qué agente está listo y qué le falta.
 **Contexto.** Johan: "yo no ponerme a analizar video por video, sino que se haga automático y que me llegue el reporte", sobre las cuentas de Dan Martell y Alex Hormozi. Instagram no deja leer esos perfiles sin iniciar sesión, y TikTok solo se puede leer con Apify, que es de pago (ADR-009).
 
 **Decisión.** `scripts/reporteReferentes.js` (PM2 en Oracle, `agentvents-referentes`, domingo 8:00) junta en un solo mensaje para Jarvis:
-- Instagram: el buscador de virales con fuente `instagram` (Business Discovery, ADR-014) sobre `REFERENTES_IG` (por defecto `danmartell,hormozi`): los reels que rinden 2× o más de lo normal de su propia cuenta, con gancho, tema, formato y cómo adaptarlo. Los ganadores y ganchos se guardan como en cualquier búsqueda.
+- Instagram: el buscador de virales con fuente `instagram` (Business Discovery, ADR-014) sobre `REFERENTES_IG` (por defecto `danmartell,hormozi,fedecaball`; Fede Caball se sumó el 23 dic 2026): los reels que rinden 2× o más de lo normal de su propia cuenta, con gancho, tema, formato y cómo adaptarlo. Los ganadores y ganchos se guardan como en cualquier búsqueda.
 - YouTube: la prueba de competencia (`competitorProbe`) sobre `REFERENTES_YOUTUBE` (por defecto `@DanMartell,@AlexHormozi`): suscriptores, frecuencia, top 3 y temas del dueño de pyme que no tocan. ~6 unidades de cuota de 10.000 diarias.
 - Otras cuentas del nicho (ampliado el mismo día; Johan: "que vaya buscando en esas cuentas y en todas las cuentas de Instagram y de redes sociales"): el buscador de virales con fuente `youtube` busca Shorts en CUALQUIER canal por `REFERENTES_BUSQUEDAS` (por defecto: agendar citas whatsapp, conseguir clientes negocio, automatizar whatsapp negocio, clientes estudio de pilates) y el mensaje lista los creadores nuevos que pegaron, para que Johan decida si los agrega a la lista. En Instagram no hay forma gratis de buscar en todas las cuentas: la búsqueda por hashtag no da vistas ni autor (ADR-013), así que ahí solo se leen las cuentas de la lista.
 - TikTok: apagado; el mensaje lo dice. Se activa solo con el sí de Johan a Apify.
@@ -623,7 +623,27 @@ link mientras el Short esté privado, así que el link es el de Facebook.
 
 **Para recordarlo:** "al estado va la vitrina, no la tienda".
 
-## ADR-040: Lion en 3D con Blender, actuando un plan que sale del guion (24 dic 2026)
+## ADR-040: voz de Lion para videos ya armados, con una fila de voz (24 dic 2026)
+
+**Contexto.** Algunos reels se arman por fuera de la oficina (el de "lo que aprendí con el agente de Meta" se hizo con
+Python en la nube) y salen mudos, con subtítulos. La voz de Lion (Google, ADR-027) solo existía dentro del productor de
+la oficina, y la llave está en el `.env` del PC y del servidor, no en la nube. Johan pidió: "mándalo a los agentes para
+que le coloquen voz".
+
+**Decisión.** Una fila de voz: `data/voz/pendientes` (lo que llegue al servidor) y `contenido/voz` (lo que viaja en el
+paquete del PC con `mudar_agentvents_oracle.bat`). Cada video `.mp4` lleva su guion por frases `.voz.json`
+(`inicio`, `fin`, `voz`) y, si quiere, sus textos de la bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`).
+`services/video/ponerVoz.js` lee cada frase con `prepareVoice` (la misma voz de la ficha), la acelera hasta 1,35x si
+no cabe (y avisa cuál acortar), la pone en su segundo con `adelay` + `amix` y copia los cuadros del video tal cual.
+El resultado va a la bandeja de Jarvis con sus textos; publicar sigue esperando el ✅ en `/publicar`. Lo hecho se anota
+en `data/voz/hechos.json` para no repetirlo. En Oracle: `agentvents-poner-voz` cada 15 min de 7 a 22, con
+`VIDEO_VOZ=google` y `ALLOW_REAL_TTS=1` (solo la voz, no Gemini). Con la voz en "simulada" no manda nada a la bandeja.
+
+**Consecuencias.** Para darle voz a un video armado afuera basta dejarlo en la fila; el primero es
+`contenido/voz/reel-meta-lion.mp4` (reel de prueba en Instagram, borrador en TikTok, Short privado en YouTube). El repo
+es público: en `contenido/voz` solo van videos que igual se van a publicar, sin datos de clientes ni fotos privadas.
+
+## ADR-041: Lion en 3D con Blender, actuando un plan que sale del guion (24 dic 2026)
 
 **Contexto.** Johan quiere videos como los de las cuentas que le gustan: una mascota 3D tipo Pixar hablando en un
 estudio, con subtítulo grande. Para la herramienta escogió "Blender gratis" (sin pagar Kling, Hedra ni Veo). La

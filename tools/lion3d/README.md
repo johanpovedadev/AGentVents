@@ -44,4 +44,4 @@ Necesita Blender 4.x (`apt install blender`), FFmpeg, Python con Pillow y numpy.
 - `lionEstudio.py`: escena procedural con bpy; empties como huesos (tronco → cuello; hombro → codo); el lado "b" de los
   brazos es espejo del "a" (Y y Z al revés). Cycles CPU, sin denoise (el Blender de Ubuntu no trae OIDN).
 - `armarReelLion3d.py`: Pillow por cuadro + numpy para el audio + FFmpeg (`hqdn3d`, H.264, 30 fps).
-- Decisión completa: ADR-040 en `docs/architecture-decisions.md`.
+- Decisión completa: ADR-041 en `docs/architecture-decisions.md`.
