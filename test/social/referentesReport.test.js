@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildReferentesReport, lista, llaveYoutube, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO } = require('../../services/social/referentesReport');
+const { buildReferentesReport, lista, llaveYoutube, yaSalioEstaSemana, avisoSinDatos, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO } = require('../../services/social/referentesReport');
 
 // Todo con datos simulados: sin red, sin base de datos y sin IA real (regla 4 del ecosistema).
 const virales = {
@@ -108,7 +108,7 @@ test('si Instagram falla, YouTube igual sale; sin llave de YouTube se avisa', as
     probeCompetitors: async () => { throw new Error('no debería llamarse'); }
   });
   assert.equal(nada.ok, false);
-  assert.match(nada.texto, /Instagram no se pudo leer: sin red/);
+  assert.match(nada.texto, /• Instagram: sin red/);
   assert.match(nada.texto, /falta YOUTUBE_API_KEY \(una llave de API de Google Cloud/);
 });
 
@@ -119,7 +119,7 @@ test('un error de YouTube no tumba el reporte', async () => {
     probeCompetitors: async () => { throw new Error('cuota agotada'); }
   });
   assert.equal(r.ok, true);
-  assert.match(r.texto, /YouTube no se pudo leer: cuota agotada/);
+  assert.match(r.texto, /YouTube no se pudo leer: Google rechazó la llave YOUTUBE_API_KEY \(cuota agotada\)/);
 });
 
 test('sin tenant ni SOCIAL_TENANT_ID usa el 1 (la cuenta de Johan), como la primera corrida en Oracle', async () => {
@@ -153,5 +153,46 @@ test('con solo la llave de la voz, YouTube la usa y si falla dice qué hacer', a
   assert.equal(llaveUsada, 't');
   assert.equal(env.YOUTUBE_API_KEY, 't', 'los conectores de YouTube la leen de YOUTUBE_API_KEY');
   assert.equal(r.llaveYoutube, 'GOOGLE_TTS_API_KEY');
-  assert.match(r.texto, /usé GOOGLE_TTS_API_KEY; si no tiene permiso para YouTube, crea YOUTUBE_API_KEY/);
+  assert.match(r.texto, /Google rechazó la llave GOOGLE_TTS_API_KEY \(la de la voz; no hay YOUTUBE_API_KEY\)/);
+});
+
+test('sale máximo una vez cada 6 días aunque PM2 la arranque varias veces', () => {
+  const jueves = new Date('2026-12-24T23:30:00Z');
+  assert.equal(yaSalioEstaSemana(null, jueves), false);
+  assert.equal(yaSalioEstaSemana('no es fecha', jueves), false);
+  assert.equal(yaSalioEstaSemana('2026-12-24T18:00:00Z', jueves), true, 'dos corridas el mismo día: solo la primera');
+  assert.equal(yaSalioEstaSemana('2026-12-20T13:00:00Z', jueves), true, 'el domingo pasado ya salió');
+  assert.equal(yaSalioEstaSemana('2026-12-20T13:00:00Z', new Date('2026-12-27T13:00:00Z')), false, 'el domingo siguiente sí sale');
+});
+
+test('sin ninguna red leída llega un aviso corto de qué falta, sin "temas que no tocan"', async () => {
+  const r = await buildReferentesReport({ tenantId: 1 }, {
+    env: { GOOGLE_TTS_API_KEY: 't' },
+    findVirals: async (a) => (a.fuente === 'youtube'
+      ? { success: false, error: 'No se pudo buscar en YouTube: Permission denied on the service.' }
+      : { success: false, error: 'Faltan IG_ACCESS_TOKEN (o FB_PAGE_ACCESS_TOKEN) e IG_BUSINESS_ACCOUNT_ID en el .env.' }),
+    probeCompetitors: async () => ({
+      canales: [{ canal: '@DanMartell', error: 'Permission denied on the service.' }, { canal: '@AlexHormozi', error: 'Permission denied on the service.' }],
+      temas: { cuenta: {}, huecos: ['agenda y citas'] }
+    })
+  });
+  assert.equal(r.ok, false);
+  assert.match(r.texto, /^📊 Referentes: esta semana no pude leer ninguna red, así que no hay reporte\./);
+  assert.match(r.texto, /• Instagram: Faltan IG_ACCESS_TOKEN/);
+  assert.match(r.texto, /• YouTube: Google rechazó la llave GOOGLE_TTS_API_KEY \(la de la voz; no hay YOUTUBE_API_KEY\) \(Permission denied on the service\.\)/);
+  assert.doesNotMatch(r.texto, /NO tocan/);
+  assert.doesNotMatch(r.texto, /Búsqueda en YouTube/, 'el mismo motivo de YouTube no se repite');
+  assert.equal(r.texto.split('\n').length, 4);
+});
+
+test('si YouTube falla pero Instagram sí lee, el reporte sale y dice qué llave rechazó Google', async () => {
+  const r = await buildReferentesReport({ tenantId: 1 }, {
+    env: { YOUTUBE_API_KEY: 'y' },
+    findVirals: async (a) => (a.fuente === 'youtube' ? { success: false, error: 'x' } : virales),
+    probeCompetitors: async () => ({ canales: [{ canal: '@a', error: 'Permission denied on the service.' }], temas: { cuenta: {}, huecos: ['agenda y citas'] } })
+  });
+  assert.equal(r.ok, true);
+  assert.match(r.texto, /YouTube no se pudo leer: Google rechazó la llave YOUTUBE_API_KEY/);
+  assert.doesNotMatch(r.texto, /NO tocan/);
+  assert.equal(avisoSinDatos(['a']).split('\n')[1], '• a');
 });
