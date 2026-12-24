@@ -120,9 +120,17 @@ async function reabrir({ hechos, rehacer }, d) {
       toca = !publicado && await d.suena(video);
       if (!toca) hechos[nombre].fondo = false; // ya se revisó: no se vuelve a mirar cada 15 minutos
     }
+    // Versión corregida del mismo video (archivo .version distinto al que se anotó): reemplaza a la anterior.
+    if (!toca) toca = versionDe(d.fs, video) !== (hechos[nombre].version || '') && !d.fs.existsSync(path.join(d.bandeja.done, nombre));
     if (toca) { delete hechos[nombre]; reabiertos.push(nombre); }
   }
   return reabiertos;
+}
+
+/** Versión de la pieza: lo que diga su archivo .version ('' si no tiene). Se sube cuando se corrige un video ya enviado. */
+function versionDe(fs, video) {
+  const archivo = video.replace(/\.mp4$/i, '.version');
+  return fs.existsSync(archivo) ? fs.readFileSync(archivo, 'utf8').trim() : '';
 }
 
 function leerHechos(fs, archivo) {
@@ -179,7 +187,7 @@ async function procesarFila({ voz, rehacer } = {}, deps = {}) {
         const origen = path.join(p.dir, `${p.stem}.${ext}`);
         if (d.fs.existsSync(origen)) d.fs.copyFileSync(origen, path.join(d.bandeja.pending, `${p.stem}.${ext}`));
       }
-      hechos[p.nombre] = { fecha: new Date().toISOString(), voz: elegida, fondo: r.fondo };
+      hechos[p.nombre] = { fecha: new Date().toISOString(), voz: elegida, fondo: r.fondo, version: versionDe(d.fs, p.video) };
       const envio = d.enviarVideo ? await enviarArchivo(salida, p, d) : null;
       listos.push({ nombre: p.nombre, avisos: r.avisos, fondo: r.fondo, repetido: reabiertos.includes(p.nombre), ...(envio ? { envio } : {}) });
     } catch (e) {

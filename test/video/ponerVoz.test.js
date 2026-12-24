@@ -111,6 +111,24 @@ test('fila: pone la voz, deja el video con sus textos en la bandeja y no lo repi
   assert.deepEqual(pv.pendientes({ env }).map((p) => p.nombre), ['malo.mp4'], 'el reel ya hecho no se repite');
 });
 
+test('versión corregida: si cambia el .version, el video se repite una vez y reemplaza al anterior', async () => {
+  const { env, bandeja } = entorno();
+  const dir = env.VOZ_CONTENIDO_DIR;
+  fs.writeFileSync(path.join(dir, 'silla.mp4'), 'v'); fs.writeFileSync(path.join(dir, 'silla.voz.json'), JSON.stringify(LINEAS));
+  let vez = 0;
+  const deps = { env, bandeja, suena: async () => true, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], `con voz ${++vez}`), probe: async () => 6 };
+  const correr = () => pv.procesarFila({ voz: 'google' }, deps);
+  await correr();
+  assert.match((await correr()).mensaje, /No hay videos/, 'sin cambios no se repite');
+  fs.writeFileSync(path.join(dir, 'silla.version'), '2\n');
+  assert.deepEqual((await correr()).data.hechos.map((h) => h.nombre), ['silla.mp4']);
+  assert.equal(fs.readFileSync(path.join(bandeja.pending, 'silla.mp4'), 'utf8'), 'con voz 2', 'la nueva queda en lugar de la vieja');
+  assert.match((await correr()).mensaje, /No hay videos/, 'la versión 2 tampoco se repite');
+  fs.mkdirSync(bandeja.done, { recursive: true }); fs.writeFileSync(path.join(bandeja.done, 'silla.mp4'), 'publicado');
+  fs.writeFileSync(path.join(dir, 'silla.version'), '3');
+  assert.match((await correr()).mensaje, /No hay videos/, 'lo ya publicado no se repite solo');
+});
+
 test('la fila mira data/voz/pendientes y contenido/voz por defecto', () => {
   const [a, b] = pv.filas({});
   assert.match(a, /data[\\/]voz[\\/]pendientes$/);
