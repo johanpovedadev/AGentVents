@@ -217,8 +217,20 @@ async function enviarArchivo(archivo, p, d) {
   try {
     const mb = d.fs.statSync(archivo).size / (1024 * 1024);
     if (mb > MAX_TELEGRAM_MB) return { success: false, error: `pesa ${mb.toFixed(1)} MB y Telegram recibe hasta 50 MB; está en la bandeja` };
-    const r = await d.enviarVideo({ archivo, caption: pieDelVideo(p, d.fs) });
-    return r && r.success ? { success: true } : { success: false, error: (r && r.error) || 'Telegram no lo recibió' };
+    const esperar = d.esperar || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+    let error = 'Telegram no lo recibió';
+    // Hasta 3 intentos (25 dic 2026): un "fetch failed" suelto dejó 3 videos sin llegar.
+    for (const [i, pausa] of [0, 4000, 10000].entries()) {
+      if (pausa) await esperar(pausa);
+      try {
+        const r = await d.enviarVideo({ archivo, caption: pieDelVideo(p, d.fs) });
+        if (r && r.success) return { success: true, ...(i ? { intentos: i + 1 } : {}) };
+        error = (r && r.error) || error;
+      } catch (e) {
+        error = e.message;
+      }
+    }
+    return { success: false, error: `${error} (3 intentos)` };
   } catch (e) {
     return { success: false, error: e.message };
   }
