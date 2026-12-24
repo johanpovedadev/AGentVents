@@ -114,3 +114,16 @@ test('el reel de Meta viaja en contenido/voz con su guion por frases', () => {
   assert.equal(lineas[lineas.length - 1].fin, 49);
   assert.equal(fs.readFileSync(path.join(dir, 'reel-meta-lion.prueba'), 'utf8').trim(), 'MANUAL');
 });
+
+test('el reel de Navidad (Lion con gorro) viaja en contenido/voz solo a redes con borrador o prueba', () => {
+  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, 'navidad-24-gorro.voz.json'), 'utf8'));
+  assert.equal(lineas.length, 5);
+  assert.equal(lineas[0].inicio, 0);
+  assert.ok(lineas[lineas.length - 1].fin <= 24, 'la voz no pasa del final del video (23,9 s)');
+  for (const l of lineas) assert.ok(pv.tempoPara(l.voz.split(/\s+/).length / 2.7, l.inicio, l.fin).tempo <= 1.35, `"${l.voz}" cabe en su tramo`);
+  assert.equal(fs.readFileSync(path.join(dir, 'navidad-24-gorro.prueba'), 'utf8').trim(), 'MANUAL');
+  const redes = fs.readFileSync(path.join(dir, 'navidad-24-gorro.redes'), 'utf8').trim().split(',');
+  assert.deepEqual(redes, ['instagram', 'tiktok', 'youtube'], 'sin Facebook: allá saldría público');
+  assert.match(fs.readFileSync(path.join(dir, 'navidad-24-gorro.txt'), 'utf8'), /Comenta GUÍA/);
+});
