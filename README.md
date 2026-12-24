@@ -307,3 +307,10 @@ títulos contra los temas del documento de estrategia). No guarda nada ni queda 
 
 **Modelo de IA fijo:** `services/aiModel.js` (Flash-Lite por defecto, `GEMINI_MODEL` para cambiarlo). Nunca
 `gemini-flash-latest`: cambia de modelo y de precio sin aviso.
+
+## Voz de Lion para videos ya armados (ADR-040)
+
+Deja el video `.mp4` con su guion por frases `.voz.json` (`[{"inicio":0,"fin":4.5,"voz":"..."}]`) y sus textos de la
+bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`) en `contenido/voz/` (viaja con el paquete al servidor) o en
+`data/voz/pendientes/` del servidor. Cada 15 minutos de día, `agentvents-poner-voz` le pone la voz de Lion y lo deja en
+`/publicar` de Jarvis. A mano: `pnpm poner-voz --telegram`. Nada se publica sin tu ✅.

@@ -622,3 +622,23 @@ publicidad, y eso lo decide y lo envía Johan (por ejemplo con una lista de difu
 link mientras el Short esté privado, así que el link es el de Facebook.
 
 **Para recordarlo:** "al estado va la vitrina, no la tienda".
+
+## ADR-040: voz de Lion para videos ya armados, con una fila de voz (24 dic 2026)
+
+**Contexto.** Algunos reels se arman por fuera de la oficina (el de "lo que aprendí con el agente de Meta" se hizo con
+Python en la nube) y salen mudos, con subtítulos. La voz de Lion (Google, ADR-027) solo existía dentro del productor de
+la oficina, y la llave está en el `.env` del PC y del servidor, no en la nube. Johan pidió: "mándalo a los agentes para
+que le coloquen voz".
+
+**Decisión.** Una fila de voz: `data/voz/pendientes` (lo que llegue al servidor) y `contenido/voz` (lo que viaja en el
+paquete del PC con `mudar_agentvents_oracle.bat`). Cada video `.mp4` lleva su guion por frases `.voz.json`
+(`inicio`, `fin`, `voz`) y, si quiere, sus textos de la bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`).
+`services/video/ponerVoz.js` lee cada frase con `prepareVoice` (la misma voz de la ficha), la acelera hasta 1,35x si
+no cabe (y avisa cuál acortar), la pone en su segundo con `adelay` + `amix` y copia los cuadros del video tal cual.
+El resultado va a la bandeja de Jarvis con sus textos; publicar sigue esperando el ✅ en `/publicar`. Lo hecho se anota
+en `data/voz/hechos.json` para no repetirlo. En Oracle: `agentvents-poner-voz` cada 15 min de 7 a 22, con
+`VIDEO_VOZ=google` y `ALLOW_REAL_TTS=1` (solo la voz, no Gemini). Con la voz en "simulada" no manda nada a la bandeja.
+
+**Consecuencias.** Para darle voz a un video armado afuera basta dejarlo en la fila; el primero es
+`contenido/voz/reel-meta-lion.mp4` (reel de prueba en Instagram, borrador en TikTok, Short privado en YouTube). El repo
+es público: en `contenido/voz` solo van videos que igual se van a publicar, sin datos de clientes ni fotos privadas.
