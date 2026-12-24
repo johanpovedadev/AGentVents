@@ -1,0 +1,9 @@
+[
+ { "inicio": 0.1, "fin": 2.7, "voz": "Llegó treinta minutos tarde." },
+ { "inicio": 3.0, "fin": 5.5, "voz": "Y venía con un café." },
+ { "inicio": 5.8, "fin": 8.3, "voz": "Y la siguiente ya está en la puerta." },
+ { "inicio": 8.6, "fin": 10.8, "voz": "¿A cuál atiendes?" },
+ { "inicio": 10.95, "fin": 13.6, "voz": "Escríbelo antes: te guardo el cupo diez minutos." },
+ { "inicio": 13.65, "fin": 16.5, "voz": "Si se te hace tarde, te busco otra hora hoy mismo." },
+ { "inicio": 16.75, "fin": 20.0, "voz": "Guárdalo y mándaselo a tu socia. Comenta GUÍA." }
+]

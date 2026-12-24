@@ -317,3 +317,5 @@ bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`) en `contenido/voz/` (viaja con 
 (ADR-042; si pasa de 50 MB, el límite de Telegram, queda solo en la bandeja). A mano: `pnpm poner-voz --telegram`.
 Nada se publica sin tu ✅. `test/video/ponerVoz.test.js` revisa que cada video de `contenido/voz` esté completo, que
 cada frase quepa en su tramo y que no muestre precio ni oferta.
+
+**Reels en tiza (ADR-043):** `python3 tools/tiza/tiza.py salida.mp4`. Detalle en `tools/tiza/README.md`.
