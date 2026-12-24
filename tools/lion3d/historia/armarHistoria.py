@@ -51,7 +51,7 @@ def sello(img, texto, edad):
 
 def main(plan_ruta, tomas, salida):
     plan = json.load(open(plan_ruta, encoding='utf-8')); fps = plan['fps']; wav = os.path.join(tempfile.mkdtemp(), 'banda.wav'); banda(plan, wav)
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-i', wav, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20',
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(fps), '-i', '-', '-i', wav, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21',
                            '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', salida], stdin=subprocess.PIPE)
     from PIL import ImageEnhance
     for toma in plan['tomas']:

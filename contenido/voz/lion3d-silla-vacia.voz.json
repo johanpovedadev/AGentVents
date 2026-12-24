@@ -1,0 +1,67 @@
+[
+ {
+  "inicio": 0.12,
+  "fin": 1.992,
+  "voz": "La clienta de la una no llegó."
+ },
+ {
+  "inicio": 2.162,
+  "fin": 4.2,
+  "voz": "Y esa plata era mi almuerzo."
+ },
+ {
+  "inicio": 4.37,
+  "fin": 5.908,
+  "voz": "Ay, se me olvidó."
+ },
+ {
+  "inicio": 6.078,
+  "fin": 7.658,
+  "voz": "Guarda estos tres mensajes."
+ },
+ {
+  "inicio": 7.828,
+  "fin": 10.45,
+  "voz": "Uno: te espero el jueves a la una."
+ },
+ {
+  "inicio": 10.62,
+  "fin": 13.575,
+  "voz": "Dos, el día antes: ¿vienes mañana a la una?"
+ },
+ {
+  "inicio": 13.745,
+  "fin": 16.45,
+  "voz": "Tres: si no puede, dale el cupo a otra."
+ },
+ {
+  "inicio": 16.62,
+  "fin": 18.283,
+  "voz": "En clínicas ya lo midieron:"
+ },
+ {
+  "inicio": 18.453,
+  "fin": 21.2,
+  "voz": "recordar bajó las faltas una cuarta parte."
+ },
+ {
+  "inicio": 21.37,
+  "fin": 23.867,
+  "voz": "Los míos se mandan solos, mientras duermo."
+ },
+ {
+  "inicio": 24.037,
+  "fin": 25.617,
+  "voz": "Hoy la silla está llena."
+ },
+ {
+  "inicio": 25.787,
+  "fin": 27.158,
+  "voz": "Y yo también."
+ },
+ {
+  "inicio": 27.328,
+  "fin": 30.325,
+  "voz": "Comenta GUÍA y dime qué negocio tienes."
+ }
+]

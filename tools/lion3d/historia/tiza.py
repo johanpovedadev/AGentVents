@@ -63,10 +63,10 @@ def silla(cx, cy, e=1.0, color=BLANCO):
 
 def dibujar(img, rayas, avance, fuera=1.0):
     """Traza las rayas hasta `avance` (0..1 por peso). Devuelve la punta actual o None si ya terminó."""
-    total = sum(r.peso for r in rayas); va = avance * total; punta = None; capa = {}
+    termino = avance >= 0.999; total = sum(r.peso for r in rayas); va = avance * total; punta = None; capa = {}
     for r in rayas:
         if va <= 0: break
-        k = min(1, va / r.peso); p = r.parte(k); m = capa.setdefault(r.color, Image.new('L', (W, H), 0)); d = ImageDraw.Draw(m)
+        k = 1 if termino else min(1, va / r.peso); p = r.parte(k); m = capa.setdefault(r.color, Image.new('L', (W, H), 0)); d = ImageDraw.Draw(m)
         d.line(p, fill=255, width=r.ancho, joint='curve')
         for q in (p[0], p[-1]): d.ellipse((q[0] - r.ancho / 2, q[1] - r.ancho / 2, q[0] + r.ancho / 2, q[1] + r.ancho / 2), fill=255)
         if k < 1: punta = p[-1]
