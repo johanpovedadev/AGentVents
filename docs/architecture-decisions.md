@@ -692,3 +692,17 @@ Oracle, igual que poner `WA_ESTADOS_DIR` en el `.env` del servidor.
 **Guardas.** Una prueba recorre `contenido/voz`: cada video con sus cinco compañeros, frases que no se montan y caben
 en su tramo (sílabas a 6,2 por segundo, máximo 1,25x), redes válidas, Instagram como prueba y sin precio ni oferta.
 Ningún video lleva fotos de personas. Nada se publica sin el ✅ de Johan.
+
+## ADR-043: reels en tiza hechos con código propio (24 dic 2026)
+
+**Contexto.** Johan siente los videos monótonos y le gustan los de tiza que se van moviendo, con escena nueva cada 3
+segundos. Los proyectos gratis que se revisaron piden un modelo de imágenes, salen horizontales o no traen licencia clara.
+
+**Decisión.** `tools/tiza/tiza.py` (Python + Pillow + numpy + FFmpeg): cada dibujo es una lista de trazos con el mismo
+número de puntos, así una escena se transforma en la siguiente. El primer reel, `tiza-llego-tarde` (20 s, 6 escenas), va
+a la fila de voz: prueba en Instagram, borrador en TikTok y Short privado en YouTube.
+
+**Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin gastar tokens.
+
+**Ojo.** Al poner la voz se reemplaza el sonido del video (ADR-040): los ruidos de tiza no quedan en la versión con voz.
+No hay datos independientes de que la tiza enganche más; se mide contra el estilo de siempre.
