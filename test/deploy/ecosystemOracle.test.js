@@ -35,9 +35,8 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
 
 test('el instalador registra y para la oficina, y avisa si falta FFmpeg sin instalarlo', () => {
   const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
-  assert.match(sh, /pm2 delete [^\n]*agentvents-oficina/);
-  assert.match(sh, /pm2 stop [^\n]*agentvents-oficina/);
-  assert.match(sh, /pm2 stop [^\n]*agentvents-poner-voz/, 'la fila de voz espera su hora');
+  assert.match(sh, /pm2 delete \$TAREAS/);
+  assert.match(sh, /pm2 stop \$TAREAS/, 'todas las tareas esperan su hora, también la oficina y la fila de voz');
   assert.match(sh, /command -v ffmpeg/);
   assert.match(sh, /GOOGLE_TTS_API_KEY=\.\+/, 'avisa si falta la llave de la voz');
   assert.doesNotMatch(sh, /echo[^\n]*\$\(grep[^\n]*GOOGLE_TTS/, 'nunca muestra la llave');
@@ -82,4 +81,21 @@ test('las tareas sin registro propio pasan por scripts/conRegistro.js con su job
   assert.match(byName['agentvents-ventas-envio'].args, /^ventas-313 --solo-estado scripts\/enviarPlanVentas\.js$/);
   assert.strictEqual(byName['agentvents-seguimientos'].args, 'seguimientos scripts/runScheduledReport.js seguimientos');
   assert.strictEqual(byName['agentvents-redes-metricas'].script, 'scripts/collectSocial.js', 'el recolector ya anota solo');
+});
+
+test('el instalador saca la lista de tareas del config: ninguna corre al actualizar (24 dic 2026)', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  assert.match(sh, /TAREAS=\$\(cd "\$NUEVO" && node -e "console\.log\(require\('\.\/deploy\/oracle\/ecosystem\.oracle\.config\.js'\)\.tareas\.map/);
+  assert.doesNotMatch(sh, /pm2 stop agentvents-/, 'sin listas escritas a mano, que se quedan atrás');
+  const nombres = config.tareas.map((t) => t.name);
+  for (const n of ['agentvents-referentes', 'agentvents-youtube-comentarios', 'agentvents-oficina', 'agentvents-poner-voz']) assert.ok(nombres.includes(n), n);
+});
+
+test('el instalador conserva las llaves que solo están en el servidor, sin mostrarlas', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  const i = sh.indexOf('done < "$DEST/.env"');
+  assert.ok(i > 0, 'lee el .env que ya está en el servidor');
+  assert.ok(i < sh.indexOf('mv "$NUEVO" "$DEST"'), 'antes de cambiar de versión');
+  assert.match(sh, /grep -qE "\^\$k=" "\$NUEVO\/\.env"/, 'si la llave ya viene del PC, gana la del PC');
+  assert.doesNotMatch(sh, /echo[^\n]*\$linea/, 'nunca muestra una llave');
 });

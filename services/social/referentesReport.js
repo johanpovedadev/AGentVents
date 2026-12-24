@@ -60,6 +60,27 @@ function llaveYoutube(env) {
   return null;
 }
 
+const DIAS_ENTRE_REPORTES = 6;
+
+/**
+ * true si el último reporte salió hace menos de 6 días. Evita que salga cada vez que PM2 arranca la tarea (por
+ * ejemplo en cada actualización de AGentVents): el 24 dic 2026 salió un jueves y dos veces en el mismo resumen.
+ */
+function yaSalioEstaSemana(ultima, ahora = new Date()) {
+  const t = ultima ? new Date(ultima).getTime() : NaN;
+  if (!Number.isFinite(t)) return false;
+  return ahora.getTime() - t < DIAS_ENTRE_REPORTES * 24 * 60 * 60 * 1000;
+}
+
+/** Aviso corto cuando no se pudo leer ninguna red: dice qué falta y nada más, sin datos inventados ni listas vacías. */
+function avisoSinDatos(fallas) {
+  return [
+    '📊 Referentes: esta semana no pude leer ninguna red, así que no hay reporte.',
+    ...fallas.map((f) => `• ${f}`),
+    'TikTok sigue apagado: solo se lee con Apify, que es de pago, y espera tu sí.'
+  ].join('\n');
+}
+
 function lista(valor, porDefecto) {
   const items = String(valor || '').split(',').map((s) => s.trim()).filter(Boolean);
   return items.length ? items : porDefecto;
@@ -82,6 +103,8 @@ async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas
   let igOk = false;
   let ytOk = false;
   let nichoOk = false;
+  const fallas = [];
+  const llaveUsada = llave ? (llave.nombre === 'YOUTUBE_API_KEY' ? 'la llave YOUTUBE_API_KEY' : `la llave ${llave.nombre} (la de la voz; no hay YOUTUBE_API_KEY)`) : '';
 
   let ig;
   try {
@@ -94,17 +117,30 @@ async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas
     partes.push(formatVirals(ig));
   } else {
     partes.push(`📸 Instagram no se pudo leer: ${ig.error}`);
+    fallas.push(`Instagram: ${ig.error}`);
   }
 
   if (!llave) {
-    partes.push('▶️ YouTube no se pudo leer: falta YOUTUBE_API_KEY (una llave de API de Google Cloud con YouTube Data API v3 activada) en el .env.');
+    const motivo = 'falta YOUTUBE_API_KEY (una llave de API de Google Cloud con YouTube Data API v3 activada) en el .env.';
+    partes.push(`▶️ YouTube no se pudo leer: ${motivo}`);
+    fallas.push(`YouTube: ${motivo}`);
   } else {
+    let r;
+    let errorYt;
     try {
-      const r = await sondear(canalesYt, { key: llave.llave, fetchImpl: deps.fetchImpl });
+      r = await sondear(canalesYt, { key: llave.llave, fetchImpl: deps.fetchImpl });
       ytOk = r.canales.some((c) => !c.error);
-      partes.push(formatProbe(r).replace('🔭 Competencia en YouTube (prueba)', '▶️ YouTube'));
+      if (!ytOk) errorYt = (r.canales.find((c) => c.error) || {}).error || 'no devolvió datos';
     } catch (error) {
-      partes.push(`▶️ YouTube no se pudo leer: ${error.message}${llave.nombre === 'YOUTUBE_API_KEY' ? '' : ` (usé ${llave.nombre}; si no tiene permiso para YouTube, crea YOUTUBE_API_KEY)`}`);
+      errorYt = error.message;
+    }
+    if (ytOk) {
+      partes.push(formatProbe(r).replace('🔭 Competencia en YouTube (prueba)', '▶️ YouTube'));
+    } else {
+      // Sin ningún canal leído no se listan "temas que no tocan": saldrían todos sin haber leído nada.
+      const motivo = `Google rechazó ${llaveUsada} (${errorYt}). Hace falta una llave con YouTube Data API v3 activada.`;
+      partes.push(`▶️ YouTube no se pudo leer: ${motivo}`);
+      fallas.push(`YouTube: ${motivo}`);
     }
   }
 
@@ -122,10 +158,13 @@ async function buildReferentesReport({ tenantId, igCuentas, ytCanales, busquedas
     if (nuevas.length) partes.push(`🆕 Cuentas nuevas que pegaron esta semana: ${nuevas.map((h) => `@${normalizarCuenta(h)}`).join(', ')}. Si te sirven, agrégalas a la lista de referentes.`);
   } else {
     partes.push(`🔎 Otras cuentas del nicho no se pudieron buscar: ${nicho.error}`);
+    // Si YouTube ya falló, el motivo es el mismo (misma llave): no se repite en el aviso.
+    if (!fallas.some((f) => f.startsWith('YouTube'))) fallas.push(`Búsqueda en YouTube: ${nicho.error}`);
   }
 
   partes.push('🎵 TikTok: apagado. Solo se puede leer con Apify, que es de pago, y espera tu sí.');
-  return { ok: igOk || ytOk || nichoOk, texto: partes.join('\n\n'), tenant, llaveYoutube: llave && llave.nombre, cuentasIg, canalesYt, palabras, nuevas };
+  const ok = igOk || ytOk || nichoOk;
+  return { ok, texto: ok ? partes.join('\n\n') : avisoSinDatos(fallas), fallas, tenant, llaveYoutube: llave && llave.nombre, cuentasIg, canalesYt, palabras, nuevas };
 }
 
-module.exports = { buildReferentesReport, lista, llaveYoutube, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO };
+module.exports = { buildReferentesReport, lista, llaveYoutube, yaSalioEstaSemana, avisoSinDatos, DIAS_ENTRE_REPORTES, cuentasNuevas, IG_POR_DEFECTO, YOUTUBE_POR_DEFECTO, BUSQUEDAS_POR_DEFECTO };
