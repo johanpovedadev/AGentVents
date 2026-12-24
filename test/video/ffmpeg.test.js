@@ -59,6 +59,15 @@ test('probeDuration: número redondeado o null', async () => {
   assert.equal(await ffmpeg.probeDuration('a', { execFile: (_b, _a, cb) => cb(null, 'N/A') }), null);
 });
 
+test('probeSonido: suena solo si pasa de -60 dB; en silencio, sin pista o con error es mudo', async () => {
+  const con = (err, texto) => ffmpeg.probeSonido('a.mp4', { execFile: (_b, _a, cb) => cb(err, '', texto) });
+  assert.equal(await con(null, '[Parsed] max_volume: -4.4 dB'), true);
+  assert.equal(await con(null, '[Parsed] max_volume: 0.0 dB'), true);
+  assert.equal(await con(null, '[Parsed] max_volume: -91.0 dB'), false, 'pista de audio en silencio');
+  assert.equal(await con(null, 'nada'), false);
+  assert.equal(await con(new Error('sin pista de audio'), 'max_volume: -4.4 dB'), false);
+});
+
 test('buildArgs con personaje: dos imágenes en bucle, boca abierta solo mientras habla y subtítulos al medio', () => {
   const { buildArgs, enableHabla } = require('../../services/video/ffmpeg');
   const args = buildArgs({

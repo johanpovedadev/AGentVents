@@ -54,6 +54,17 @@ test('mezcla: cada frase en su segundo, el video se copia tal cual', () => {
   assert.equal(args[args.length - 1], 's.mp4');
 });
 
+test('mezcla con música: el sonido del video queda a la mitad y se agacha cuando habla Lion', () => {
+  const base = { video: 'v.mp4', frases: [{ path: 'a.mp3', inicio: 0, tempo: 1 }], duracionS: 10, salida: 's.mp4' };
+  const filtroDe = (a) => a[a.indexOf('-filter_complex') + 1];
+  const con = pv.buildMezclaArgs({ ...base, fondo: true });
+  assert.match(filtroDe(con), /\[0:a:0\][^;]*volume=0\.5[^;]*\[musica\]/);
+  assert.match(filtroDe(con), /\[musica\]\[llave\]sidechaincompress=/);
+  assert.match(filtroDe(con), /\[lion\]\[bajita\]amix=inputs=2[^;]*alimiter=limit=0\.95[^;]*\[voz\]$/);
+  assert.deepEqual(con.slice(con.indexOf('-map')), pv.buildMezclaArgs(base).slice(pv.buildMezclaArgs(base).indexOf('-map')), 'lo demás no cambia');
+  assert.doesNotMatch(filtroDe(pv.buildMezclaArgs(base)), /0:a|sidechain|alimiter/, 'un video mudo se arma igual que antes');
+});
+
 test('poner voz a un video: una voz por frase, avisa la que queda muy rápida', async () => {
   const llamadas = []; let corrida;
   const r = await pv.ponerVozAVideo({ video: 'v.mp4', lineas: LINEAS, salida: 'out.mp4', voz: 'simulada' },
@@ -198,4 +209,44 @@ test('todos los videos de contenido/voz están completos, caben en su tramo y no
     const textos = [fs.readFileSync(path.join(dir, `${v}.txt`), 'utf8'), fs.readFileSync(path.join(dir, `${v}.gancho`), 'utf8'), ...lineas.map((l) => l.voz)].join('\n');
     assert.doesNotMatch(textos, /\$\s?\d|\d+\s?(mil|pesos|usd|cop)\b|gratis|oferta|descuento|promoci[oó]n/i, `${v}: sin precio ni oferta`);
   }
+});
+
+test('repetir: los que perdieron su música vuelven solos una vez; mudos y publicados no; por nombre, el que pidas', async () => {
+  const { env, bandeja } = entorno();
+  const dir = env.VOZ_CONTENIDO_DIR;
+  const nombres = ['conmusica', 'mudo', 'publicado', 'nuevo'];
+  for (const n of nombres) {
+    fs.writeFileSync(path.join(dir, `${n}.mp4`), 'v');
+    fs.writeFileSync(path.join(dir, `${n}.voz.json`), JSON.stringify(LINEAS));
+  }
+  fs.mkdirSync(bandeja.done, { recursive: true }); fs.writeFileSync(path.join(bandeja.done, 'publicado.mp4'), 'v');
+  const viejo = { fecha: '2026-12-24', voz: 'google' };
+  fs.writeFileSync(env.VOZ_HECHOS_FILE, JSON.stringify({ 'conmusica.mp4': viejo, 'mudo.mp4': viejo, 'publicado.mp4': viejo, 'borrado.mp4': viejo, 'nuevo.mp4': { ...viejo, fondo: true } }));
+  const medidos = [];
+  const deps = { env, bandeja, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6,
+    suena: async (f) => { medidos.push(path.basename(f)); return !f.endsWith('mudo.mp4'); } };
+  const r = await pv.procesarFila({ voz: 'google' }, deps);
+  assert.deepEqual(r.data.hechos.map((h) => [h.nombre, h.fondo, h.repetido]), [['conmusica.mp4', true, true]]);
+  assert.match(pv.formatResultado(r), /conmusica\.mp4[\s\S]*versión nueva[\s\S]*música quedó bajita/);
+  const hechos = JSON.parse(fs.readFileSync(env.VOZ_HECHOS_FILE, 'utf8'));
+  assert.equal(hechos['mudo.mp4'].fondo, false); assert.equal(hechos['publicado.mp4'].fondo, false);
+
+  medidos.length = 0;
+  assert.match((await pv.procesarFila({ voz: 'google' }, deps)).mensaje, /No hay videos/);
+  assert.deepEqual(medidos, [], 'la siguiente corrida ya no mide ni repite');
+
+  const uno = await pv.procesarFila({ voz: 'google', rehacer: 'mudo.mp4, noexiste' }, deps);
+  assert.deepEqual(uno.data.hechos.map((h) => [h.nombre, h.fondo]), [['mudo.mp4', false]]);
+  const todos = await pv.procesarFila({ voz: 'google', rehacer: 'todos' }, deps);
+  assert.equal(todos.data.hechos.length, 4);
+});
+
+test('repetir sin nada pendiente: anota los mudos viejos aunque la fila esté vacía', async () => {
+  const { env, bandeja } = entorno();
+  fs.writeFileSync(path.join(env.VOZ_CONTENIDO_DIR, 'mudo.mp4'), 'v');
+  fs.writeFileSync(path.join(env.VOZ_CONTENIDO_DIR, 'mudo.voz.json'), JSON.stringify(LINEAS));
+  fs.writeFileSync(env.VOZ_HECHOS_FILE, JSON.stringify({ 'mudo.mp4': { voz: 'google' } }));
+  const r = await pv.procesarFila({ voz: 'google' }, { env, bandeja, suena: async () => false });
+  assert.match(r.mensaje, /No hay videos/);
+  assert.equal(JSON.parse(fs.readFileSync(env.VOZ_HECHOS_FILE, 'utf8'))['mudo.mp4'].fondo, false);
 });
