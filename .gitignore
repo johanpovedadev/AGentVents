@@ -26,3 +26,6 @@ data/estudios/
 remotion/out/
 data/disecciones/
 __pycache__/
+
+# Fila de voz del servidor (ADR-040): lo que llega y lo ya hecho
+data/voz/

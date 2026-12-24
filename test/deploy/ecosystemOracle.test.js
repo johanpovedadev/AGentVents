@@ -7,7 +7,7 @@ const config = require('../../deploy/oracle/ecosystem.oracle.config.js');
 test('el servidor corre los 3 informes, las tareas de redes y el receptor de webhooks, cada uno a su hora', () => {
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   assert.deepStrictEqual(Object.keys(byName).sort(), [
-    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
+    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-poner-voz', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
     'agentvents-ventas-envio', 'agentvents-webhooks', 'agentvents-youtube-comentarios',
   ]);
   assert.strictEqual(byName['agentvents-ventas-envio'].cron_restart, '35 9 * * 1-5', 'ventas por WhatsApp: lunes a viernes, después del plan');
@@ -27,13 +27,17 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-salon'].args, 'salon scripts/salonPruebas.js --telegram');
   assert.deepStrictEqual(byName['agentvents-oficina'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
     'la oficina sale con la voz de Lion sin prender el resto de la IA');
-  assert.strictEqual(byName['agentvents-analista'].env.ALLOW_REAL_TTS, undefined, 'solo la oficina usa la voz real');
+  assert.strictEqual(byName['agentvents-poner-voz'].cron_restart, '*/15 7-22 * * *', 'voz para videos ya armados: cada 15 min de día');
+  assert.deepStrictEqual(byName['agentvents-poner-voz'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
+    'la fila de voz usa la voz de Lion sin prender el resto de la IA');
+  assert.strictEqual(byName['agentvents-analista'].env.ALLOW_REAL_TTS, undefined, 'solo la oficina y la fila de voz usan la voz real');
 });
 
 test('el instalador registra y para la oficina, y avisa si falta FFmpeg sin instalarlo', () => {
   const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
   assert.match(sh, /pm2 delete [^\n]*agentvents-oficina/);
   assert.match(sh, /pm2 stop [^\n]*agentvents-oficina/);
+  assert.match(sh, /pm2 stop [^\n]*agentvents-poner-voz/, 'la fila de voz espera su hora');
   assert.match(sh, /command -v ffmpeg/);
   assert.match(sh, /GOOGLE_TTS_API_KEY=\.\+/, 'avisa si falta la llave de la voz');
   assert.doesNotMatch(sh, /echo[^\n]*\$\(grep[^\n]*GOOGLE_TTS/, 'nunca muestra la llave');

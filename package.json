@@ -27,7 +27,8 @@
     "oficina": "node scripts/oficina.js",
     "salon": "node scripts/salonPruebas.js",
     "registrar-agentes": "node scripts/registrarAgentes.js",
-    "disecciona": "node scripts/diseccionarVideo.js"
+    "disecciona": "node scripts/diseccionarVideo.js",
+    "poner-voz": "node scripts/ponerVoz.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

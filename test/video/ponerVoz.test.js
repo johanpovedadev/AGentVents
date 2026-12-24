@@ -1,0 +1,116 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const pv = require('../../services/video/ponerVoz');
+
+function tmp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'poner-voz-test-')); }
+
+// Voz simulada: nunca se gasta nada en las pruebas. Cada frase "dura" 1 s por cada 2 palabras.
+function vozFalsa(llamadas = []) {
+  return async ({ voz, texto, dir }) => {
+    llamadas.push({ voz, texto });
+    const p = path.join(dir, 'voz.mp3'); fs.writeFileSync(p, 'audio');
+    return { path: p, durationS: texto.split(/\s+/).length / 2, voz };
+  };
+}
+
+function entorno() {
+  const base = tmp();
+  const env = {
+    VOZ_PENDIENTES_DIR: path.join(base, 'pendientes'),
+    VOZ_CONTENIDO_DIR: path.join(base, 'contenido'),
+    VOZ_HECHOS_FILE: path.join(base, 'hechos.json')
+  };
+  fs.mkdirSync(env.VOZ_PENDIENTES_DIR); fs.mkdirSync(env.VOZ_CONTENIDO_DIR);
+  const bandeja = { base: path.join(base, 'publicar'), pending: path.join(base, 'publicar', 'pendientes'), done: path.join(base, 'publicar', 'publicados'), rejected: path.join(base, 'publicar', 'descartados') };
+  return { base, env, bandeja };
+}
+
+const LINEAS = [{ inicio: 0, fin: 4, voz: 'uno dos tres cuatro' }, { inicio: 4, fin: 6, voz: 'cinco seis siete ocho nueve diez' }];
+
+test('tempo: acelera solo lo que no cabe, y nunca más de 1,35x', () => {
+  assert.deepEqual(pv.tempoPara(2, 0, 4), { tempo: 1, rapida: false });
+  assert.deepEqual(pv.tempoPara(4.2, 0, 4), { tempo: 1.091, rapida: false });
+  assert.deepEqual(pv.tempoPara(9, 0, 4), { tempo: pv.TEMPO_MAX, rapida: true });
+});
+
+test('guion por frases: revisa que cada frase tenga tiempos y texto', () => {
+  assert.deepEqual(pv.leerLineas(JSON.stringify([{ inicio: 0, fin: 2, voz: ' hola ', subtitulo: ['x'] }])), [{ inicio: 0, fin: 2, voz: 'hola' }]);
+  assert.throws(() => pv.leerLineas('{no'), /JSON válido/);
+  assert.throws(() => pv.leerLineas('[]'), /no trae frases/);
+  assert.throws(() => pv.leerLineas('[{"inicio":3,"fin":2,"voz":"x"}]'), /frase 1 tiene mal/);
+  assert.throws(() => pv.leerLineas('[{"inicio":0,"fin":2}]'), /no dice qué leer/);
+});
+
+test('mezcla: cada frase en su segundo, el video se copia tal cual', () => {
+  const args = pv.buildMezclaArgs({ video: 'v.mp4', frases: [{ path: 'a.mp3', inicio: 0, tempo: 1 }, { path: 'b.mp3', inicio: 4.5, tempo: 1.2 }], duracionS: 49, salida: 's.mp4' });
+  const filtro = args[args.indexOf('-filter_complex') + 1];
+  assert.match(filtro, /\[1:a\]atempo=1,adelay=80\|80\[a0\]/);
+  assert.match(filtro, /\[2:a\]atempo=1\.2,adelay=4580\|4580\[a1\]/);
+  assert.match(filtro, /amix=inputs=2:duration=longest:normalize=0,apad,atrim=0:49\.000\[voz\]/);
+  assert.deepEqual(args.slice(args.indexOf('-map'), args.indexOf('-map') + 6), ['-map', '0:v', '-map', '[voz]', '-c:v', 'copy']);
+  assert.equal(args[args.length - 1], 's.mp4');
+});
+
+test('poner voz a un video: una voz por frase, avisa la que queda muy rápida', async () => {
+  const llamadas = []; let corrida;
+  const r = await pv.ponerVozAVideo({ video: 'v.mp4', lineas: LINEAS, salida: 'out.mp4', voz: 'simulada' },
+    { voice: vozFalsa(llamadas), run: async (a) => { corrida = a; }, probe: async () => 6 });
+  assert.deepEqual(llamadas.map((l) => l.texto), LINEAS.map((l) => l.voz));
+  assert.equal(r.avisos.length, 1);
+  assert.match(r.avisos[0], /frase 2/);
+  assert.equal(corrida[corrida.length - 1], 'out.mp4');
+});
+
+test('fila: sin videos no hace nada; con voz simulada no manda nada a la bandeja', async () => {
+  const { env, bandeja } = entorno();
+  const vacia = await pv.procesarFila({}, { env, bandeja });
+  assert.equal(vacia.mensaje, 'No hay videos esperando voz.');
+  assert.match(pv.formatResultado(vacia), /No hay videos/);
+  fs.writeFileSync(path.join(env.VOZ_CONTENIDO_DIR, 'reel.mp4'), 'v');
+  fs.writeFileSync(path.join(env.VOZ_CONTENIDO_DIR, 'reel.voz.json'), JSON.stringify(LINEAS));
+  fs.writeFileSync(path.join(env.VOZ_CONTENIDO_DIR, 'sin-guion.mp4'), 'v');
+  const r = await pv.procesarFila({}, { env, bandeja });
+  assert.equal(r.success, false);
+  assert.match(r.error, /1 video\(s\).*VIDEO_VOZ=google/);
+  assert.match(pv.formatResultado(r), /Voz de Lion:/);
+  assert.equal(fs.existsSync(bandeja.pending), false);
+});
+
+test('fila: pone la voz, deja el video con sus textos en la bandeja y no lo repite', async () => {
+  const { env, bandeja } = entorno();
+  const dir = env.VOZ_PENDIENTES_DIR;
+  fs.writeFileSync(path.join(dir, 'reel.mp4'), 'v');
+  fs.writeFileSync(path.join(dir, 'reel.voz.json'), JSON.stringify(LINEAS));
+  for (const [ext, txt] of [['txt', 'Texto'], ['gancho', 'Gancho'], ['redes', 'instagram,tiktok'], ['prueba', 'MANUAL']]) fs.writeFileSync(path.join(dir, `reel.${ext}`), txt);
+  fs.writeFileSync(path.join(dir, 'malo.mp4'), 'v');
+  fs.writeFileSync(path.join(dir, 'malo.voz.json'), '{no');
+  const deps = { env, bandeja, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 };
+  const r = await pv.procesarFila({ voz: 'google' }, deps);
+  assert.equal(r.success, false, 'uno de los dos falló');
+  assert.deepEqual(r.data.hechos.map((h) => h.nombre), ['reel.mp4']);
+  assert.deepEqual(r.data.errores.map((e) => e.nombre), ['malo.mp4']);
+  for (const f of ['reel.mp4', 'reel.txt', 'reel.gancho', 'reel.redes', 'reel.prueba']) assert.ok(fs.existsSync(path.join(bandeja.pending, f)), f);
+  assert.equal(fs.readFileSync(path.join(bandeja.pending, 'reel.mp4'), 'utf8'), 'con voz');
+  const texto = pv.formatResultado(r);
+  assert.match(texto, /✅ reel\.mp4/); assert.match(texto, /⚠️ La frase 2/); assert.match(texto, /❌ malo\.mp4: El \.voz\.json no es un JSON válido/);
+  assert.equal(JSON.parse(fs.readFileSync(env.VOZ_HECHOS_FILE, 'utf8'))['reel.mp4'].voz, 'google');
+  assert.deepEqual(pv.pendientes({ env }).map((p) => p.nombre), ['malo.mp4'], 'el reel ya hecho no se repite');
+});
+
+test('la fila mira data/voz/pendientes y contenido/voz por defecto', () => {
+  const [a, b] = pv.filas({});
+  assert.match(a, /data[\\/]voz[\\/]pendientes$/);
+  assert.match(b, /contenido[\\/]voz$/);
+  assert.match(pv.registroHechos({}), /data[\\/]voz[\\/]hechos\.json$/);
+});
+
+test('el reel de Meta viaja en contenido/voz con su guion por frases', () => {
+  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, 'reel-meta-lion.voz.json'), 'utf8'));
+  assert.equal(lineas.length, 11);
+  assert.equal(lineas[lineas.length - 1].fin, 49);
+  assert.equal(fs.readFileSync(path.join(dir, 'reel-meta-lion.prueba'), 'utf8').trim(), 'MANUAL');
+});
