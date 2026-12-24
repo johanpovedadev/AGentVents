@@ -14,6 +14,9 @@ permissions:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
+    # Hoy la corrida completa tarda menos de 1 minuto. Si algo se queda pegado, falla a los 10 min con un
+    # error claro en vez de quedarse hasta 6 horas (el tope de GitHub) gastando minutos de Actions (23 dic 2026).
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

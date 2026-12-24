@@ -8,6 +8,8 @@ pnpm test
 
 Corre todas las pruebas con el runner nativo de Node (`node --test`) y exige 80 % de cobertura en líneas, funciones y ramas. Es lo mismo que corre `ci.yml` en cada PR.
 
+**Tiempo máximo (23 dic 2026).** Cada prueba tiene 60 segundos (`--test-timeout=60000`): si una se queda esperando algo que nunca llega, se corta, sale como `cancelled` y la corrida falla. En GitHub, el trabajo de pruebas tiene un tope de 10 minutos (`timeout-minutes` en `ci.yml`); hoy la suite completa tarda menos de un minuto.
+
 - No llaman a ninguna red real: `fetch`, Gemini, Postgres y Lion Platform se reemplazan por dobles.
 - `test/social/fakeDb.js` es una base falsa que registra cada consulta, para verificar qué SQL se ejecuta.
 - `test/integration/` encadena los módulos reales (intención → agente → servicio → aviso) y solo simula la frontera externa.

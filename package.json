@@ -6,7 +6,7 @@
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "start": "node scripts/runAgent.js",
-    "test": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80",
+    "test": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80",
     "migrate": "node scripts/migrate.js",
     "collect": "node scripts/collectSocial.js",
     "heladerias": "node scripts/buscarHeladerias.js",
