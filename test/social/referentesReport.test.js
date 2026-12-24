@@ -40,8 +40,8 @@ test('cuentas nuevas: solo creadores que no están ya en la lista, sin repetir',
   assert.deepEqual(cuentasNuevas(undefined, []), []);
 });
 
-test('cuentas por defecto: Dan Martell y Alex Hormozi en Instagram y YouTube', () => {
-  assert.deepEqual(IG_POR_DEFECTO, ['danmartell', 'hormozi']);
+test('cuentas por defecto: Dan Martell, Alex Hormozi y Fede Caball en Instagram; los dos primeros en YouTube', () => {
+  assert.deepEqual(IG_POR_DEFECTO, ['danmartell', 'hormozi', 'fedecaball']);
   assert.deepEqual(YOUTUBE_POR_DEFECTO, ['@DanMartell', '@AlexHormozi']);
   assert.deepEqual(lista(' a , b ,', ['x']), ['a', 'b']);
   assert.deepEqual(lista('', ['x']), ['x']);
