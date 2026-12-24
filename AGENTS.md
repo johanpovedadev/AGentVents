@@ -78,6 +78,8 @@ services/
     voice.js             voz: simulada, grabada o clonada (ElevenLabs, apagada)
     whisper.js           subtítulos desde la voz grabada (opcional)
     producer.js          une todo; nunca publica
+    lion3d.js            guion → plan de Lion hablando en su estudio 3D (ADR-041)
+    historia3d.js        guion por tomas → plan de una historia 3D; ninguna toma pasa de 3,2 s (ADR-045)
     diseccion.js         disecciona un video paso a paso: FFmpeg mide (duración, cortes, cuándo suena) y Gemini mira cómo se hizo (ADR-036)
   oficina/oficina.js     la oficina de agentes: tablero (--estado) y jornada sin IA: lunes estudio, diario video; en Oracle a las 9:00 con el video a Telegram (ADR-022, ADR-024)
   oficina/lion.js        Lion, el jefe: revisa cada trabajo con reglas fijas y lo aprueba o devuelve (ADR-025)

@@ -254,4 +254,6 @@ function lineasVoz(plan) {
   return plan.frases.map((f) => ({ inicio: f.inicio, fin: f.fin, voz: f.texto, subtitulo: [f.subtitulo] }));
 }
 
-module.exports = { planDesdeGuion, lineasVoz, silabas, duracionFrase, pose, POSES, GESTOS, PLANOS, FPS };
+module.exports = {
+  planDesdeGuion, lineasVoz, silabas, duracionFrase, pose, bocaDeFrases: boca, parpadeos, POSES, GESTOS, PLANOS, FPS,
+};

@@ -722,3 +722,24 @@ música o efectos propios (tiza, Navidad con movimiento, tres trucos y Lion en 3
 
 **Medido** con voz simulada a volumen normal (unos -19 dB): la música queda entre 14 y 21 dB por debajo de la voz
 mientras habla y sube en las pausas; ningún video satura. Con la voz real de Google falta oírlo.
+
+## ADR-045: historias de Lion en 3D con cambio de escena cada 3 segundos (24 dic 2026)
+
+**Contexto.** A Johan los videos le parecían monótonos: un plano y Lion hablando. Pidió guion contado como historia, un
+cambio cada 3 segundos, algo de tiza y que diera autoridad. El estudio del 24 dic mostró que la escena sola de la silla
+vacía está muy repetida y que funcionó mejor el video que enseguida daba los pasos.
+
+**Decisión.**
+1. `services/video/historia3d.js`: el guion es una lista de **tomas**. El plan pega una con otra y **falla** si alguna
+   pasa de 3,2 s: la regla queda en el código y no en la memoria de nadie. También reparte el subtítulo por palabras.
+2. `tools/lion3d/historia/`: cada toma 3D es una función del tiempo; las de tiza se dibujan con Pillow. El muñeco sale a
+   `lionModelo.py` para que el estudio y las historias usen el mismo Lion.
+3. Render con el paquete oficial `bpy` de pip, que trae OpenImageDenoise: 6 muestras por cuadro salen limpias.
+
+**El dato que dice Lion.** "En clínicas, recordar bajó las faltas una cuarta parte": metaanálisis de Robotham y otros,
+BMJ Open 2016;6:e012116 (25 % menos ausencias con avisos: 15 % contra 21 %). Es de citas médicas, no de salones, y por
+eso el video lo dice.
+
+**Costo.** Unos 7 s por cuadro a 648x1152 en 4 núcleos (615 cuadros 3D, algo más de una hora). Sin tokens de IA.
+
+**Para recordarlo:** "si no cambia, se van".
