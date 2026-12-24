@@ -667,3 +667,28 @@ música de terceros) y no gasta tokens de IA.
 **Costo.** Sin GPU en la nube: unos 15 s por cuadro a 540x960 con 16 muestras (≈1 h 40 min para un reel de 16 s). El
 Blender de Ubuntu no trae OpenImageDenoise, así que el grano se limpia con `hqdn3d` al armar. Sin voz: se pone en el PC
 con `lineas-voz.json`, como los demás videos. Detalle en `tools/lion3d/README.md`.
+
+## ADR-042: todos los videos hechos pasan a la fila de voz y Jarvis te manda el archivo (24 dic 2026)
+
+**Contexto.** Johan pidió que todos los videos ya hechos pasen a los agentes para ponerles voz, y que apenas la tengan
+Jarvis se los mande para subirlos él. La fila de voz (ADR-040) solo le avisaba con texto que el video estaba en
+`/publicar`; el archivo no le llegaba. Y los reels en `agente-redes/listos-para-bandeja` pedían copiarlos a mano a
+Oracle, igual que poner `WA_ESTADOS_DIR` en el `.env` del servidor.
+
+**Decisión.**
+1. `procesarFila` acepta `enviarVideo`: después de ponerle la voz, manda el archivo con voz por Jarvis (`sendVideo`
+   de `telegramNotifier`) con el gancho y el texto para pegar en el pie. Si pesa más de 49 MB no lo intenta (Telegram
+   recibe hasta 50 MB) y si Telegram falla avisa; en los dos casos el video sigue en la bandeja. `pnpm poner-voz
+   --telegram` (lo que corre Oracle cada 15 min) lo usa.
+2. A `contenido/voz` pasan los siete videos terminados que faltaban, con su guion por frases y sus textos: citas 9 p. m.,
+   pedidos en hora pico, turismo 2 a. m., miedos de los bots, Año Nuevo, Navidad con movimiento (Remotion) y tres trucos
+   de WhatsApp. Navidad y tres trucos llevan Facebook y el estado del 313 (Johan lo escogió); los demás, prueba en
+   Instagram, borrador en TikTok y Short privado en YouTube. Quedan por fuera muestras, comparaciones y versiones
+   repetidas (experimento "mi historia" V1–V6, salón de pruebas, muestras, la Navidad plana que ya está como
+   `navidad-24-gorro`) y "mi historia", que Johan ya subió con su voz.
+3. `instalar_agentvents.sh` pone solo `WA_ESTADOS_DIR` si saas-bot está en el servidor y se puede escribir en la
+   carpeta de estados del 313: un paso menos a mano.
+
+**Guardas.** Una prueba recorre `contenido/voz`: cada video con sus cinco compañeros, frases que no se montan y caben
+en su tramo (sílabas a 6,2 por segundo, máximo 1,25x), redes válidas, Instagram como prueba y sin precio ni oferta.
+Ningún video lleva fotos de personas. Nada se publica sin el ✅ de Johan.
