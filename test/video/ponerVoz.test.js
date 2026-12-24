@@ -127,3 +127,75 @@ test('el reel de Navidad (Lion con gorro) viaja en contenido/voz con Facebook y 
   assert.deepEqual(redes, ['instagram', 'tiktok', 'youtube', 'facebook'], 'Johan escogió Facebook (sale público); el 313 no lo pidió');
   assert.match(fs.readFileSync(path.join(dir, 'navidad-24-gorro.txt'), 'utf8'), /Comenta GUÍA/);
 });
+
+test('con enviarVideo, Jarvis te manda el archivo con voz y el texto para pegar', async () => {
+  const { env, bandeja } = entorno();
+  const dir = env.VOZ_CONTENIDO_DIR;
+  fs.writeFileSync(path.join(dir, 'reel.mp4'), 'v');
+  fs.writeFileSync(path.join(dir, 'reel.voz.json'), JSON.stringify(LINEAS));
+  fs.writeFileSync(path.join(dir, 'reel.gancho'), 'Son las 9 p. m.');
+  fs.writeFileSync(path.join(dir, 'reel.txt'), 'Comenta GUÍA');
+  fs.writeFileSync(path.join(dir, 'otro.mp4'), 'v');
+  fs.writeFileSync(path.join(dir, 'otro.voz.json'), JSON.stringify(LINEAS));
+  const enviados = [];
+  const enviarVideo = async (v) => { enviados.push(v); return v.archivo.endsWith('otro.mp4') ? { success: false, error: 'Telegram respondió 500' } : { success: true }; };
+  const deps = { env, bandeja, enviarVideo, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 };
+  const r = await pv.procesarFila({ voz: 'google' }, deps);
+  assert.equal(r.success, true);
+  assert.deepEqual(enviados.map((e) => path.basename(e.archivo)).sort(), ['otro.mp4', 'reel.mp4']);
+  const delReel = enviados.find((e) => e.archivo.endsWith('reel.mp4'));
+  assert.equal(path.dirname(delReel.archivo), bandeja.pending, 'manda el que ya tiene voz, no el mudo');
+  assert.match(delReel.caption, /^🎙️ Son las 9 p\. m\./);
+  assert.match(delReel.caption, /Texto para pegar:\nComenta GUÍA/);
+  assert.match(enviados.find((e) => e.archivo.endsWith('otro.mp4')).caption, /^🎙️ otro\.mp4\nCon la voz de Lion/, 'sin gancho usa el nombre');
+  const texto = pv.formatResultado(r);
+  assert.match(texto, /✅ reel\.mp4: con voz\. Te mandé el archivo/);
+  assert.match(texto, /✅ otro\.mp4: con voz y en tu bandeja/);
+  assert.match(texto, /⚠️ No te pude mandar el archivo: Telegram respondió 500/);
+});
+
+test('un video de más de 50 MB no se manda por Telegram (queda en la bandeja) y un error no tumba la fila', async () => {
+  const { env, bandeja } = entorno();
+  const dir = env.VOZ_CONTENIDO_DIR;
+  for (const n of ['grande', 'roto']) {
+    fs.writeFileSync(path.join(dir, `${n}.mp4`), 'v');
+    fs.writeFileSync(path.join(dir, `${n}.voz.json`), JSON.stringify(LINEAS));
+  }
+  const enviados = [];
+  const enviarVideo = async (v) => { enviados.push(v); throw new Error('sin red'); };
+  const run = async (a) => {
+    const salida = a[a.length - 1];
+    fs.writeFileSync(salida, 'con voz');
+    if (salida.endsWith('grande.mp4')) fs.truncateSync(salida, (pv.MAX_TELEGRAM_MB + 1) * 1024 * 1024);
+  };
+  const r = await pv.procesarFila({ voz: 'google' }, { env, bandeja, enviarVideo, voice: vozFalsa(), run, probe: async () => 6 });
+  assert.equal(r.success, true);
+  assert.deepEqual(enviados.map((e) => path.basename(e.archivo)), ['roto.mp4'], 'el grande ni se intenta');
+  const texto = pv.formatResultado(r);
+  assert.match(texto, /grande\.mp4[\s\S]*pesa 50\.0 MB y Telegram recibe hasta 50 MB/);
+  assert.match(texto, /roto\.mp4[\s\S]*No te pude mandar el archivo: sin red/);
+});
+
+test('todos los videos de contenido/voz están completos, caben en su tramo y no muestran precio ni oferta', () => {
+  const { silabas } = require('../../services/video/lion3d');
+  const { REDES_VALIDAS } = require('../../services/publisher/queue');
+  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  const videos = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')).map((f) => f.replace(/\.mp4$/, ''));
+  assert.ok(videos.length >= 10, `hay ${videos.length} videos`);
+  for (const v of videos) {
+    for (const ext of ['voz.json', 'txt', 'gancho', 'redes', 'prueba']) assert.ok(fs.existsSync(path.join(dir, `${v}.${ext}`)), `${v}.${ext}`);
+    const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, `${v}.voz.json`), 'utf8'));
+    for (let i = 0; i < lineas.length; i++) {
+      const l = lineas[i];
+      if (i) assert.ok(l.inicio >= lineas[i - 1].fin, `${v}: la frase ${i + 1} no se monta en la anterior`);
+      // Voz de Lion (Google, español): unas 6,2 sílabas por segundo.
+      const { tempo } = pv.tempoPara(silabas(l.voz).length / 6.2, l.inicio, l.fin);
+      assert.ok(tempo <= 1.25, `${v}: "${l.voz}" cabe en su tramo (${tempo}x)`);
+    }
+    const redes = fs.readFileSync(path.join(dir, `${v}.redes`), 'utf8').trim().split(',');
+    assert.ok(redes.every((r) => REDES_VALIDAS.includes(r)), `${v}: redes válidas`);
+    assert.equal(fs.readFileSync(path.join(dir, `${v}.prueba`), 'utf8').trim(), 'MANUAL', `${v}: Instagram como reel de prueba`);
+    const textos = [fs.readFileSync(path.join(dir, `${v}.txt`), 'utf8'), fs.readFileSync(path.join(dir, `${v}.gancho`), 'utf8'), ...lineas.map((l) => l.voz)].join('\n');
+    assert.doesNotMatch(textos, /\$\s?\d|\d+\s?(mil|pesos|usd|cop)\b|gratis|oferta|descuento|promoci[oó]n/i, `${v}: sin precio ni oferta`);
+  }
+});

@@ -1,0 +1,27 @@
+[
+ {
+  "inicio": 0.0,
+  "fin": 3.5,
+  "voz": "Mientras tú brindas, tu agente sigue agendando citas."
+ },
+ {
+  "inicio": 3.5,
+  "fin": 9.9,
+  "voz": "Te escriben a las doce en punto, y el agente contesta y deja la cita lista."
+ },
+ {
+  "inicio": 9.9,
+  "fin": 14.8,
+  "voz": "Tú recibes el año con los tuyos, sin estar pegado al celular."
+ },
+ {
+  "inicio": 14.8,
+  "fin": 19.7,
+  "voz": "El día antes le recuerda la cita, y queda en tu calendario."
+ },
+ {
+  "inicio": 19.7,
+  "fin": 24.6,
+  "voz": "¿Tu negocio trabaja con citas? Comenta GUÍA y te muestro cómo funciona."
+ }
+]

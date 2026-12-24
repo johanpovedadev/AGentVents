@@ -1,0 +1,37 @@
+[
+ {
+  "inicio": 0.0,
+  "fin": 4.9,
+  "voz": "Son las nueve de la noche y una clienta te pide cita."
+ },
+ {
+  "inicio": 4.9,
+  "fin": 9.1,
+  "voz": "Estás ocupado, no contestas, y ella se va con otro."
+ },
+ {
+  "inicio": 9.1,
+  "fin": 13.3,
+  "voz": "Un mensaje sin contestar es un cliente que se va."
+ },
+ {
+  "inicio": 13.3,
+  "fin": 17.9,
+  "voz": "Por eso armé un agente que contesta y agenda al instante."
+ },
+ {
+  "inicio": 17.9,
+  "fin": 22.8,
+  "voz": "El día antes le recuerda la cita, y queda en tu calendario."
+ },
+ {
+  "inicio": 22.8,
+  "fin": 28.9,
+  "voz": "En un estudio de pilates en Bogotá contestó noventa y seis mensajes en una semana."
+ },
+ {
+  "inicio": 28.9,
+  "fin": 33.8,
+  "voz": "Yo mismo te lo instalo. Comenta GUÍA y te muestro cómo funciona."
+ }
+]

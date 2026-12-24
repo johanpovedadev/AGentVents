@@ -42,6 +42,9 @@ test('el instalador registra y para la oficina, y avisa si falta FFmpeg sin inst
   assert.match(sh, /GOOGLE_TTS_API_KEY=\.\+/, 'avisa si falta la llave de la voz');
   assert.doesNotMatch(sh, /echo[^\n]*\$\(grep[^\n]*GOOGLE_TTS/, 'nunca muestra la llave');
   assert.doesNotMatch(sh, /^\s*sudo apt-get/m, 'no instala nada en el servidor por su cuenta');
+  assert.match(sh, /poner WA_ESTADOS_DIR "\$ESTADOS313"/, 'la carpeta de estados del 313 se pone sola');
+  assert.match(sh, /lion-stack\/saas-bot\/bot-wasap\/data\/estados\/service_store_vip\/pendientes/);
+  assert.match(sh, /\[ -w "\$ESTADOS313" \]/, 'solo si se puede escribir ahí');
 });
 
 test('cada tarea termina sola, en hora de Bogotá, y su script existe en el repo', () => {

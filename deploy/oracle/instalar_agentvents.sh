@@ -34,6 +34,20 @@ if [ -n "$EVOKEY" ]; then
 else
   echo "   (sin EVOLUTION_APIKEY en $STACK_ENV: el envío de ventas queda sin WhatsApp hasta correr escucha_313.sh)"
 fi
+# Estados del 313 (ADR-039): el gancho con el link del video va a la carpeta de estados pendientes de saas-bot.
+# Se pone sola si saas-bot está en el servidor; así no hay que tocar el .env a mano.
+ESTADOS313="$HOME/lion-stack/saas-bot/bot-wasap/data/estados/service_store_vip/pendientes"
+if [ -d "$HOME/lion-stack/saas-bot/bot-wasap" ]; then
+  mkdir -p "$ESTADOS313" 2>/dev/null || true
+  if [ -w "$ESTADOS313" ]; then
+    poner WA_ESTADOS_DIR "$ESTADOS313"
+    echo "   Estados del 313: el gancho de cada video va a $ESTADOS313"
+  else
+    echo "   AVISO: no puedo escribir en $ESTADOS313; los estados del 313 quedan sin gancho del video"
+  fi
+else
+  echo "   (sin saas-bot en ~/lion-stack: los estados del 313 quedan sin gancho del video)"
+fi
 # La voz de Lion en el video de la oficina (ADR-027). Solo dice si la llave está, nunca la muestra.
 if grep -qE '^GOOGLE_TTS_API_KEY=.+' "$NUEVO/.env"; then
   echo "   Voz de Lion (Google): llave puesta"

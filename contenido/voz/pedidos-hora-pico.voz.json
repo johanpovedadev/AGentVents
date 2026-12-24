@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.0,
+  "fin": 3.5,
+  "voz": "Hora pico. Todos te escriben al mismo tiempo."
+ },
+ {
+  "inicio": 3.5,
+  "fin": 8.8,
+  "voz": "Entre tanto mensaje, un pedido se anota mal o se queda sin respuesta."
+ },
+ {
+  "inicio": 8.8,
+  "fin": 15.2,
+  "voz": "Por eso armé un bot que toma el pedido completo y lo confirma con el cliente."
+ },
+ {
+  "inicio": 15.2,
+  "fin": 20.1,
+  "voz": "Y si alguien deja el pedido a medias, te avisa a ti."
+ },
+ {
+  "inicio": 20.1,
+  "fin": 25.0,
+  "voz": "Tú atiendes, y el bot anota. En tu mismo número de WhatsApp."
+ },
+ {
+  "inicio": 25.0,
+  "fin": 29.2,
+  "voz": "¿Vendes por WhatsApp? Comenta GUÍA y te muestro cómo funciona."
+ }
+]

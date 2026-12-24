@@ -15,6 +15,8 @@ const queue = require('../publisher/queue');
  *
  * Fila: data/voz/pendientes (VOZ_PENDIENTES_DIR) y contenido/voz (videos que viajan en el paquete del PC a Oracle).
  * Lo ya hecho se anota en data/voz/hechos.json para no repetirlo en la siguiente corrida.
+ * Con enviarVideo (24 dic 2026), Jarvis además le manda a Johan el archivo con voz y el texto para pegar: ahora él
+ * los sube por su cuenta. Si el archivo pasa de 50 MB (límite de Telegram), queda solo en la bandeja y se avisa.
  *
  * Técnico: cada frase es un audio aparte; si no cabe en su tramo se acelera hasta 1,35x (atempo) y se le avisa; luego
  * se mezclan con adelay + amix y se copian los cuadros del video tal cual (-c:v copy). Las dependencias (FFmpeg, voz,
@@ -135,7 +137,8 @@ async function procesarFila({ voz } = {}, deps = {}) {
         if (d.fs.existsSync(origen)) d.fs.copyFileSync(origen, path.join(d.bandeja.pending, `${p.stem}.${ext}`));
       }
       hechos[p.nombre] = { fecha: new Date().toISOString(), voz: elegida };
-      listos.push({ nombre: p.nombre, avisos: r.avisos });
+      const envio = d.enviarVideo ? await enviarArchivo(salida, p, d) : null;
+      listos.push({ nombre: p.nombre, avisos: r.avisos, ...(envio ? { envio } : {}) });
     } catch (e) {
       errores.push({ nombre: p.nombre, error: e.message });
     }
@@ -145,16 +148,44 @@ async function procesarFila({ voz } = {}, deps = {}) {
   return { success: errores.length === 0, data: { hechos: listos, errores } };
 }
 
+const MAX_TELEGRAM_MB = 49; // la API de bots recibe videos de hasta 50 MB
+
+/** Pie del video en Jarvis: el gancho y el texto para pegar al subirlo (Telegram corta a 1024 caracteres). */
+function pieDelVideo(p, fs) {
+  const leer = (ext) => {
+    const f = path.join(p.dir, `${p.stem}.${ext}`);
+    return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : '';
+  };
+  const gancho = leer('gancho');
+  const texto = leer('txt');
+  return [`🎙️ ${gancho || p.nombre}`, 'Con la voz de Lion, listo para que lo subas.', texto ? `\nTexto para pegar:\n${texto}` : '']
+    .filter(Boolean).join('\n');
+}
+
+/** Le manda a Johan el archivo del video con voz por Jarvis, para que lo suba él (24 dic 2026). */
+async function enviarArchivo(archivo, p, d) {
+  try {
+    const mb = d.fs.statSync(archivo).size / (1024 * 1024);
+    if (mb > MAX_TELEGRAM_MB) return { success: false, error: `pesa ${mb.toFixed(1)} MB y Telegram recibe hasta 50 MB; está en la bandeja` };
+    const r = await d.enviarVideo({ archivo, caption: pieDelVideo(p, d.fs) });
+    return r && r.success ? { success: true } : { success: false, error: (r && r.error) || 'Telegram no lo recibió' };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
 function formatResultado(r) {
   if (r.error) return `🎙️ Voz de Lion: ${r.error}`;
   if (r.mensaje) return `🎙️ ${r.mensaje}`;
   const l = ['🎙️ Voz de Lion para videos ya armados'];
   for (const h of r.data.hechos) {
-    l.push(`✅ ${h.nombre}: con voz y en tu bandeja. Dale ✅ en /publicar.`);
+    if (h.envio && h.envio.success) l.push(`✅ ${h.nombre}: con voz. Te mandé el archivo para que lo subas (también está en /publicar).`);
+    else l.push(`✅ ${h.nombre}: con voz y en tu bandeja. Dale ✅ en /publicar.`);
+    if (h.envio && !h.envio.success) l.push(`   ⚠️ No te pude mandar el archivo: ${h.envio.error}`);
     for (const a of h.avisos) l.push(`   ⚠️ ${a}`);
   }
   for (const e of r.data.errores) l.push(`❌ ${e.nombre}: ${e.error}`);
   return l.join('\n');
 }
 
-module.exports = { tempoPara, leerLineas, buildMezclaArgs, ponerVozAVideo, pendientes, procesarFila, formatResultado, filas, registroHechos, TEMPO_MAX };
+module.exports = { pieDelVideo, MAX_TELEGRAM_MB, tempoPara, leerLineas, buildMezclaArgs, ponerVozAVideo, pendientes, procesarFila, formatResultado, filas, registroHechos, TEMPO_MAX };
