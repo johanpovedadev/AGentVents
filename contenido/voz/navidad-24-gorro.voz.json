@@ -1,0 +1,47 @@
+[
+ {
+  "inicio": 0.0,
+  "fin": 4.2,
+  "voz": "Mientras tú cenas el veinticuatro, tu agente sigue agendando citas.",
+  "subtitulo": [
+   "Mientras tú cenas el 24,",
+   "tu agente sigue agendando citas."
+  ]
+ },
+ {
+  "inicio": 4.2,
+  "fin": 9.9,
+  "voz": "Te escriben en plena cena, y el agente contesta y deja la cita lista.",
+  "subtitulo": [
+   "Te escriben en plena cena,",
+   "y el agente contesta y deja la cita lista."
+  ]
+ },
+ {
+  "inicio": 9.9,
+  "fin": 14.1,
+  "voz": "Tú disfrutas con tu familia, sin estar pegado al celular.",
+  "subtitulo": [
+   "Tú disfrutas con tu familia,",
+   "sin estar pegado al celular."
+  ]
+ },
+ {
+  "inicio": 14.1,
+  "fin": 19.0,
+  "voz": "El día antes le recuerda la cita, y queda en tu calendario.",
+  "subtitulo": [
+   "El día antes le recuerda la cita,",
+   "y queda en tu calendario."
+  ]
+ },
+ {
+  "inicio": 19.0,
+  "fin": 23.9,
+  "voz": "¿Tu negocio trabaja con citas? Comenta GUÍA y te muestro cómo funciona.",
+  "subtitulo": [
+   "¿Tu negocio trabaja con citas?",
+   ""
+  ]
+ }
+]
