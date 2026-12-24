@@ -80,7 +80,7 @@ def paso_1(t):
 
 def noche(t):
     img = chat('Caro', 'mañana 1:00 p. m.', 'C', (150, 120, 190))
-    texto = 'Hola, Caro. ¿Vienes mañana a la 1:00 p. m.?'; k = min(1, max(0, (t - 0.1) / 0.75)); n = int(len(texto) * k)
+    texto = 'Hola, Caro. Mañana te espero a la 1:00 p. m. ¿Te la dejo lista o la cambiamos?'; k = min(1, max(0, (t - 0.1) / 0.75)); n = int(len(texto) * k)
     if t < 1.0:
         d = ImageDraw.Draw(img); fu = f(REG, 34)
         d.text((52, H - 98), texto[:n][-24:] + ('|' if int(t * 6) % 2 else ''), font=fu, fill=TINTA)

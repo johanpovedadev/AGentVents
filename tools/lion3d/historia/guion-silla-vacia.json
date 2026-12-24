@@ -7,7 +7,7 @@
     { "id": "mensaje-gigante", "frase": "“Ay, se me olvidó.”", "voz": "Ay, se me olvidó.", "habla": false, "aire": 0.55 },
     { "id": "tres-mensajes", "frase": "Guarda estos tres mensajes.", "resalta": ["tres"], "aire": 0.25 },
     { "id": "paso-1", "sello": "Al agendar", "frase": "Uno: “Te espero el jueves a la una.”", "voz": "Uno: te espero el jueves a la una.", "habla": false, "resalta": ["Uno:"], "aire": 0.4 },
-    { "id": "paso-2", "sello": "El día antes", "frase": "Dos, el día antes: “¿Vienes mañana a la una?”", "voz": "Dos, el día antes: ¿vienes mañana a la una?", "habla": false, "resalta": ["Dos,"], "aire": 0.4 },
+    { "id": "paso-2", "sello": "El día antes", "frase": "Dos, el día antes: “¿Te la dejo lista o la cambiamos?”", "voz": "Dos, el día antes: ¿te la dejo lista o la cambiamos?", "habla": false, "resalta": ["Dos,"], "aire": 0.07 },
     { "id": "paso-3", "sello": "Si no puede", "frase": "Tres: si no puede, dale el cupo a otra.", "habla": false, "resalta": ["Tres:"], "aire": 0.5 },
     { "id": "tiza-sillas", "frase": "En clínicas ya lo midieron:", "habla": false, "resalta": ["midieron:"] },
     { "id": "tiza-dato", "frase": "recordar bajó las faltas una cuarta parte.", "habla": false, "resalta": ["cuarta", "parte."], "aire": 0.35 },

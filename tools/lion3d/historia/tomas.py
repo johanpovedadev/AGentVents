@@ -198,12 +198,12 @@ def paso_2():
     tel = vacio('tel_c', (0, -0.62, 1.05)); caja('tc', (0, -0.62, 1.05), (0.1, 0.015, 0.18), M['telefono'], bisel=0.02, suave=1, padre=tel)
     for s in (-1, 1): esfera(f'pata{s}', (0.12 * s, -0.6, 0.98), (0.07, 0.07, 0.07), M['gata'], suave=1, padre=tel)
     bri = luz((0, -0.85, 1.2), 9, (0.7, 0.9, 1.0), 0.2, (0, -0.2, 1.7))
-    b1 = E.burbuja(M, 'Hola, Caro. ¿Vienes\nmañana a la 1:00?', 2.02, 0.66, 0.198, m='burbuja2', cola=-1); b2 = E.burbuja(M, '¡Sí, allá voy!', 1.4, 0.4, 0.2, cola=1); cor = [corazon(k) for k in range(8)]
+    b1 = E.burbuja(M, 'Mañana te espero a la 1:00.\n¿Te la dejo lista\no la cambiamos?', 2.02, 0.86, 0.182, m='burbuja2', cola=-1); b2 = E.burbuja(M, '¡Déjamela lista!', 1.5, 0.4, 0.2, cola=1); cor = [corazon(k) for k in range(8)]
     def f(t):
         r2 = rebote((t - 1.75) / 0.35); alegre = suave((t - 1.65) / 0.15)
         G(k_c, mezcla(14, -4, suave((t - 1.6) / 0.25)) + 3 * alegre * math.sin(t * 14), 5 * math.sin(t * 2.2), 0); S(giro, 'location', (0, 0, -0.2 + 0.05 * alegre * abs(math.sin(t * 11))))
         S(tel, 'location', (0, -0.62, 1.05 + 0.012 * math.sin(t * 90) * math.exp(-((t - 0.32) / 0.12) ** 2)))
-        S(b1, 'scale', (0.92 * rebote((t - 0.35) / 0.4) + 0.001,) * 3); S(b1, 'location', (-0.02, -0.75, 2.92 + 0.02 * math.sin(t * 3))); G(b1, 0, 1.5 * math.sin(t * 2.5), 0)
+        S(b1, 'scale', (0.92 * rebote((t - 0.35) / 0.4) + 0.001,) * 3); S(b1, 'location', (-0.02, -0.75, 2.94 + 0.02 * math.sin(t * 3))); G(b1, 0, 1.5 * math.sin(t * 2.5), 0)
         S(b2, 'scale', (0.92 * r2 + 0.001,) * 3); S(b2, 'location', (0.28, -0.8, 2.3 + 0.02 * math.sin(t * 3 + 1))); G(b2, 0, -2, 0)
         for k, c0 in enumerate(cor): w = t - 1.95 - 0.06 * k; S(c0, 'scale', (2.2,) * 3); S(c0, 'location', ((0.75 + 0.1 * (k % 3)) * (-1) ** k, -0.5, 1.0 + 1.3 * w) if w > 0 else (0, 0, -9))
         num(t, 0.82, -0.6, 3.62); z = suave(t / DUR); camara(mezcla((-0.5, -5.1, 1.75), (0.15, -4.95, 1.9), z), mezcla((0, 0, 2.0), (0, 0, 2.05), z), (0, -0.4, 1.8), 4.5, rueda=mezcla(-3, 1.5, z))

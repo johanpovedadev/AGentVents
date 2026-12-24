@@ -743,3 +743,8 @@ eso el video lo dice.
 **Costo.** Unos 7 s por cuadro a 648x1152 en 4 núcleos (615 cuadros 3D, algo más de una hora). Sin tokens de IA.
 
 **Para recordarlo:** "si no cambia, se van".
+
+**Corrección del mismo día.** El mensaje del día antes decía "¿Vienes mañana a la 1:00?", justo lo que el carrusel
+"Deja de preguntar ¿sí vienes mañana?" pide no hacer. Ahora los dos dicen "¿Te la dejo lista o la cambiamos?". Para que
+un video corregido reemplace al que ya recibió la voz, la pieza puede traer un archivo `.version`: si cambia, la fila
+la repite una vez y pisa la anterior en la bandeja. Lo que ya se publicó por la bandeja no se repite solo.
