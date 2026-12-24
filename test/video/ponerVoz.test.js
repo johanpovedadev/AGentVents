@@ -168,10 +168,12 @@ test('con enviarVideo, Jarvis te manda el archivo con voz y el texto para pegar'
   fs.writeFileSync(path.join(dir, 'otro.voz.json'), JSON.stringify(LINEAS));
   const enviados = [];
   const enviarVideo = async (v) => { enviados.push(v); return v.archivo.endsWith('otro.mp4') ? { success: false, error: 'Telegram respondió 500' } : { success: true }; };
-  const deps = { env, bandeja, enviarVideo, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 };
+  const pausas = [];
+  const deps = { env, bandeja, enviarVideo, esperar: async (ms) => pausas.push(ms), voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 };
   const r = await pv.procesarFila({ voz: 'google' }, deps);
   assert.equal(r.success, true);
-  assert.deepEqual(enviados.map((e) => path.basename(e.archivo)).sort(), ['otro.mp4', 'reel.mp4']);
+  assert.deepEqual(enviados.map((e) => path.basename(e.archivo)).sort(), ['otro.mp4', 'otro.mp4', 'otro.mp4', 'reel.mp4'], 'el que falla se intenta 3 veces');
+  assert.deepEqual(pausas, [4000, 10000], 'espera entre intentos');
   const delReel = enviados.find((e) => e.archivo.endsWith('reel.mp4'));
   assert.equal(path.dirname(delReel.archivo), bandeja.pending, 'manda el que ya tiene voz, no el mudo');
   assert.match(delReel.caption, /^🎙️ Son las 9 p\. m\./);
@@ -180,7 +182,7 @@ test('con enviarVideo, Jarvis te manda el archivo con voz y el texto para pegar'
   const texto = pv.formatResultado(r);
   assert.match(texto, /✅ reel\.mp4: con voz\. Te mandé el archivo/);
   assert.match(texto, /✅ otro\.mp4: con voz y en tu bandeja/);
-  assert.match(texto, /⚠️ No te pude mandar el archivo: Telegram respondió 500/);
+  assert.match(texto, /⚠️ No te pude mandar el archivo: Telegram respondió 500 \(3 intentos\)/);
 });
 
 test('un video de más de 50 MB no se manda por Telegram (queda en la bandeja) y un error no tumba la fila', async () => {
@@ -197,9 +199,9 @@ test('un video de más de 50 MB no se manda por Telegram (queda en la bandeja) y
     fs.writeFileSync(salida, 'con voz');
     if (salida.endsWith('grande.mp4')) fs.truncateSync(salida, (pv.MAX_TELEGRAM_MB + 1) * 1024 * 1024);
   };
-  const r = await pv.procesarFila({ voz: 'google' }, { env, bandeja, enviarVideo, voice: vozFalsa(), run, probe: async () => 6 });
+  const r = await pv.procesarFila({ voz: 'google' }, { env, bandeja, enviarVideo, esperar: async () => {}, voice: vozFalsa(), run, probe: async () => 6 });
   assert.equal(r.success, true);
-  assert.deepEqual(enviados.map((e) => path.basename(e.archivo)), ['roto.mp4'], 'el grande ni se intenta');
+  assert.deepEqual(enviados.map((e) => path.basename(e.archivo)), ['roto.mp4', 'roto.mp4', 'roto.mp4'], 'el grande ni se intenta');
   const texto = pv.formatResultado(r);
   assert.match(texto, /grande\.mp4[\s\S]*pesa 50\.0 MB y Telegram recibe hasta 50 MB/);
   assert.match(texto, /roto\.mp4[\s\S]*No te pude mandar el archivo: sin red/);
@@ -267,4 +269,21 @@ test('repetir sin nada pendiente: anota los mudos viejos aunque la fila esté va
   const r = await pv.procesarFila({ voz: 'google' }, { env, bandeja, suena: async () => false });
   assert.match(r.mensaje, /No hay videos/);
   assert.equal(JSON.parse(fs.readFileSync(env.VOZ_HECHOS_FILE, 'utf8'))['mudo.mp4'].fondo, false);
+});
+
+test('si Telegram falla una vez ("fetch failed"), el segundo intento lo manda', async () => {
+  const { env, bandeja } = entorno();
+  fs.writeFileSync(path.join(env.VOZ_CONTENIDO_DIR, 'nav.mp4'), 'v');
+  fs.writeFileSync(path.join(env.VOZ_CONTENIDO_DIR, 'nav.voz.json'), JSON.stringify(LINEAS));
+  let veces = 0;
+  const enviarVideo = async () => { veces += 1; if (veces === 1) throw new Error('fetch failed'); return { success: true }; };
+  const r = await pv.procesarFila({ voz: 'google' }, { env, bandeja, enviarVideo, esperar: async () => {}, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 });
+  assert.equal(veces, 2);
+  assert.deepEqual(r.data.hechos[0].envio, { success: true, intentos: 2 });
+  assert.match(pv.formatResultado(r), /nav\.mp4: con voz\. Te mandé el archivo/);
+});
+
+test('la Navidad del gorro tiene versión nueva para que Jarvis te mande el archivo', () => {
+  const v = fs.readFileSync(path.join(__dirname, '..', '..', 'contenido', 'voz', 'navidad-24-gorro.version'), 'utf8').trim();
+  assert.equal(v, '2');
 });
