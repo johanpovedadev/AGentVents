@@ -5,16 +5,19 @@ const { procesarFila, formatResultado } = require('../services/video/ponerVoz');
 
 /**
  * Voz de Lion para videos ya armados (ADR-040). Uso:
- *   node scripts/ponerVoz.js [--telegram]
+ *   node scripts/ponerVoz.js [--telegram] [--rehacer nombre|a,b|todos]
+ * --rehacer vuelve a ponerle la voz a un video que ya la tenía. Los que perdieron su música antes del ADR-044 se
+ * repiten solos, una vez.
  * Busca en data/voz/pendientes y en contenido/voz cada video .mp4 con su guion por frases (.voz.json), le pone la voz
  * de Lion (VIDEO_VOZ=google + GOOGLE_TTS_API_KEY), te manda el archivo por Jarvis (--telegram) y lo deja en la bandeja con sus textos. Nada se publica
  * solo: sale con tu ✅ en /publicar. En Oracle corre cada 15 minutos de día (agentvents-poner-voz).
  */
 async function main() {
   const a = parseArgs(process.argv.slice(2));
+  if (a.rehacer === true) throw new Error('Di cuál video repetir: --rehacer nombre, --rehacer a,b o --rehacer todos.');
   // Con --telegram, Jarvis también te manda el archivo de cada video con voz (y su texto) para que lo subas tú.
   const enviarVideo = a.telegram ? require('../services/telegramNotifier').sendVideo : undefined;
-  const r = await procesarFila({ voz: a.voz }, enviarVideo ? { enviarVideo } : {});
+  const r = await procesarFila({ voz: a.voz, rehacer: a.rehacer }, enviarVideo ? { enviarVideo } : {});
   const texto = formatResultado(r);
   console.log(texto);
   const huboAlgo = !r.mensaje;

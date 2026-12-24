@@ -315,6 +315,8 @@ bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`) en `contenido/voz/` (viaja con 
 `data/voz/pendientes/` del servidor. Cada 15 minutos de día, `agentvents-poner-voz` le pone la voz de Lion y lo deja en
 `/publicar` de Jarvis. Además Jarvis te manda el **archivo** con voz y el texto para pegar, para que lo subas tú
 (ADR-042; si pasa de 50 MB, el límite de Telegram, queda solo en la bandeja). A mano: `pnpm poner-voz --telegram`.
+Si el video ya trae música o efectos, quedan bajitos debajo de la voz (ADR-044). Para repetir uno que ya tiene voz:
+`pnpm poner-voz --telegram --rehacer nombre` (o `a,b`, o `todos`).
 Nada se publica sin tu ✅. `test/video/ponerVoz.test.js` revisa que cada video de `contenido/voz` esté completo, que
 cada frase quepa en su tramo y que no muestre precio ni oferta.
 

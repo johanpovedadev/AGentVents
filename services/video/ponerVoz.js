@@ -21,9 +21,13 @@ const queue = require('../publisher/queue');
  * Técnico: cada frase es un audio aparte; si no cabe en su tramo se acelera hasta 1,35x (atempo) y se le avisa; luego
  * se mezclan con adelay + amix y se copian los cuadros del video tal cual (-c:v copy). Las dependencias (FFmpeg, voz,
  * fs) se inyectan para probar sin gastar nada.
+ *
+ * Música y efectos (24 dic 2026, ADR-044): si el video ya suena, su sonido queda bajito debajo de la voz y se agacha
+ * más mientras Lion habla (ducking, con sidechaincompress), como la radio cuando entra el locutor.
  */
 
 const TEMPO_MAX = 1.35;
+const FONDO_VOLUMEN = 0.5; // el sonido del video, a la mitad; mientras Lion habla baja más
 const COMPANEROS = ['txt', 'gancho', 'redes', 'prueba'];
 const RAIZ = path.join(__dirname, '..', '..');
 
@@ -60,21 +64,29 @@ function leerLineas(texto) {
 }
 
 /** Argumentos de FFmpeg para mezclar las frases sobre el video (puro, se prueba sin FFmpeg). */
-function buildMezclaArgs({ video, frases, duracionS, salida }) {
+function buildMezclaArgs({ video, frases, duracionS, salida, fondo = false }) {
   const entradas = frases.flatMap((f) => ['-i', f.path]);
   const filtros = frases.map((f, i) => {
     const ms = Math.round(f.inicio * 1000 + 80);
     return `[${i + 1}:a]atempo=${f.tempo},adelay=${ms}|${ms}[a${i}]`;
   });
   const mezcla = frases.map((_, i) => `[a${i}]`).join('');
-  const filtro = `${filtros.join(';')};${mezcla}amix=inputs=${frases.length}:duration=longest:normalize=0,apad,atrim=0:${Number(duracionS).toFixed(3)}[voz]`;
+  const largo = `apad,atrim=0:${Number(duracionS).toFixed(3)}`;
+  const soloVoz = `${filtros.join(';')};${mezcla}amix=inputs=${frases.length}:duration=longest:normalize=0,${largo}`;
+  const formato = 'aformat=sample_rates=44100:channel_layouts=stereo';
+  const filtro = !fondo ? `${soloVoz}[voz]` : [
+    `${soloVoz},${formato},asplit=2[lion][llave]`,
+    `[0:a:0]${formato},volume=${FONDO_VOLUMEN},${largo}[musica]`,
+    '[musica][llave]sidechaincompress=threshold=0.015:ratio=1.6:attack=20:release=400[bajita]',
+    '[lion][bajita]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=false[voz]'
+  ].join(';');
   return ['-y', '-loglevel', 'error', '-i', video, ...entradas, '-filter_complex', filtro,
     '-map', '0:v', '-map', '[voz]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', salida];
 }
 
-/** Le pone la voz a un video. Devuelve { salida, avisos }. */
+/** Le pone la voz a un video. Devuelve { salida, avisos, fondo } (fondo: si quedó su música debajo). */
 async function ponerVozAVideo({ video, lineas, salida, voz }, deps = {}) {
-  const d = { fs: nodeFs, run: ffmpeg.run, probe: ffmpeg.probeDuration, voice: prepareVoice, env: process.env, ...deps };
+  const d = { fs: nodeFs, run: ffmpeg.run, probe: ffmpeg.probeDuration, suena: ffmpeg.probeSonido, voice: prepareVoice, env: process.env, ...deps };
   const tmp = d.fs.mkdtempSync(path.join(os.tmpdir(), 'poner-voz-'));
   const frases = []; const avisos = [];
   for (const [i, l] of lineas.entries()) {
@@ -86,8 +98,31 @@ async function ponerVozAVideo({ video, lineas, salida, voz }, deps = {}) {
     frases.push({ path: v.path, inicio: l.inicio, tempo });
   }
   const duracionS = (await d.probe(video)) || lineas[lineas.length - 1].fin;
-  await d.run(buildMezclaArgs({ video, frases, duracionS, salida }));
-  return { salida, avisos };
+  const fondo = await d.suena(video);
+  await d.run(buildMezclaArgs({ video, frases, duracionS, salida, fondo }));
+  return { salida, avisos, fondo };
+}
+
+/**
+ * Videos ya hechos que toca repetir: los que se piden por nombre (rehacer: 'a.mp4,b' o 'todos') y, solos, los que
+ * recibieron la voz antes del ADR-044 y perdieron su música. Los que ya se publicaron no se repiten solos.
+ * Los borra de `hechos` para que la fila los tome otra vez y devuelve sus nombres.
+ */
+async function reabrir({ hechos, rehacer }, d) {
+  const pedidos = String(rehacer || '').split(',').map((x) => x.trim().replace(/\.mp4$/i, '')).filter(Boolean);
+  const reabiertos = [];
+  for (const nombre of Object.keys(hechos)) {
+    const video = filas(d.env).map((dir) => path.join(dir, nombre)).find((f) => d.fs.existsSync(f));
+    if (!video) continue;
+    let toca = pedidos.includes('todos') || pedidos.includes(nombre.replace(/\.mp4$/i, ''));
+    if (!toca && hechos[nombre].fondo === undefined) {
+      const publicado = d.fs.existsSync(path.join(d.bandeja.done, nombre));
+      toca = !publicado && await d.suena(video);
+      if (!toca) hechos[nombre].fondo = false; // ya se revisó: no se vuelve a mirar cada 15 minutos
+    }
+    if (toca) { delete hechos[nombre]; reabiertos.push(nombre); }
+  }
+  return reabiertos;
 }
 
 function leerHechos(fs, archivo) {
@@ -95,8 +130,7 @@ function leerHechos(fs, archivo) {
 }
 
 /** Busca en las filas los videos con su .voz.json que todavía no tienen voz. */
-function pendientes({ fs = nodeFs, env = process.env } = {}) {
-  const hechos = leerHechos(fs, registroHechos(env));
+function pendientes({ fs = nodeFs, env = process.env, hechos = leerHechos(fs, registroHechos(env)) } = {}) {
   const lista = [];
   for (const dir of filas(env)) {
     if (!fs.existsSync(dir)) continue;
@@ -115,16 +149,25 @@ function pendientes({ fs = nodeFs, env = process.env } = {}) {
  * Procesa la fila: a cada video le pone la voz y lo deja en la bandeja de Jarvis con sus textos.
  * Sin voz real (VIDEO_VOZ=simulada) no manda nada a la bandeja: un video "con voz" muda no sirve.
  */
-async function procesarFila({ voz } = {}, deps = {}) {
-  const d = { fs: nodeFs, env: process.env, bandeja: queue.dirs(), ...deps };
+async function procesarFila({ voz, rehacer } = {}, deps = {}) {
+  const d = { fs: nodeFs, env: process.env, bandeja: queue.dirs(), suena: ffmpeg.probeSonido, ...deps };
   const elegida = String(voz || d.env.VIDEO_VOZ || 'simulada').toLowerCase();
-  const lista = pendientes({ fs: d.fs, env: d.env });
-  if (!lista.length) return { success: true, data: { hechos: [], errores: [] }, mensaje: 'No hay videos esperando voz.' };
+  const archivoHechos = registroHechos(d.env);
+  const hechos = leerHechos(d.fs, archivoHechos);
+  const antes = JSON.stringify(hechos);
+  const reabiertos = await reabrir({ hechos, rehacer }, d);
+  const lista = pendientes({ fs: d.fs, env: d.env, hechos });
+  const guardar = () => {
+    d.fs.mkdirSync(path.dirname(archivoHechos), { recursive: true });
+    d.fs.writeFileSync(archivoHechos, JSON.stringify(hechos, null, 2));
+  };
+  if (!lista.length) {
+    if (JSON.stringify(hechos) !== antes) guardar();
+    return { success: true, data: { hechos: [], errores: [] }, mensaje: 'No hay videos esperando voz.' };
+  }
   if (elegida === 'simulada' && !d.permitirSimulada) {
     return { success: false, error: `Hay ${lista.length} video(s) esperando voz, pero la voz está en "simulada". Pon VIDEO_VOZ=google y GOOGLE_TTS_API_KEY.` };
   }
-  const archivoHechos = registroHechos(d.env);
-  const hechos = leerHechos(d.fs, archivoHechos);
   const listos = []; const errores = [];
   queue.ensure(d.bandeja);
   for (const p of lista) {
@@ -136,15 +179,14 @@ async function procesarFila({ voz } = {}, deps = {}) {
         const origen = path.join(p.dir, `${p.stem}.${ext}`);
         if (d.fs.existsSync(origen)) d.fs.copyFileSync(origen, path.join(d.bandeja.pending, `${p.stem}.${ext}`));
       }
-      hechos[p.nombre] = { fecha: new Date().toISOString(), voz: elegida };
+      hechos[p.nombre] = { fecha: new Date().toISOString(), voz: elegida, fondo: r.fondo };
       const envio = d.enviarVideo ? await enviarArchivo(salida, p, d) : null;
-      listos.push({ nombre: p.nombre, avisos: r.avisos, ...(envio ? { envio } : {}) });
+      listos.push({ nombre: p.nombre, avisos: r.avisos, fondo: r.fondo, repetido: reabiertos.includes(p.nombre), ...(envio ? { envio } : {}) });
     } catch (e) {
       errores.push({ nombre: p.nombre, error: e.message });
     }
   }
-  d.fs.mkdirSync(path.dirname(archivoHechos), { recursive: true });
-  d.fs.writeFileSync(archivoHechos, JSON.stringify(hechos, null, 2));
+  guardar();
   return { success: errores.length === 0, data: { hechos: listos, errores } };
 }
 
@@ -182,6 +224,8 @@ function formatResultado(r) {
     if (h.envio && h.envio.success) l.push(`✅ ${h.nombre}: con voz. Te mandé el archivo para que lo subas (también está en /publicar).`);
     else l.push(`✅ ${h.nombre}: con voz y en tu bandeja. Dale ✅ en /publicar.`);
     if (h.envio && !h.envio.success) l.push(`   ⚠️ No te pude mandar el archivo: ${h.envio.error}`);
+    if (h.repetido) l.push('   🔁 Es una versión nueva: usa esta y borra la anterior.');
+    if (h.fondo) l.push('   🎵 Su música quedó bajita debajo de la voz.');
     for (const a of h.avisos) l.push(`   ⚠️ ${a}`);
   }
   for (const e of r.data.errores) l.push(`❌ ${e.nombre}: ${e.error}`);

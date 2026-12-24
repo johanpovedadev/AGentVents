@@ -704,5 +704,21 @@ a la fila de voz: prueba en Instagram, borrador en TikTok y Short privado en You
 
 **Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin gastar tokens.
 
-**Ojo.** Al poner la voz se reemplaza el sonido del video (ADR-040): los ruidos de tiza no quedan en la versión con voz.
-No hay datos independientes de que la tiza enganche más; se mide contra el estilo de siempre.
+**Ojo.** No hay datos independientes de que la tiza enganche más; se mide contra el estilo de siempre.
+
+## ADR-044: la música y los efectos quedan bajitos debajo de la voz de Lion (24 dic 2026)
+
+**Contexto.** Al poner la voz (ADR-040) se tiraba el sonido del video. Cuatro de los once videos de la fila traen
+música o efectos propios (tiza, Navidad con movimiento, tres trucos y Lion en 3D) y salían solo con la voz, más planos.
+
+**Decisión.**
+1. `probeSonido` mide el volumen máximo del video. Los otros siete traen una pista en silencio total, así que no basta
+   con preguntar si hay pista. Un video mudo se arma con el mismo filtro de antes.
+2. Si suena, su sonido va a la mitad y se agacha más mientras Lion habla (*ducking*, `sidechaincompress`), con un
+   limitador al final para que no sature. En fácil: la radio baja la canción cuando entra el locutor.
+3. En `hechos.json` se anota `fondo`. Los videos que recibieron la voz antes de este cambio y perdieron su música se
+   repiten solos una vez, y Jarvis avisa que es una versión nueva. Los que ya se publicaron por la bandeja no.
+   Para repetir otro: `pnpm poner-voz --telegram --rehacer nombre` (o `a,b`, o `todos`).
+
+**Medido** con voz simulada a volumen normal (unos -19 dB): la música queda entre 14 y 21 dB por debajo de la voz
+mientras habla y sube en las pausas; ningún video satura. Con la voz real de Google falta oírlo.
