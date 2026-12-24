@@ -29,7 +29,9 @@ const { probeCompetitors, formatProbe } = require('./competitorProbe');
  *     (GOOGLE_TTS_API_KEY), que es del mismo proyecto de Google Cloud. Si esa llave no tiene permiso para YouTube
  *     Data API, YouTube responde con el motivo y el mensaje lo muestra.
  */
-const IG_POR_DEFECTO = ['danmartell', 'hormozi'];
+// Fede Caball (@fedecaball) se sumó el 23 dic 2026 a pedido de Johan: creador de reels y contenido en español.
+// En YouTube no se suma porque no confirmamos su canal.
+const IG_POR_DEFECTO = ['danmartell', 'hormozi', 'fedecaball'];
 const YOUTUBE_POR_DEFECTO = ['@DanMartell', '@AlexHormozi'];
 const BUSQUEDAS_POR_DEFECTO = ['agendar citas whatsapp', 'conseguir clientes negocio', 'automatizar whatsapp negocio', 'clientes estudio de pilates'];
 const TOP_POR_DEFECTO = 5;
