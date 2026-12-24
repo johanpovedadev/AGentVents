@@ -115,7 +115,7 @@ test('el reel de Meta viaja en contenido/voz con su guion por frases', () => {
   assert.equal(fs.readFileSync(path.join(dir, 'reel-meta-lion.prueba'), 'utf8').trim(), 'MANUAL');
 });
 
-test('el reel de Navidad (Lion con gorro) viaja en contenido/voz solo a redes con borrador o prueba', () => {
+test('el reel de Navidad (Lion con gorro) viaja en contenido/voz con Facebook y sin estado del 313', () => {
   const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
   const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, 'navidad-24-gorro.voz.json'), 'utf8'));
   assert.equal(lineas.length, 5);
@@ -124,6 +124,6 @@ test('el reel de Navidad (Lion con gorro) viaja en contenido/voz solo a redes co
   for (const l of lineas) assert.ok(pv.tempoPara(l.voz.split(/\s+/).length / 2.7, l.inicio, l.fin).tempo <= 1.35, `"${l.voz}" cabe en su tramo`);
   assert.equal(fs.readFileSync(path.join(dir, 'navidad-24-gorro.prueba'), 'utf8').trim(), 'MANUAL');
   const redes = fs.readFileSync(path.join(dir, 'navidad-24-gorro.redes'), 'utf8').trim().split(',');
-  assert.deepEqual(redes, ['instagram', 'tiktok', 'youtube'], 'sin Facebook: allá saldría público');
+  assert.deepEqual(redes, ['instagram', 'tiktok', 'youtube', 'facebook'], 'Johan escogió Facebook (sale público); el 313 no lo pidió');
   assert.match(fs.readFileSync(path.join(dir, 'navidad-24-gorro.txt'), 'utf8'), /Comenta GUÍA/);
 });
