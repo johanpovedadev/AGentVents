@@ -1,0 +1,37 @@
+[
+ {
+  "inicio": 0.15,
+  "fin": 1.357,
+  "voz": "¿Te escriben de noche?"
+ },
+ {
+  "inicio": 1.637,
+  "fin": 3.533,
+  "voz": "Activa esto en WhatsApp Business."
+ },
+ {
+  "inicio": 3.813,
+  "fin": 6.055,
+  "voz": "Entra a Herramientas para la empresa."
+ },
+ {
+  "inicio": 6.335,
+  "fin": 8.749,
+  "voz": "Toca Mensaje de ausencia y actívalo."
+ },
+ {
+  "inicio": 9.029,
+  "fin": 11.787,
+  "voz": "Escribe: te respondo mañana a primera hora."
+ },
+ {
+  "inicio": 12.067,
+  "fin": 13.791,
+  "voz": "Y nadie se queda sin respuesta."
+ },
+ {
+  "inicio": 14.071,
+  "fin": 15.451,
+  "voz": "Sígueme para más trucos."
+ }
+]

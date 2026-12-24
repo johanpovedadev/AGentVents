@@ -28,6 +28,7 @@
     "salon": "node scripts/salonPruebas.js",
     "registrar-agentes": "node scripts/registrarAgentes.js",
     "disecciona": "node scripts/diseccionarVideo.js",
+    "lion3d-plan": "node scripts/planLion3d.js",
     "poner-voz": "node scripts/ponerVoz.js"
   },
   "dependencies": {

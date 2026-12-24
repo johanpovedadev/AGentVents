@@ -642,3 +642,28 @@ en `data/voz/hechos.json` para no repetirlo. En Oracle: `agentvents-poner-voz` c
 **Consecuencias.** Para darle voz a un video armado afuera basta dejarlo en la fila; el primero es
 `contenido/voz/reel-meta-lion.mp4` (reel de prueba en Instagram, borrador en TikTok, Short privado en YouTube). El repo
 es público: en `contenido/voz` solo van videos que igual se van a publicar, sin datos de clientes ni fotos privadas.
+
+## ADR-041: Lion en 3D con Blender, actuando un plan que sale del guion (24 dic 2026)
+
+**Contexto.** Johan quiere videos como los de las cuentas que le gustan: una mascota 3D tipo Pixar hablando en un
+estudio, con subtítulo grande. Para la herramienta escogió "Blender gratis" (sin pagar Kling, Hedra ni Veo). La
+muestra del 23 dic funcionó, pero la boca seguía una lista de tiempos escrita a mano y la cara se veía preocupada.
+
+**Decisión.** Tres piezas, cada una en lo suyo:
+1. `services/video/lion3d.js` (Node, se prueba con node:test): guion → **plan** cuadro por cuadro. Boca por sílabas
+   (núcleos vocálicos del español; la *a* abre más, la *o* y la *u* redondean), parpadeos con semilla fija, cabeza y
+   cejas que acompañan cada frase, poses de brazos con hombro y codo (saludo, señalar, explicar, pensar, celebrar,
+   mirar a cámara) con cambio suave, saltico al celebrar y plano de cámara por frase (medio, cerca, lado).
+2. `tools/lion3d/lionEstudio.py` (Blender): arma a Lion y el estudio con primitivas y **solo actúa el plan**. Cara
+   nueva: ojos grandes con dos brillos, párpado que tapa un poquito (mirada amable), cejas en arco, mejillas, hocico de
+   dos cojines, nariz brillante, sonrisa, dientes y lengua dentro de la boca, melena de mechones y brazos con codo.
+3. `tools/lion3d/armarReelLion3d.py` (Pillow + FFmpeg): subtítulos, tarjetas de los pasos (entran con resorte; la del
+   paso 2 prende el interruptor, la del paso 3 escribe el mensaje), música sintetizada y "pop" en cada tarjeta.
+
+**Por qué así.** Lo que piensa (tiempos, boca, gestos) queda en JavaScript con pruebas y sin Blender; Blender y
+Python solo dibujan. Cambiar el guion cambia todo el video sin tocar el 3D. Todo es original (sin modelos, texturas ni
+música de terceros) y no gasta tokens de IA.
+
+**Costo.** Sin GPU en la nube: unos 15 s por cuadro a 540x960 con 16 muestras (≈1 h 40 min para un reel de 16 s). El
+Blender de Ubuntu no trae OpenImageDenoise, así que el grano se limpia con `hqdn3d` al armar. Sin voz: se pone en el PC
+con `lineas-voz.json`, como los demás videos. Detalle en `tools/lion3d/README.md`.
