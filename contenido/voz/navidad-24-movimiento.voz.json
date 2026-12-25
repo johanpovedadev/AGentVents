@@ -1,27 +1,27 @@
 [
  {
   "inicio": 0.2,
-  "fin": 2.8,
-  "voz": "Mientras cenas el veinticuatro, te piden una cita."
+  "fin": 2.9,
+  "voz": "Mientras cenas, te piden cita."
  },
  {
-  "inicio": 2.9,
+  "inicio": 3.0,
   "fin": 5.6,
-  "voz": "Y tu agente contesta y la deja agendada."
+  "voz": "Y tu agente la deja agendada."
  },
  {
-  "inicio": 6,
+  "inicio": 5.9,
   "fin": 9.2,
-  "voz": "Tú disfrutas con tu familia, sin estar pegado al celular."
+  "voz": "Tú disfrutas con tu familia, sin el celular."
  },
  {
-  "inicio": 9.6,
-  "fin": 12,
-  "voz": "Le recuerda un día antes, y queda en tu agenda."
+  "inicio": 9.5,
+  "fin": 12.1,
+  "voz": "Un día antes le recuerda la cita."
  },
  {
   "inicio": 12.4,
-  "fin": 14.8,
+  "fin": 14.9,
   "voz": "¿Trabajas con citas? Comenta GUÍA."
  }
 ]

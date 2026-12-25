@@ -748,3 +748,27 @@ eso el video lo dice.
 "Deja de preguntar ¿sí vienes mañana?" pide no hacer. Ahora los dos dicen "¿Te la dejo lista o la cambiamos?". Para que
 un video corregido reemplace al que ya recibió la voz, la pieza puede traer un archivo `.version`: si cambia, la fila
 la repite una vez y pisa la anterior en la bandeja. Lo que ya se publicó por la bandeja no se repite solo.
+
+## ADR-046: la voz de Lion nunca se monta sobre la siguiente frase (25 dic 2026)
+
+**Contexto.** El reporte de Jarvis del 24 dic mostró frases que "no caben ni a 1,35x" en cinco videos (Navidad con
+movimiento, tres trucos, Lion 3D del mensaje de ausencia, la silla vacía y la tiza). La fila de voz solo avisaba: igual
+ponía cada frase en su segundo, y la que no cabía seguía sonando encima de la siguiente. Midiendo con esos avisos, la voz
+de Google dura unas 4 sílabas por segundo **contando su silencio del principio y del final**, y los guiones estaban
+hechos para 5,8. Además, 3 videos no le llegaron a Johan por un "fetch failed" suelto de Telegram (arreglado en el PR 87
+con 3 intentos).
+
+**Decisión.**
+1. `recortarSilencio`: antes de medir, FFmpeg le quita a cada frase el silencio del principio y del final
+   (`silenceremove` + `areverse`). Si falla o casi no queda audio, se usa el original.
+2. `programarFrases` (puro, con pruebas): cada frase puede usar su tramo **y el silencio hasta la siguiente**; si aun así
+   no cabe a 1,35x, la siguiente espera a que termine (+0,08 s) en vez de montarse. Avisa si una frase entra más de
+   0,3 s tarde o si la voz se pasa del final del video. Garantía: nunca suenan dos frases a la vez.
+3. Los cinco videos, corregidos y con `.version` nueva para que la fila los rehaga y Jarvis los mande otra vez:
+   Navidad con movimiento y tres trucos con frases más cortas (re-render en Remotion, subtítulo igual a lo que dice
+   Lion); la tiza con 1,6 s más en la escena del mensaje (re-render, 21,7 s); Lion 3D y la silla vacía sin re-render (el
+   texto ya coincide y el nuevo programa usa el silencio entre frases). Año Nuevo, citas 9 p. m. y pedidos en hora pico
+   también suben de versión para que le lleguen.
+
+**Pendiente.** `RITMO` de `lion3d.js` sigue en 5,8 sílabas por segundo porque `historia3d.js` (ADR-045) arma sus tomas
+de 3 s con él; bajarlo a ~4,6 cambia esas historias y se decide con ellas.

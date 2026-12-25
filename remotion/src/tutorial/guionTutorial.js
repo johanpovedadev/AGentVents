@@ -42,11 +42,12 @@ const ESCENAS = [
 ];
 
 const SUBTITULOS = [
-  [0.15, 3.0, 'Si te escriben de noche y nadie contesta, ese cliente se va.'],
-  [3.4, 8.0, 'Uno: en Herramientas activa el mensaje de bienvenida con tus servicios.'],
+  // 25 dic 2026: frases más cortas para que la voz de Lion quepa en su tramo sin montarse en la siguiente.
+  [0.15, 3.1, 'Si nadie contesta de noche, el cliente se va.'],
+  [3.4, 8.0, 'Uno: en Herramientas activa el mensaje de bienvenida.'],
   [8.4, 13.2, 'Dos: mensaje de ausencia, fuera del horario comercial.'],
-  [13.6, 17.4, 'Tres: respuestas rápidas. Escribe barra horario y listo.'],
-  [17.8, 20.4, 'Guárdalo, hazlo hoy y sígueme para más trucos.']
+  [13.5, 17.5, 'Tres: respuestas rápidas. Escribe barra horario.'],
+  [17.8, 20.5, 'Guárdalo y sígueme para más trucos.']
 ];
 
 const DURACION_S = ESCENAS[ESCENAS.length - 1].hasta;

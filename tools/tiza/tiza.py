@@ -114,10 +114,10 @@ ESCENAS = [
  (e_cafe, [("…y venía", 270, 125, BLANCO, 0.35, 0.4, 1), ("con un café.", 410, 150, NAR, 0.8, 0.5, 1)]),
  (e_puerta, [("Y la siguiente", 270, 130, BLANCO, 0.35, 0.45, 1), ("ya está en la puerta", 410, 108, AZUL, 0.85, 0.6, 1)]),
  (e_lion, [("¿A cuál", 260, 150, BLANCO, 0.35, 0.35, 1), ("atiendes?", 410, 170, AMAR, 0.7, 0.45, 1)]),
- (e_chat, [("Escríbelo ANTES:", 330, 128, BLANCO, 0.3, 0.5, 1), ("Te guardo el cupo", 870, 74, BLANCO, 0.95, 0.5, 0), ("10 minutos.", 965, 92, AMAR, 1.55, 0.5, 0), ("Si se te hace tarde,", 1085, 70, BLANCO, 2.5, 0.55, 0), ("te busco otra hora", 1170, 70, BLANCO, 3.2, 0.55, 0), ("hoy mismo.", 1255, 70, BLANCO, 3.95, 0.4, 0)]),
+ (e_chat, [("Escríbelo ANTES:", 330, 128, BLANCO, 0.3, 0.5, 1), ("Te guardo el cupo", 870, 74, BLANCO, 1.2, 0.5, 0), ("10 minutos.", 965, 92, AMAR, 2.0, 0.5, 0), ("Si se te hace tarde,", 1085, 70, BLANCO, 3.75, 0.55, 0), ("te busco otra hora", 1170, 70, BLANCO, 4.6, 0.55, 0), ("hoy mismo.", 1255, 70, BLANCO, 5.5, 0.4, 0)]),
  (e_fin, [("Guárdalo", 260, 170, AMAR, 0.3, 0.4, 1), ("y mándaselo a tu socia", 420, 96, BLANCO, 0.7, 0.6, 1), ("Comenta GUÍA", 1655, 104, NAR, 1.2, 0.4, 1)]),
 ]
-LARGOS = [2.8, 2.8, 2.8, 2.5, 5.6, 3.6]                # el mensaje dura mas para que quepa la voz
+LARGOS = [2.8, 2.8, 2.8, 2.5, 7.2, 3.6]                # el mensaje dura mas para que quepa la voz (25 dic: 7,2 s, sin montarse)
 INICIOS = np.r_[0, np.cumsum(LARGOS)]; TOTAL = float(INICIOS[-1])
 
 # ---------- tablero y textura ----------

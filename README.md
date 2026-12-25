@@ -317,6 +317,7 @@ bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`) en `contenido/voz/` (viaja con 
 (ADR-042; si pasa de 50 MB, el límite de Telegram, queda solo en la bandeja). A mano: `pnpm poner-voz --telegram`.
 Si el video ya trae música o efectos, quedan bajitos debajo de la voz (ADR-044). Para repetir uno que ya tiene voz:
 `pnpm poner-voz --telegram --rehacer nombre` (o `a,b`, o `todos`).
+Las frases nunca se montan: se les quita el silencio de Google y, si una no cabe, la siguiente espera (ADR-046).
 Nada se publica sin tu ✅. `test/video/ponerVoz.test.js` revisa que cada video de `contenido/voz` esté completo, que
 cada frase quepa en su tramo y que no muestre precio ni oferta.
 
