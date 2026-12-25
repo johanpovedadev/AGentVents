@@ -50,6 +50,49 @@ function tempoPara(duracionVoz, inicio, fin) {
   return tempo > TEMPO_MAX ? { tempo: TEMPO_MAX, rapida: true } : { tempo: Number(tempo.toFixed(3)), rapida: false };
 }
 
+const AIRE = 0.08; // silencio mínimo entre dos frases
+
+/**
+ * Dónde y a qué velocidad va cada frase para que NUNCA suenen dos a la vez (25 dic 2026).
+ * En fácil: cada frase puede usar su tramo y el silencio que queda antes de la siguiente; si aun así no cabe a 1,35x,
+ * la siguiente espera a que termine (se corre un poquito) en vez de montarse encima.
+ * Técnico: planificador voraz (greedy): inicio = max(inicio del guion, fin real de la anterior + aire); el espacio llega
+ * hasta el inicio de la siguiente frase (o el final del video); tempo = duración / espacio, entre 1 y TEMPO_MAX.
+ * Devuelve por frase { inicio, tempo, fin, corrida (s de retraso), rapida } y si la última se pasa del video.
+ */
+function programarFrases(lineas, duraciones, duracionVideo) {
+  let libre = 0;
+  const plan = lineas.map((l, i) => {
+    const inicio = Math.max(l.inicio, i ? libre + AIRE : 0);
+    const limite = i + 1 < lineas.length ? Math.max(lineas[i + 1].inicio, l.fin) : Math.max(duracionVideo || 0, l.fin);
+    const espacio = Math.max(0.5, limite - inicio - AIRE);
+    const bruto = duraciones[i] / espacio;
+    const tempo = Math.min(TEMPO_MAX, Math.max(1, Number(bruto.toFixed(3))));
+    const fin = inicio + duraciones[i] / tempo;
+    libre = fin;
+    return { inicio: Number(inicio.toFixed(3)), tempo, fin: Number(fin.toFixed(3)), corrida: Number((inicio - l.inicio).toFixed(3)), rapida: bruto > TEMPO_MAX };
+  });
+  const sobra = duracionVideo ? Number((libre - duracionVideo).toFixed(3)) : 0;
+  return { plan, pasaDelFinal: sobra > 0 ? sobra : 0 };
+}
+
+/**
+ * Quita el silencio del principio y del final del audio de Google (25 dic 2026): esa cola contaba como si Lion
+ * estuviera hablando y hacía que las frases "no cupieran". Devuelve { path, durationS }; si algo falla, el original.
+ */
+async function recortarSilencio(v, dir, d) {
+  if (v.voz === 'simulada') return v;
+  const salida = path.join(dir, 'voz-recortada.wav');
+  const corte = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04';
+  try {
+    await d.run(['-y', '-loglevel', 'error', '-i', v.path, '-af', `${corte},areverse,${corte},areverse`, salida]);
+    const durationS = await d.probe(salida);
+    return durationS && durationS >= 0.2 ? { ...v, path: salida, durationS } : v;
+  } catch (_) {
+    return v;
+  }
+}
+
 /** Lee y revisa el guion por frases. */
 function leerLineas(texto) {
   let lineas;
@@ -88,16 +131,22 @@ function buildMezclaArgs({ video, frases, duracionS, salida, fondo = false }) {
 async function ponerVozAVideo({ video, lineas, salida, voz }, deps = {}) {
   const d = { fs: nodeFs, run: ffmpeg.run, probe: ffmpeg.probeDuration, suena: ffmpeg.probeSonido, voice: prepareVoice, env: process.env, ...deps };
   const tmp = d.fs.mkdtempSync(path.join(os.tmpdir(), 'poner-voz-'));
-  const frases = []; const avisos = [];
+  const voces = []; const avisos = [];
   for (const [i, l] of lineas.entries()) {
     const dir = path.join(tmp, `f${String(i + 1).padStart(2, '0')}`);
     d.fs.mkdirSync(dir, { recursive: true });
     const v = await d.voice({ voz, texto: l.voz, dir }, { run: d.run, probe: d.probe, env: d.env, fs: d.fs });
-    const { tempo, rapida } = tempoPara(v.durationS, l.inicio, l.fin);
-    if (rapida) avisos.push(`La frase ${i + 1} no cabe en su tramo ni a ${TEMPO_MAX}x: acórtala ("${l.voz.slice(0, 40)}…").`);
-    frases.push({ path: v.path, inicio: l.inicio, tempo });
+    voces.push(await recortarSilencio(v, dir, d));
   }
   const duracionS = (await d.probe(video)) || lineas[lineas.length - 1].fin;
+  const { plan, pasaDelFinal } = programarFrases(lineas, voces.map((v) => v.durationS), duracionS);
+  const frases = plan.map((p, i) => {
+    const corta = `"${lineas[i].voz.slice(0, 40)}…"`;
+    if (p.corrida > 0.3) avisos.push(`La frase ${i + 1} entra ${p.corrida.toFixed(1)} s tarde para no montarse en la anterior: acorta la anterior o esta (${corta}).`);
+    else if (p.rapida) avisos.push(`La frase ${i + 1} va a ${TEMPO_MAX}x y casi no cabe: acórtala (${corta}).`);
+    return { path: voces[i].path, inicio: p.inicio, tempo: p.tempo };
+  });
+  if (pasaDelFinal > 0) avisos.push(`La voz se pasa ${pasaDelFinal.toFixed(1)} s del final del video y se corta: acorta las últimas frases.`);
   const fondo = await d.suena(video);
   await d.run(buildMezclaArgs({ video, frases, duracionS, salida, fondo }));
   return { salida, avisos, fondo };
@@ -252,4 +301,4 @@ function formatResultado(r) {
   return l.join('\n');
 }
 
-module.exports = { pieDelVideo, MAX_TELEGRAM_MB, tempoPara, leerLineas, buildMezclaArgs, ponerVozAVideo, pendientes, procesarFila, formatResultado, filas, registroHechos, TEMPO_MAX };
+module.exports = { programarFrases, recortarSilencio, AIRE, pieDelVideo, MAX_TELEGRAM_MB, tempoPara, leerLineas, buildMezclaArgs, ponerVozAVideo, pendientes, procesarFila, formatResultado, filas, registroHechos, TEMPO_MAX };

@@ -42,11 +42,12 @@ const ESCENAS = [
 ];
 
 const SUBTITULOS = [
-  [0.2, 2.8, 'Mientras tú cenas el 24, te escriben para pedir cita'],
-  [2.9, 5.6, 'y tu agente contesta y la deja agendada.'],
-  [6.0, 9.2, 'Tú disfrutas con tu familia, sin estar pegado al celular.'],
-  [9.6, 12.0, 'El día antes le recuerda, y queda en tu calendario.'],
-  [12.4, 14.8, '¿Trabajas con citas? Comenta GUÍA.']
+  // 25 dic 2026: frases más cortas para que la voz de Lion quepa en su tramo sin montarse en la siguiente.
+  [0.2, 2.9, 'Mientras cenas, te piden cita'],
+  [3.0, 5.6, 'y tu agente la deja agendada.'],
+  [5.9, 9.2, 'Tú disfrutas con tu familia, sin el celular.'],
+  [9.5, 12.1, 'Un día antes le recuerda la cita.'],
+  [12.4, 14.9, '¿Trabajas con citas? Comenta GUÍA.']
 ];
 
 /** Escena que se ve en ese segundo (la última si se pasa del final). */

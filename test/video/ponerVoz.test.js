@@ -70,8 +70,9 @@ test('poner voz a un video: una voz por frase, avisa la que queda muy rápida', 
   const r = await pv.ponerVozAVideo({ video: 'v.mp4', lineas: LINEAS, salida: 'out.mp4', voz: 'simulada' },
     { voice: vozFalsa(llamadas), run: async (a) => { corrida = a; }, probe: async () => 6 });
   assert.deepEqual(llamadas.map((l) => l.texto), LINEAS.map((l) => l.voz));
-  assert.equal(r.avisos.length, 1);
-  assert.match(r.avisos[0], /frase 2/);
+  assert.equal(r.avisos.length, 2);
+  assert.match(r.avisos[0], /frase 2 va a 1\.35x/);
+  assert.match(r.avisos[1], /se pasa 0\.2 s del final/, 'avisa que se corta al final en vez de montarse');
   assert.equal(corrida[corrida.length - 1], 'out.mp4');
 });
 
@@ -116,7 +117,7 @@ test('versión corregida: si cambia el .version, el video se repite una vez y re
   const dir = env.VOZ_CONTENIDO_DIR;
   fs.writeFileSync(path.join(dir, 'silla.mp4'), 'v'); fs.writeFileSync(path.join(dir, 'silla.voz.json'), JSON.stringify(LINEAS));
   let vez = 0;
-  const deps = { env, bandeja, suena: async () => true, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], `con voz ${++vez}`), probe: async () => 6 };
+  const deps = { env, bandeja, suena: async () => true, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], a[a.length - 1].endsWith('.mp4') ? `con voz ${++vez}` : 'voz'), probe: async () => 6 };
   const correr = () => pv.procesarFila({ voz: 'google' }, deps);
   await correr();
   assert.match((await correr()).mensaje, /No hay videos/, 'sin cambios no se repite');
@@ -216,13 +217,12 @@ test('todos los videos de contenido/voz están completos, caben en su tramo y no
   for (const v of videos) {
     for (const ext of ['voz.json', 'txt', 'gancho', 'redes', 'prueba']) assert.ok(fs.existsSync(path.join(dir, `${v}.${ext}`)), `${v}.${ext}`);
     const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, `${v}.voz.json`), 'utf8'));
-    for (let i = 0; i < lineas.length; i++) {
-      const l = lineas[i];
-      if (i) assert.ok(l.inicio >= lineas[i - 1].fin, `${v}: la frase ${i + 1} no se monta en la anterior`);
-      // Voz de Lion (Google, español): unas 6,2 sílabas por segundo.
-      const { tempo } = pv.tempoPara(silabas(l.voz).length / 6.2, l.inicio, l.fin);
-      assert.ok(tempo <= 1.25, `${v}: "${l.voz}" cabe en su tramo (${tempo}x)`);
-    }
+    for (let i = 1; i < lineas.length; i++) assert.ok(lineas[i].inicio >= lineas[i - 1].fin, `${v}: la frase ${i + 1} no se monta en la anterior`);
+    // Voz de Lion (Google, español), medida en Oracle el 24 dic: unas 4 sílabas por segundo contando sus silencios;
+    // aquí se le quitan 0,3 s de silencio por frase. Con eso ninguna frase se corre más de 0,7 s ni se pasa del final.
+    const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => Math.max(0.4, silabas(l.voz).length / 4 - 0.3)), lineas.at(-1).fin + 0.6);
+    plan.forEach((p, i) => assert.ok(p.corrida <= 0.7, `${v}: "${lineas[i].voz}" entra ${p.corrida} s tarde`));
+    assert.equal(pasaDelFinal, 0, `${v}: la voz no se pasa del final`);
     const redes = fs.readFileSync(path.join(dir, `${v}.redes`), 'utf8').trim().split(',');
     assert.ok(redes.every((r) => REDES_VALIDAS.includes(r)), `${v}: redes válidas`);
     assert.equal(fs.readFileSync(path.join(dir, `${v}.prueba`), 'utf8').trim(), 'MANUAL', `${v}: Instagram como reel de prueba`);
@@ -286,4 +286,69 @@ test('si Telegram falla una vez ("fetch failed"), el segundo intento lo manda', 
 test('la Navidad del gorro tiene versión nueva para que Jarvis te mande el archivo', () => {
   const v = fs.readFileSync(path.join(__dirname, '..', '..', 'contenido', 'voz', 'navidad-24-gorro.version'), 'utf8').trim();
   assert.equal(v, '2');
+});
+
+test('programarFrases: nunca suenan dos frases a la vez, aunque la voz sea más larga que su tramo', () => {
+  const lineas = [{ inicio: 0.2, fin: 1.4, voz: 'a' }, { inicio: 1.6, fin: 3.5, voz: 'b' }, { inicio: 3.8, fin: 6, voz: 'c' }, { inicio: 6.3, fin: 7.7, voz: 'd' }];
+  for (const durs of [[1, 1, 1, 1], [1.7, 2.6, 2.4, 1.9], [3, 3, 3, 3], [0.4, 4, 0.3, 2]]) {
+    const { plan } = pv.programarFrases(lineas, durs, 8.5);
+    for (let i = 1; i < plan.length; i++) {
+      assert.ok(plan[i].inicio >= plan[i - 1].fin + pv.AIRE - 1e-6, `con ${durs}: la frase ${i + 1} empieza cuando ya terminó la anterior`);
+    }
+    plan.forEach((p, i) => {
+      assert.ok(p.tempo >= 1 && p.tempo <= pv.TEMPO_MAX);
+      assert.ok(Math.abs(p.fin - (p.inicio + durs[i] / p.tempo)) < 0.002, 'el fin es lo que de verdad dura');
+      assert.ok(p.inicio >= lineas[i].inicio, 'nunca entra antes de su momento');
+    });
+  }
+});
+
+test('programarFrases: usa el silencio hasta la siguiente frase antes de acelerar, y solo corre lo necesario', () => {
+  const lineas = [{ inicio: 0, fin: 1, voz: 'a' }, { inicio: 1.5, fin: 3, voz: 'b' }];
+  const holgado = pv.programarFrases(lineas, [1.3, 1], 4);
+  assert.equal(holgado.plan[0].tempo, 1, 'cabe en su tramo más el silencio: no se acelera');
+  assert.equal(holgado.plan[1].inicio, 1.5, 'la siguiente entra a su hora');
+  const apretado = pv.programarFrases(lineas, [2.5, 1], 4);
+  assert.equal(apretado.plan[0].tempo, pv.TEMPO_MAX);
+  assert.equal(apretado.plan[0].rapida, true);
+  assert.ok(apretado.plan[1].corrida > 0.3, 'la segunda espera a que termine la primera');
+  assert.equal(apretado.pasaDelFinal, 0);
+  assert.ok(pv.programarFrases([{ inicio: 0, fin: 1, voz: 'a' }], [3], 1.2).pasaDelFinal > 0, 'avisa si se pasa del video');
+});
+
+test('poner voz: quita el silencio de la voz de Google y la programa sin montarse', async () => {
+  const llamadas = [];
+  const run = async (a) => { llamadas.push(a); };
+  // Voz real simulada: cada audio de Google dura 3 s con silencio; ya recortado dura 2 s (la 2.ª frase, 2,8 s).
+  const voice = async ({ texto, dir }) => ({ path: path.join(dir, 'voz.mp3'), durationS: 3, voz: 'google', texto });
+  const probe = async (f) => (f === 'v.mp4' ? 7 : (f.includes('f02') ? 2.8 : 2));
+  const lineas = [{ inicio: 0, fin: 1.5, voz: 'una frase' }, { inicio: 1.6, fin: 3, voz: 'otra frase' }, { inicio: 5, fin: 6.5, voz: 'la última' }];
+  const fs2 = { mkdtempSync: () => '/tmp/x', mkdirSync: () => {} };
+  const r = await pv.ponerVozAVideo({ video: 'v.mp4', lineas, salida: 'out.mp4', voz: 'google' }, { fs: fs2, voice, run, probe, suena: async () => false });
+  const recortes = llamadas.filter((a) => a.join(' ').includes('silenceremove'));
+  assert.equal(recortes.length, 3, 'un recorte por frase');
+  assert.match(recortes[0].join(' '), /silenceremove=start_periods=1:start_threshold=-45dB.*areverse.*silenceremove/);
+  const mezcla = llamadas.at(-1);
+  const filtro = mezcla[mezcla.indexOf('-filter_complex') + 1];
+  assert.ok(mezcla.includes('/tmp/x/f01/voz-recortada.wav'), 'mezcla la voz recortada');
+  assert.match(filtro, /\[1:a\]atempo=1\.316,adelay=80\|80/, 'la 1.ª usa su tramo más el silencio y acelera lo justo');
+  assert.match(filtro, /\[2:a\]atempo=1,adelay=1680\|1680/, 'la 2.ª entra a su hora y le sobra el silencio de después');
+  assert.match(filtro, /\[3:a\]atempo=1\.042,adelay=5080\|5080/, 'la última puede usar hasta el final del video');
+  assert.deepEqual(r.avisos, []);
+});
+
+test('recortar silencio: la voz simulada no se toca y si FFmpeg falla queda el audio original', async () => {
+  const sim = { path: 'a.aac', durationS: 2, voz: 'simulada' };
+  assert.equal(await pv.recortarSilencio(sim, '/tmp', { run: async () => { throw new Error('no'); } }), sim);
+  const g = { path: 'a.mp3', durationS: 2, voz: 'google' };
+  assert.equal(await pv.recortarSilencio(g, '/tmp', { run: async () => { throw new Error('no'); }, probe: async () => 1 }), g);
+  assert.equal(await pv.recortarSilencio(g, '/tmp', { run: async () => {}, probe: async () => 0.1 }), g, 'si casi no queda audio, usa el original');
+  assert.deepEqual(await pv.recortarSilencio(g, '/tmp', { run: async () => {}, probe: async () => 1.4 }), { ...g, path: '/tmp/voz-recortada.wav', durationS: 1.4 });
+});
+
+test('los videos corregidos el 25 dic tienen versión nueva para que Jarvis los rehaga y te los mande', () => {
+  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  const version = (n) => fs.readFileSync(path.join(dir, `${n}.version`), 'utf8').trim();
+  for (const n of ['navidad-24-movimiento', 'tres-trucos-whatsapp', 'tiza-llego-tarde', 'lion3d-mensaje-ausencia', 'ano-nuevo-31', 'citas-9pm', 'pedidos-hora-pico']) assert.equal(version(n), '2', n);
+  assert.equal(version('lion3d-silla-vacia'), '3');
 });
