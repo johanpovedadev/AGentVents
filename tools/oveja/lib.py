@@ -1,9 +1,10 @@
 """Base para dibujar reels 2D con capas en skia: colores, curvas, cámara, tarjetas de números y subtítulos por palabra.
 
-Aquí están el guion (FRASES: inicio, fin y texto; *resaltado*, | = cambia de pantalla) y los tiempos de cada palabra.
+El guion (frases con sus segundos) vive en guion.py; cada historia trae el suyo. Aquí se calculan los tiempos de cada palabra.
 """
 import math, os, random, re
 import skia
+from guion import FRASES,DUR,FINAL
 AQUI=os.path.dirname(os.path.abspath(__file__))
 FUENTES={'poppins-800':'Poppins-ExtraBold.ttf','poppins-600':'Poppins-SemiBold.ttf'}
 W,H,FPS=1080,1920,30
@@ -124,23 +125,6 @@ def insignia(c,s,x,y,size,col1,col2,esc=1,rot=0,gl=None,pad=.32):
         text(c,s,0,size*.355,size,shader=lin(0,-size*.35,0,size*.4,[C(col1),C(col2)]))
 
 # ---------- frases y subtítulos ----------
-FRASES=[
-(0.10,2.45,"¿Contestas *WhatsApp* mientras *atiendes?*"),
-(2.50,4.55,"Te equivocas *el-doble.*"),
-(4.75,8.10,"Y uno cree que no, | que son solo *tres-segundos.*"),
-(8.30,10.90,"Pero mira lo que pasa *en-tu-cabeza.*"),
-(11.20,15.50,"Cada cita es un *tren-de-pasos:* | corto, reviso, emparejo."),
-(15.70,18.80,"Suena un mensaje… | y un vagón *se-te-va.*"),
-(19.30,22.00,"Lo midieron con *trescientas* personas."),
-(22.20,26.20,"Casi *tres-segundos* de interrupción: | *el-doble* de errores."),
-(26.40,29.60,"Poco más de *cuatro-segundos:* | *el-triple.*"),
-(30.00,33.10,"¿Y la oveja? | Bueno… ya quedó *así.*"),
-(33.60,37.30,"Haz esto hoy: | celular *boca-abajo* mientras atiendes."),
-(37.50,39.90,"Y contesta *entre-cita-y-cita.*"),
-(40.20,45.30,"Mientras tanto, tu WhatsApp *responde-solo* | y te deja *la-cita-anotada.*"),
-(45.60,49.20,"Comenta *GUÍA* | y dime qué negocio tienes."),
-]
-DUR=50.6
 def voz(s): return re.sub(r'\s+',' ',s.replace('*','').replace('-',' ').replace('|',' ')).strip()
 def sil(w): 
     w=w.lower().replace('whatsapp','guasap'); n=len(re.findall(r'[aeiouáéíóúü]+',re.sub(r'(?<=[qg])u(?=[eiéí])','',w))); return max(1,n)
@@ -168,7 +152,7 @@ def _plan():
     return out
 CHUNKS=_plan()
 _a,_b,_w=CHUNKS[0]; CHUNKS[0]=(0,_b,[(_w[0][0],-1,_w[0][2])]+_w[1:])
-CHUNKS.append((49.34,DUR+1,[('Comenta',0,False),('GUÍA',0,True)]))
+CHUNKS.append((FINAL[0],DUR+1,FINAL[1]))
 def cuando(palabra,n=0):
     """segundo en que se dice una palabra"""
     k=0

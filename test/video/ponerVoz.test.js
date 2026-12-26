@@ -439,5 +439,26 @@ test('el reel "A mano vs con ayudante" (ADR-051): cabe a 4 sílabas por segundo,
   assert.doesNotMatch(todo, /\$|precio|gratis|oferta|descuento|cupo/i, 'sin precio ni oferta');
   assert.match(lineas.map((l) => l.voz).join(' '), /noventa y seis mensajes en una semana/, 'el único número es el del informe del estudio (pruebaSocial)');
   assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
+});
+
+test('el reel "¿A qué hora te queda bien?" (ADR-052): cabe a 4 sílabas por segundo, el 9 y el 3 se pueden contar y cierra con el regalo', () => {
+  const raiz = path.join(__dirname, '..', '..');
+  const leer = (ext) => fs.readFileSync(path.join(raiz, 'contenido', 'voz', `lion-a-que-hora.${ext}`), 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  const silabas = (t) => (t.toLowerCase().replace(/whatsapp/g, 'guasap').replace(/([gq])u(?=[eiéí])/g, '$1').match(/[aeiouáéíóú]+/g) || []).length;
+  const guion = fs.readFileSync(path.join(raiz, 'tools', 'dos-horas', 'guion.py'), 'utf8');
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), Number(guion.match(/^DUR=([\d.]+)/m)[1]));
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  // La voz dice lo mismo que los subtítulos del dibujo.
+  const dibujo = [...guion.matchAll(/^\([\d.]+,[\d.]+,"(.+)"\),$/gm)].map((m) => m[1].replace(/\*/g, '').replace(/[-|]/g, ' ').replace(/\s+/g, ' ').trim());
+  assert.deepEqual(lineas.map((l) => l.voz), dibujo);
+  // "Nueve mensajes" y "tres mensajes" son los chats que se ven, no una cifra inventada.
+  const escenas = fs.readFileSync(path.join(raiz, 'tools', 'dos-horas', 'escenas.py'), 'utf8');
+  const cuantos = (nombre) => (escenas.match(new RegExp(`^${nombre}=(.+)$`, 'm'))[1].match(/\(-?\d,/g) || []).length;
+  assert.deepEqual([cuantos('MS'), cuantos('CORTOS'), cuantos('TRES')], [9, 9, 3]);
+  assert.match(leer('txt'), /En el ejemplo del video/);
+  assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
+  assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho'), leer('txt')].join(' '), /\bIA\b|agente|chatbot|automatiza|\$|precio|oferta/i);
   assert.equal(leer('prueba').trim(), 'MANUAL');
 });

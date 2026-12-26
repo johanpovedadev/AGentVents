@@ -1,10 +1,11 @@
-"""Arma el reel completo: python3 render.py salida.mp4   (unos 2 minutos en 4 núcleos)
+"""Arma el reel completo: python3 render.py salida.mp4 [--historia ../dos-horas]   (unos 2 minutos en 4 núcleos)
 
 En fácil: reparte los cuadros entre los núcleos, une los pedazos y les pone la música.
 También deja al lado salida.voz.json con las frases para la voz de Lion.
 """
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ProcessPoolExecutor
+from historia import HISTORIA, AQUI_MOTOR
 from escenas import *
 import numpy as np
 TOTAL = int(round(DUR * FPS)); PARTES = 8
@@ -28,7 +29,8 @@ def frases():
 if __name__ == '__main__':
     salida = os.path.abspath(sys.argv[1])
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([sys.executable, os.path.join(AQUI, 'audio.py'), os.path.join(tmp, 'audio.wav')], check=True, cwd=AQUI)
+        subprocess.run([sys.executable, os.path.join(HISTORIA, 'audio.py'), os.path.join(tmp, 'audio.wav')], check=True, cwd=HISTORIA,
+                       env={**os.environ, 'PYTHONPATH': os.pathsep.join([HISTORIA, AQUI_MOTOR])})
         with ProcessPoolExecutor(os.cpu_count() or 2) as ex:
             rutas = list(ex.map(pedazo, [(i, os.path.join(tmp, f'{i}.mp4')) for i in range(PARTES)]))
         lista = os.path.join(tmp, 'lista.txt'); open(lista, 'w').write(''.join(f"file '{r}'\n" for r in rutas))
