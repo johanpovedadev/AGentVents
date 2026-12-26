@@ -322,3 +322,5 @@ Nada se publica sin tu ✅. `test/video/ponerVoz.test.js` revisa que cada video 
 cada frase quepa en su tramo y que no muestre precio ni oferta.
 
 **Reels en tiza (ADR-043):** `python3 tools/tiza/tiza.py salida.mp4`. Detalle en `tools/tiza/README.md`.
+
+**Reels 2D con capas (ADR-047):** `python3 tools/oveja/render.py salida.mp4`. Detalle en `tools/oveja/README.md`.
