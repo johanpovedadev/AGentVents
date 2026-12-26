@@ -822,3 +822,20 @@ después de la primera pregunta del embudo. La voz de los videos no cambia (fras
 
 **Guardas.** Una prueba falla si lo que Jarvis manda para pegar empieza con 🎙 o 🎬 o trae notas para Johan, y otra
 revisa que los reels de citas cierren con el regalo y que el regalo traiga los 3 mensajes, sin precio ni oferta.
+
+## ADR-050: el reel "El día 1 con tu ayudante", dibujado en Node (26 dic 2026)
+
+**Contexto.** Johan pidió ver si un perfil de ventas servía de modelo. De sus diez reels mirados, los animados tenían 5,
+6 y 22 "me gusta": el de 22 mostraba qué pasa el primer día de un cliente. La muestra es pequeña, pero apunta a que pesa
+más el tema que el dibujo. Johan aprobó hacer la versión de Lion.
+
+**Decisión.**
+1. `tools/dia1/`: 39,4 s, diez escenas. Abre con el oficio y el problema (uñas a medias, WhatsApp sonando), sigue con tres
+   pasos (conectar, enseñar, probar) y muestra la primera cita anotada. Historia, dibujos, textos y música son propios.
+2. Se dibuja con `@napi-rs/canvas` en vez de `skia-python`: mismo motor, un lenguaje menos que instalar. No entra a
+   `package.json` porque solo se usa para armar el video.
+3. El video dice "ayudante", no "agente" ni "IA", como pide el estudio del cliente de citas. Promete solo lo que el agente
+   ya hace: contestar, ofrecer horas, anotar la cita y pasarle al dueño lo que no sabe. Sin precio ni oferta.
+4. La descripción cierra con el regalo del ADR-049. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+
+**Para recordarlo:** "muestra el primer día y se quita el miedo".
