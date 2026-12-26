@@ -839,3 +839,19 @@ más el tema que el dibujo. Johan aprobó hacer la versión de Lion.
 4. La descripción cierra con el regalo del ADR-049. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
 
 **Para recordarlo:** "muestra el primer día y se quita el miedo".
+
+## ADR-051: el reel "A mano vs con ayudante", con la misma herramienta del día 1 (26 dic 2026)
+
+**Contexto.** Johan mandó un reel de Jorge Veramendi (dueños de agencias, 25 ago 2026, 94 "me gusta"). Lo útil: el
+contraste "a mano contra con IA", la pregunta "¿Me equivoco?" a mitad del video y los textos de neón sobre fondo oscuro.
+Johan pidió el guion y luego generar el video.
+
+**Decisión.**
+1. `tools/amano/`: 50,3 s, trece escenas. Reusa el dibujo de `tools/dia1` (lib y personajes); solo trae guion, escenas,
+   sonido y armado. Primero el día a mano (huecos en la agenda, contesta tres horas tarde, la clienta se va), luego
+   "¿Me equivoco?" y el mismo día con el ayudante (responde de noche, ofrece dos horas, anota, recuerda, pasa lo raro).
+2. Dice "ayudante", no "agente" ni "IA" (ADR-050). El único número es el del informe del estudio de pilates
+   (`pruebaSocial.js`: 96 mensajes en 7 días). Sin precio ni oferta; "pocos negocios a la vez" no promete cupos.
+3. Cierra con "Comenta GUÍA" y la descripción con el regalo del ADR-049. Va a la fila de voz con `.prueba` MANUAL.
+
+**Para recordarlo:** "primero el dolor a mano, después el mismo día con ayudante".
