@@ -15,9 +15,9 @@ python3 tools/oveja/hoja.py hoja.png 6 0 1.5 3.9 17.1   # revisar segundos suelt
 | `guion.py` | las frases con sus segundos (cada historia trae el suyo) |
 | `escenas.py` | las escenas de la oveja |
 | `audio.py` | la música y los golpes de esta historia |
-| `lib.py` | subtítulos por palabra, cámara, tarjetas de números |
+| `lib.py` | subtítulos por palabra en una línea, cámara, tarjetas de números, `fuente()` para la fuente de una prueba real (ADR-053) |
 | `personajes.py` | Lion, la oveja, la máquina, el celular, el tren |
-| `fondos.py`, `montaje.py`, `sonidos.py` | salón y chat, transiciones, instrumentos: lo que comparten las historias |
+| `fondos.py`, `montaje.py`, `sonidos.py` | salón y chat, transiciones con zoom lento por escena (ADR-053), instrumentos: lo que comparten las historias |
 | `render.py`, `hoja.py` | arma el video, y la hoja para revisar segundos sueltos |
 
 **Para otra historia:** crea una carpeta con su `guion.py`, `escenas.py` y `audio.py` (mira `tools/dos-horas/`) y agrega

@@ -1,10 +1,16 @@
 """Une las escenas: transiciones (zoom, whip, whipv, nada) y subtítulos encima."""
 from fondos import *
 D=.17
+ZOOM_ESCENA=.035
+def acercar(f,a,b):
+  """ADR-053: cada escena se acerca despacio (3,5 % de principio a fin), como la cámara de los reels que enganchan."""
+  def g(c,t):
+      with cam(c,W/2,H/2,1+ZOOM_ESCENA*io(pr(t,a,b))): f(c,t)
+  return g
 def montar(ESC,TRANS):
   """devuelve la función que pinta el cuadro del segundo t, con transición entre escenas y subtítulo"""
   def cuadro(c,t):
-      c.clear(0xFF000000); i=next(k for k,(a,b,_) in enumerate(ESC) if a<=t<b); a,b,f=ESC[i]
+      c.clear(0xFF000000); i=next(k for k,(a,b,_) in enumerate(ESC) if a<=t<b); a,b,f=ESC[i]; f=acercar(f,a,b)
       tipo=None; 
       if i>0 and t<a+D: tipo,q,ent=TRANS[i],1-(t-a)/D,True
       elif i+1<len(ESC) and t>b-D: tipo,q,ent=TRANS[i+1],1-(b-t)/D,False

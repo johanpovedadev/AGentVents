@@ -7,6 +7,7 @@ const ganchos = require('../social/ganchos');
 const { TITULAR_POR_TIPO } = require('../video/guion');
 const plan = require('../video/plan');
 const ffmpeg = require('../video/ffmpeg');
+const subtitulosAss = require('../video/subtitulosAss');
 const { enviarABandeja } = require('../video/bandeja');
 
 /**
@@ -133,7 +134,7 @@ async function prepararReelsDePrueba(opts = {}, deps = {}) {
         const srt = path.join(tmp, 'gancho.srt');
         d.fs.writeFileSync(srt, plan.toSrt([{ start: 0, end: 3, text: g.titular }]));
         const archivo = path.join(salidaDir, nombreVersion(original.archivo, g.tipo));
-        await d.run(ffmpeg.buildGanchoArgs({ video: original.archivo, ganchoSrtPath: srt, salida: archivo }));
+        await d.run(ffmpeg.buildGanchoArgs({ video: original.archivo, ganchoSrtPath: srt, salida: archivo, fuentesDir: subtitulosAss.FUENTES_DIR }));
         const version = { ...g, archivo };
         version.jobId = await guardarJob(d.db, tenantId, original, version);
         version.enBandeja = d.enviarABandeja({ archivo, titular: g.titular, texto: original.texto, jobId: version.jobId, redes: ['instagram'], prueba: graduacion });

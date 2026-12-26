@@ -15,12 +15,15 @@ const W = 1080;
 const H = 1920;
 const FPS = 30;
 
-const ESTILO_SUBS = 'FontName=Arial,FontSize=16,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV=70';
+// Letra Poppins (assets/fuentes, licencia OFL): moderna y redonda como la de los reels que enganchan (ADR-053).
+const FUENTE_SUBS = 'Poppins ExtraBold';
+const ESTILO_SUBS = 'FontName=Poppins ExtraBold,FontSize=16,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=2,MarginV=70';
 // Con personaje los subtítulos van en la mitad de la pantalla (Alignment=10 en el estilo SSA viejo que usa libass
 // para SRT) para que no tapen al león, que va abajo.
-const ESTILO_SUBS_PERSONAJE = 'FontName=Arial,FontSize=16,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=10,MarginV=0';
-const PERSONAJE_TAM = 620;
-const ESTILO_TITULAR = 'FontName=Arial,FontSize=20,Bold=1,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=4,Shadow=0,Alignment=6,MarginV=30';
+const ESTILO_SUBS_PERSONAJE = 'FontName=Poppins ExtraBold,FontSize=16,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=3,Shadow=0,Alignment=10,MarginV=0';
+// ADR-053: Lion más grande (antes 620) para que llene la pantalla como en los reels que enganchan.
+const PERSONAJE_TAM = 720;
+const ESTILO_TITULAR = 'FontName=Poppins ExtraBold,FontSize=20,Bold=1,PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=4,Shadow=0,Alignment=6,MarginV=30';
 
 /** Ruta segura dentro de un filtro de FFmpeg (en Windows "C:\x" rompe el filtro si no se escapa). */
 function escapeFilterPath(p) {
@@ -47,14 +50,35 @@ function colorFilter(saturacion) {
   return saturacion === 1 ? '' : `,eq=saturation=${saturacion}:contrast=1.06`;
 }
 
+// ADR-053: cada toma de video se acerca despacio (6 % en toda la toma), como la cámara de los reels que enganchan.
+// Las fotos ya tenían su zoom lento con zoompan.
+const ZOOM_TOMA = 0.06;
+
+/** Acercamiento lento de una toma de video: se agranda un poco cada cuadro y se recorta al centro. */
+function zoomLento(duration) {
+  const d = Math.max(0.1, Number(duration) || 0.1);
+  const f = `(1+${ZOOM_TOMA}*min(t/${d},1))`;
+  return `scale=w='2*trunc(${W / 2}*${f})':h='2*trunc(${H / 2}*${f})':eval=frame,crop=${W}:${H}`;
+}
+
 function tomaFilter(toma, i, saturacion = SATURACION) {
   const base = `[${i}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1${colorFilter(saturacion)}`;
   if (toma.tipo === 'foto') {
     const frames = Math.max(1, Math.round(toma.duration * FPS));
     return `${base},zoompan=z='min(zoom+0.0007,1.12)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${W}x${H}:fps=${FPS},format=yuv420p[v${i}]`;
   }
-  return `${base},fps=${FPS},trim=duration=${toma.duration},setpts=PTS-STARTPTS,format=yuv420p[v${i}]`;
+  return `${base},fps=${FPS},trim=duration=${toma.duration},setpts=PTS-STARTPTS,${zoomLento(toma.duration)},setsar=1,format=yuv420p[v${i}]`;
 }
+
+/** `:fontsdir='...'` para que libass encuentre Poppins aunque no esté instalada en el equipo. */
+function fontsdirDe(fuentesDir) {
+  return fuentesDir ? `:fontsdir='${escapeFilterPath(fuentesDir)}'` : '';
+}
+
+// Captura real del dato (ADR-053): va en el lugar de la tarjeta, 860 de ancho, mientras se dice el número.
+const PRUEBA_X = 110;
+const PRUEBA_Y = 650;
+const PRUEBA_ANCHO = 860;
 
 /** Tramos en que el personaje "habla": abre y cierra la boca cada 0,15 s dentro de cada tramo. */
 function enableHabla(habla) {
@@ -89,8 +113,13 @@ function personajeFilters(personaje, firstIndex, from) {
   };
 }
 
-/** Argumentos de FFmpeg para el video completo. personaje = { cerrada, abierta, habla: [{start,end}] } opcional. */
-function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS, personaje, saturacion = SATURACION }) {
+/**
+ * Argumentos de FFmpeg para el video completo. personaje = { cerrada, abierta, habla: [{start,end}] } opcional.
+ * assPath: subtítulos palabra por palabra, titular de 3 s y tarjeta del dato real (subtitulosAss.js). srtPath queda
+ * para los subtítulos que saca Whisper de la voz grabada. fuentesDir: carpeta de Poppins. pruebaImagen =
+ * { imagen, start, end }: captura real del dato encima del video en esos segundos.
+ */
+function buildArgs({ plan, audioPath, srtPath, titularSrtPath, assPath, fuentesDir, pruebaImagen, output, durationS, personaje, saturacion = SATURACION }) {
   if (!plan || plan.length === 0) throw new Error('El plan no tiene tomas.');
   const args = ['-y', '-hide_banner', '-loglevel', 'error'];
   plan.forEach((t) => args.push(...inputArgs(t)));
@@ -106,12 +135,23 @@ function buildArgs({ plan, audioPath, srtPath, titularSrtPath, output, durationS
     filters.push(...p.filters);
     last = p.last;
   }
+  if (pruebaImagen && pruebaImagen.imagen) {
+    const idx = audioIndex + 1 + (personaje ? 2 : 0);
+    args.push('-loop', '1', '-i', pruebaImagen.imagen);
+    filters.push(`[${idx}:v]scale=${PRUEBA_ANCHO}:-2,format=rgba[cap]`);
+    filters.push(`[${last}][cap]overlay=x=${PRUEBA_X}:y=${PRUEBA_Y}:shortest=1:enable='between(t,${pruebaImagen.start},${pruebaImagen.end})'[prueba]`);
+    last = 'prueba';
+  }
   if (srtPath) {
-    filters.push(`[${last}]subtitles='${escapeFilterPath(srtPath)}':force_style='${personaje ? ESTILO_SUBS_PERSONAJE : ESTILO_SUBS}'[subs]`);
+    filters.push(`[${last}]subtitles='${escapeFilterPath(srtPath)}'${fontsdirDe(fuentesDir)}:force_style='${personaje ? ESTILO_SUBS_PERSONAJE : ESTILO_SUBS}'[subs]`);
     last = 'subs';
   }
+  if (assPath) {
+    filters.push(`[${last}]subtitles='${escapeFilterPath(assPath)}'${fontsdirDe(fuentesDir)}[ass]`);
+    last = 'ass';
+  }
   if (titularSrtPath) {
-    filters.push(`[${last}]subtitles='${escapeFilterPath(titularSrtPath)}':force_style='${ESTILO_TITULAR}'[tit]`);
+    filters.push(`[${last}]subtitles='${escapeFilterPath(titularSrtPath)}'${fontsdirDe(fuentesDir)}:force_style='${ESTILO_TITULAR}'[tit]`);
     last = 'tit';
   }
   args.push('-filter_complex', filters.join(';'));
@@ -143,13 +183,13 @@ const GANCHO_FRANJA_ALTO = 640;
  * Versión de prueba de un video: tapa el titular de arriba durante los primeros segundos con una franja oscura y pone
  * ahí otro gancho (para los reels de prueba, ADR-017). El audio no se toca.
  */
-function buildGanchoArgs({ video, ganchoSrtPath, salida, segundos = 3 }) {
+function buildGanchoArgs({ video, ganchoSrtPath, salida, segundos = 3, fuentesDir }) {
   if (!video || !ganchoSrtPath || !salida) throw new Error('Para la versión de prueba faltan el video, el gancho o la salida.');
   const s = Number(segundos) > 0 ? Number(segundos) : 3;
   return [
     '-y', '-hide_banner', '-loglevel', 'error', '-i', video,
     '-filter_complex', `[0:v]drawbox=x=0:y=0:w=iw:h=${GANCHO_FRANJA_ALTO}:color=black@1:t=fill:enable='between(t,0,${s})',`
-      + `subtitles='${escapeFilterPath(ganchoSrtPath)}':force_style='${ESTILO_TITULAR}'[v]`,
+      + `subtitles='${escapeFilterPath(ganchoSrtPath)}'${fontsdirDe(fuentesDir)}:force_style='${ESTILO_TITULAR}'[v]`,
     '-map', '[v]', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p',
     '-c:a', 'copy', '-movflags', '+faststart', salida
   ];
@@ -189,4 +229,4 @@ function probeSonido(file, { bin = process.env.FFMPEG_PATH || 'ffmpeg', execFile
   });
 }
 
-module.exports = { probeSonido, buildArgs, saturacionDe, SATURACION, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM, SALTO_INICIAL_S, SALTO_INICIAL_PX };
+module.exports = { probeSonido, zoomLento, ZOOM_TOMA, FUENTE_SUBS, buildArgs, saturacionDe, SATURACION, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM, SALTO_INICIAL_S, SALTO_INICIAL_PX };
