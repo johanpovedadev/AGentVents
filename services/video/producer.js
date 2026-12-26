@@ -8,12 +8,15 @@ const ffmpeg = require('./ffmpeg');
 const { prepareVoice } = require('./voice');
 const { transcribeToSrt } = require('./whisper');
 const formatos = require('./formato');
+const subtitulosAss = require('./subtitulosAss');
+const pruebaSocial = require('./pruebaSocial');
 
 /**
  * Productor de video (agente 3 del plan de contenido, dic 2026).
  *
  * En fácil: le das el texto del día (o tu audio grabado) y la carpeta de tus viajes. El agente cambia de toma cada 3 segundos,
- * las corta, las pone en vertical, les pega la voz, los subtítulos grandes abajo y un titular arriba, y te deja el
+ * las corta, las pone en vertical, les pega la voz, una línea de subtítulos palabra por palabra, el titular los primeros
+ * 3 segundos y la tarjeta del dato real con su fuente (ADR-053), y te deja el
  * video listo en una carpeta. NO publica nada: el video queda "esperando tu ✅".
  *
  * Técnico: pipeline de pasos pequeños (archivo → voz → plan → subtítulos → FFmpeg → cola). Cada paso es un módulo
@@ -123,31 +126,35 @@ async function produceVideo(opts = {}, deps = {}) {
       ? [{ path: opts.avatar, tipo: 'video', start: 0, duration: vozLista.durationS, loop: false }]
       : plan.buildPlan({ clips: escogidas, durationS: vozLista.durationS, segundosToma });
 
-    let srtPath = vozLista.voz === 'grabada' ? await transcribeToSrt(vozLista.path, trabajo, { env: d.env, run: d.run, fs: d.fs }) : null;
-    const cues = plan.cuesFromText(texto, vozLista.durationS);
-    if (!srtPath && cues.length) {
-      srtPath = path.join(trabajo, 'subtitulos.srt');
-      d.fs.writeFileSync(srtPath, plan.toSrt(cues));
-    }
+    // Whisper (voz grabada) trae sus propios tiempos en SRT; si no, la línea palabra por palabra sale del texto (ADR-053).
+    const srtPath = vozLista.voz === 'grabada' ? await transcribeToSrt(vozLista.path, trabajo, { env: d.env, run: d.run, fs: d.fs }) : null;
+    const cues = plan.cuesFromText(texto, vozLista.durationS, { maxWords: subtitulosAss.MAX_PALABRAS });
     const personaje = poses
       ? { ...poses, habla: cues.length ? cues.map((c) => ({ start: c.start, end: c.end })) : [{ start: 0, end: vozLista.durationS }] }
       : null;
-    let titularPath = null;
-    if (String(titular || '').trim()) {
-      titularPath = path.join(trabajo, 'titular.srt');
-      d.fs.writeFileSync(titularPath, plan.toSrt([{ start: 0, end: vozLista.durationS, text: titular.trim() }]));
+    // El dato real del estudio de pilates sale en tarjeta, con su fuente; o la captura real si Johan la dejó (sin nombres).
+    const prueba = esAvatar ? null : pruebaSocial.pruebaEnCues(cues, vozLista.durationS);
+    const capturaPrueba = opts.pruebaImagen || d.env.VIDEO_PRUEBA_IMAGEN || null;
+    const pruebaImagen = prueba && capturaPrueba && d.fs.existsSync(capturaPrueba)
+      ? { imagen: capturaPrueba, start: prueba.start, end: prueba.end }
+      : null;
+    let assPath = null;
+    const cuesAss = srtPath ? [] : cues;
+    if (cuesAss.length || String(titular || '').trim() || prueba) {
+      assPath = path.join(trabajo, 'subtitulos.ass');
+      d.fs.writeFileSync(assPath, subtitulosAss.buildAss({ cues: cuesAss, titular, durationS: vozLista.durationS, prueba: prueba && { ...prueba, conImagen: Boolean(pruebaImagen) } }));
     }
 
     const dirSalida = salidaDir || path.join(process.cwd(), 'data', 'videos');
     d.fs.mkdirSync(dirSalida, { recursive: true });
     const archivo = path.join(dirSalida, nombreSalida(titular, date));
-    const args = ffmpeg.buildArgs({ plan: tomasPlan, audioPath: vozLista.path, srtPath, titularSrtPath: titularPath, output: archivo, durationS: vozLista.durationS, personaje, saturacion: ffmpeg.saturacionDe(opts.saturacion ?? d.env.VIDEO_SATURACION) });
+    const args = ffmpeg.buildArgs({ plan: tomasPlan, audioPath: vozLista.path, srtPath, assPath, fuentesDir: subtitulosAss.FUENTES_DIR, pruebaImagen, output: archivo, durationS: vozLista.durationS, personaje, saturacion: ffmpeg.saturacionDe(opts.saturacion ?? d.env.VIDEO_SATURACION) });
     await d.run(args);
 
     const clips = tomasPlan.map((t) => ({ path: t.path, tipo: t.tipo, inicio: t.start, duracion: t.duration }));
     const jobId = await guardarEnCola(d.db, { tenantId, formato: elegido.formato, tema: opts.tema, viralPermalink: opts.viralPermalink, titular, texto, voz: vozLista.voz, archivo, duracionS: vozLista.durationS, clips });
     const aviso = [elegido.aviso, avisoMaterial].filter(Boolean).join(' ') || null;
-    return { success: true, data: { formato: elegido.formato, aviso, archivo, duracionS: vozLista.durationS, voz: vozLista.voz, clips, jobId, subtitulos: Boolean(srtPath) } };
+    return { success: true, data: { formato: elegido.formato, aviso, archivo, duracionS: vozLista.durationS, voz: vozLista.voz, clips, jobId, subtitulos: Boolean(srtPath || cuesAss.length), prueba: prueba ? (pruebaImagen ? 'captura' : 'tarjeta') : null } };
   } catch (error) {
     return { success: false, error: error.message };
   } finally {

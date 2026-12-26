@@ -49,4 +49,30 @@ function datoParaPrompt(caso = casoPrincipal()) {
     + `y ${caso.ayer.mensajes} mensajes en ${caso.ayer.chats} chats en un solo día.`;
 }
 
-module.exports = { CASOS, casoPrincipal, frasePruebaSocial, numerosPermitidos, datoParaPrompt };
+/**
+ * Tarjeta del dato real para el video (ADR-053): si una frase del guion dice uno de los números del caso, devuelve
+ * cuándo mostrar la tarjeta, el número, qué contó y de dónde sale. null si el guion no trae ningún dato real.
+ * La tarjeta dura `segundos` (3,5 por defecto) sin pasarse del final del video.
+ */
+function pruebaEnCues(cues, durationS, { caso = casoPrincipal(), segundos = 3.5 } = {}) {
+  const periodos = [
+    { datos: caso.ultimos7Dias, cuando: 'en una semana' },
+    { datos: caso.ayer, cuando: 'en un solo día' }
+  ];
+  for (const cue of cues || []) {
+    const numeros = String(cue.text || '').match(/\d+/g) || [];
+    const periodo = periodos.find((p) => numeros.includes(String(p.datos.mensajes)));
+    if (!periodo) continue;
+    const fin = Math.min(cue.start + segundos, durationS > 0 ? durationS : cue.start + segundos);
+    return {
+      start: cue.start,
+      end: Math.round(fin * 100) / 100,
+      numero: String(periodo.datos.mensajes),
+      detalle: `mensajes en ${periodo.datos.chats} chats ${periodo.cuando}`,
+      fuente: [`Fuente: ${caso.fuente}`, caso.comoSeNombra.charAt(0).toUpperCase() + caso.comoSeNombra.slice(1)]
+    };
+  }
+  return null;
+}
+
+module.exports = { CASOS, casoPrincipal, frasePruebaSocial, numerosPermitidos, datoParaPrompt, pruebaEnCues };

@@ -162,13 +162,22 @@ def cuando(palabra,n=0):
                 if k==n: return t
                 k+=1
     raise KeyError(palabra)
+ANCHO_SUB=930; SUB_MIN=58
+def tam_una_linea(ws,size):
+    """ADR-053: el subtítulo va en UNA línea; si no cabe, la letra baja hasta SUB_MIN antes de partir la frase."""
+    while size>SUB_MIN:
+        f=font(size); tw=sum(f.measureText(w[0])+(size*.44 if w[2] else 0) for w in ws)+size*.27*(len(ws)-1)
+        if tw<=ANCHO_SUB: break
+        size-=2
+    return size
 def subtitulo(c,t,y=350,size=76):
     for a,b,ws in CHUNKS:
         if not(a<=t<b): continue
+        size=tam_una_linea(ws,size)
         f=font(size); sp=size*.27; lines=[[]]; lw=0
         for w in ws:
             wd=f.measureText(w[0])+(size*.44 if w[2] else 0)
-            if lines[-1] and lw+sp+wd>930: lines.append([]); lw=0
+            if lines[-1] and lw+sp+wd>ANCHO_SUB: lines.append([]); lw=0
             lines[-1].append((w,wd)); lw+=wd+(sp if len(lines[-1])>1 else 0)
         LH=size*1.32; y0=y-(len(lines)-1)*LH/2
         act=max([w[1] for w in ws if w[1]<=t],default=-1)
@@ -184,6 +193,14 @@ def subtitulo(c,t,y=350,size=76):
                             c.drawPath(b_,P(0xFFFFFFFF,shader=lin(0,-size*.6,0,size*.6,[C(0xFFA63D),C(0xF26A1B)])))
                             text(c,w,0,size*.33,size,C(0xFFFFFF),shadow=0)
                         else:
-                            col=C(0xFFFFFF) if tt==act else C(0xE3DDF0)
-                            text(c,w,0,size*.33,size,col,stroke=size*.17,scol=C(0x1C1130),shadow=14)
+                            # ADR-053: la palabra que suena en blanco, las ya dichas en gris suave; borde fino y sombra.
+                            col=C(0xFFFFFF) if tt==act else C(0xC9C2D8)
+                            text(c,w,0,size*.33,size,col,stroke=size*.1,scol=C(0x1C1130),shadow=18)
                 x+=wd+sp
+def fuente(c,t,lineas,a,b,y,size=30):
+    """ADR-053: línea pequeña bajo una prueba real que dice de dónde sale (p. ej. el informe del agente)."""
+    al=pr(t,a,a+.25)*(1-pr(t,b-.25,b))
+    if al<=0: return
+    with capa(c,al):
+        for i,l in enumerate([lineas] if isinstance(lineas,str) else lineas):
+            text(c,l,W/2,y+i*size*1.35,size,C(0xF4F0FA),n='poppins-600',stroke=size*.12,scol=C(0x1C1130),shadow=8)
