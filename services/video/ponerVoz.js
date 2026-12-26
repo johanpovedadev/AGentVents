@@ -249,40 +249,51 @@ async function procesarFila({ voz, rehacer } = {}, deps = {}) {
 
 const MAX_TELEGRAM_MB = 49; // la API de bots recibe videos de hasta 50 MB
 
-/** Pie del video en Jarvis: el gancho y el texto para pegar al subirlo (Telegram corta a 1024 caracteres). */
-function pieDelVideo(p, fs) {
-  const leer = (ext) => {
-    const f = path.join(p.dir, `${p.stem}.${ext}`);
-    return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : '';
-  };
-  const gancho = leer('gancho');
-  const texto = leer('txt');
-  return [`🎙️ ${gancho || p.nombre}`, 'Con la voz de Lion, listo para que lo subas.', texto ? `\nTexto para pegar:\n${texto}` : '']
-    .filter(Boolean).join('\n');
+/** Descripción y hashtags listos para pegar en redes: el .txt de la pieza tal cual, sin títulos ni notas ('' si no hay). */
+function textoParaPegar(p, fs) {
+  const f = path.join(p.dir, `${p.stem}.txt`);
+  return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : '';
 }
 
-/** Le manda a Johan el archivo del video con voz por Jarvis, para que lo suba él (24 dic 2026). */
+/** Hasta 3 intentos (pausas de 4 y 10 s): un "fetch failed" suelto dejó 3 videos sin llegar (25 dic 2026). */
+async function conReintentos(fn, d) {
+  const esperar = d.esperar || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
+  let error = 'Telegram no lo recibió';
+  for (const [i, pausa] of [0, 4000, 10000].entries()) {
+    if (pausa) await esperar(pausa);
+    try {
+      const r = await fn();
+      if (r && r.success) return { success: true, ...(i ? { intentos: i + 1 } : {}) };
+      error = (r && r.error) || error;
+    } catch (e) {
+      error = e.message;
+    }
+  }
+  return { success: false, error: `${error} (3 intentos)` };
+}
+
+/**
+ * Le manda a Johan el video con voz por Jarvis, para que lo suba él (24 dic 2026). Desde el 26 dic van DOS mensajes,
+ * en orden: primero el video, sin pie; después uno con solo la descripción y los hashtags, para copiar y pegar en
+ * las redes. Los avisos para él (frases largas, versión nueva) nunca van en esos dos: van en el resumen. Si el video
+ * no llega, el texto se manda igual (el video sigue en /publicar).
+ */
 async function enviarArchivo(archivo, p, d) {
+  let envio;
   try {
     const mb = d.fs.statSync(archivo).size / (1024 * 1024);
-    if (mb > MAX_TELEGRAM_MB) return { success: false, error: `pesa ${mb.toFixed(1)} MB y Telegram recibe hasta 50 MB; está en la bandeja` };
-    const esperar = d.esperar || ((ms) => new Promise((ok) => setTimeout(ok, ms)));
-    let error = 'Telegram no lo recibió';
-    // Hasta 3 intentos (25 dic 2026): un "fetch failed" suelto dejó 3 videos sin llegar.
-    for (const [i, pausa] of [0, 4000, 10000].entries()) {
-      if (pausa) await esperar(pausa);
-      try {
-        const r = await d.enviarVideo({ archivo, caption: pieDelVideo(p, d.fs) });
-        if (r && r.success) return { success: true, ...(i ? { intentos: i + 1 } : {}) };
-        error = (r && r.error) || error;
-      } catch (e) {
-        error = e.message;
-      }
-    }
-    return { success: false, error: `${error} (3 intentos)` };
+    envio = mb > MAX_TELEGRAM_MB
+      ? { success: false, error: `pesa ${mb.toFixed(1)} MB y Telegram recibe hasta 50 MB; está en la bandeja` }
+      : await conReintentos(() => d.enviarVideo({ archivo, caption: '' }), d);
   } catch (e) {
-    return { success: false, error: e.message };
+    envio = { success: false, error: e.message };
   }
+  const texto = textoParaPegar(p, d.fs);
+  if (texto && d.enviarTexto) {
+    const t = await conReintentos(() => d.enviarTexto(texto), d);
+    envio.texto = t.success ? true : t.error;
+  }
+  return envio;
 }
 
 function formatResultado(r) {
@@ -293,6 +304,8 @@ function formatResultado(r) {
     if (h.envio && h.envio.success) l.push(`✅ ${h.nombre}: con voz. Te mandé el archivo para que lo subas (también está en /publicar).`);
     else l.push(`✅ ${h.nombre}: con voz y en tu bandeja. Dale ✅ en /publicar.`);
     if (h.envio && !h.envio.success) l.push(`   ⚠️ No te pude mandar el archivo: ${h.envio.error}`);
+    if (h.envio && h.envio.texto === true) l.push('   📝 Te mandé aparte la descripción con los hashtags, lista para pegar.');
+    else if (h.envio && typeof h.envio.texto === 'string') l.push(`   ⚠️ No te pude mandar la descripción: ${h.envio.texto}`);
     if (h.repetido) l.push('   🔁 Es una versión nueva: usa esta y borra la anterior.');
     if (h.fondo) l.push('   🎵 Su música quedó bajita debajo de la voz.');
     for (const a of h.avisos) l.push(`   ⚠️ ${a}`);
@@ -301,4 +314,4 @@ function formatResultado(r) {
   return l.join('\n');
 }
 
-module.exports = { programarFrases, recortarSilencio, AIRE, pieDelVideo, MAX_TELEGRAM_MB, tempoPara, leerLineas, buildMezclaArgs, ponerVozAVideo, pendientes, procesarFila, formatResultado, filas, registroHechos, TEMPO_MAX };
+module.exports = { programarFrases, recortarSilencio, AIRE, textoParaPegar, MAX_TELEGRAM_MB, tempoPara, leerLineas, buildMezclaArgs, ponerVozAVideo, pendientes, procesarFila, formatResultado, filas, registroHechos, TEMPO_MAX };

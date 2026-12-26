@@ -313,7 +313,8 @@ títulos contra los temas del documento de estrategia). No guarda nada ni queda 
 Deja el video `.mp4` con su guion por frases `.voz.json` (`[{"inicio":0,"fin":4.5,"voz":"..."}]`) y sus textos de la
 bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`) en `contenido/voz/` (viaja con el paquete al servidor) o en
 `data/voz/pendientes/` del servidor. Cada 15 minutos de día, `agentvents-poner-voz` le pone la voz de Lion y lo deja en
-`/publicar` de Jarvis. Además Jarvis te manda el **archivo** con voz y el texto para pegar, para que lo subas tú
+`/publicar` de Jarvis. Además Jarvis te manda **dos mensajes**: el video con voz (sin pie) y, después, solo la
+descripción con los hashtags, para copiar y pegar al subirlo tú (los avisos van en el resumen, ADR-048)
 (ADR-042; si pasa de 50 MB, el límite de Telegram, queda solo en la bandeja). A mano: `pnpm poner-voz --telegram`.
 Si el video ya trae música o efectos, quedan bajitos debajo de la voz (ADR-044). Para repetir uno que ya tiene voz:
 `pnpm poner-voz --telegram --rehacer nombre` (o `a,b`, o `todos`).
