@@ -1,0 +1,27 @@
+[
+ {
+  "inicio": 0.15,
+  "fin": 3.1,
+  "voz": "Si nadie contesta de noche, el cliente se va."
+ },
+ {
+  "inicio": 3.4,
+  "fin": 8.0,
+  "voz": "Uno: en Herramientas activa el mensaje de bienvenida."
+ },
+ {
+  "inicio": 8.4,
+  "fin": 13.2,
+  "voz": "Dos: mensaje de ausencia, fuera del horario comercial."
+ },
+ {
+  "inicio": 13.5,
+  "fin": 17.5,
+  "voz": "Tres: respuestas rápidas. Escribe barra horario."
+ },
+ {
+  "inicio": 17.8,
+  "fin": 20.5,
+  "voz": "Guárdalo y sígueme para más trucos."
+ }
+]

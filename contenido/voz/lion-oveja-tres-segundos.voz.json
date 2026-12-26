@@ -1,0 +1,16 @@
+[
+  {"inicio": 0.1, "fin": 2.45, "voz": "¿Contestas WhatsApp mientras atiendes?"},
+  {"inicio": 2.5, "fin": 4.55, "voz": "Te equivocas el doble."},
+  {"inicio": 4.75, "fin": 8.1, "voz": "Y uno cree que no, que son solo tres segundos."},
+  {"inicio": 8.3, "fin": 10.9, "voz": "Pero mira lo que pasa en tu cabeza."},
+  {"inicio": 11.2, "fin": 15.5, "voz": "Cada cita es un tren de pasos: corto, reviso, emparejo."},
+  {"inicio": 15.7, "fin": 18.8, "voz": "Suena un mensaje… y un vagón se te va."},
+  {"inicio": 19.3, "fin": 22.0, "voz": "Lo midieron con trescientas personas."},
+  {"inicio": 22.2, "fin": 26.2, "voz": "Casi tres segundos de interrupción: el doble de errores."},
+  {"inicio": 26.4, "fin": 29.6, "voz": "Poco más de cuatro segundos: el triple."},
+  {"inicio": 30.0, "fin": 33.1, "voz": "¿Y la oveja? Bueno… ya quedó así."},
+  {"inicio": 33.6, "fin": 37.3, "voz": "Haz esto hoy: celular boca abajo mientras atiendes."},
+  {"inicio": 37.5, "fin": 39.9, "voz": "Y contesta entre cita y cita."},
+  {"inicio": 40.2, "fin": 45.3, "voz": "Mientras tanto, tu WhatsApp responde solo y te deja la cita anotada."},
+  {"inicio": 45.6, "fin": 49.2, "voz": "Comenta GUÍA y dime qué negocio tienes."}
+]

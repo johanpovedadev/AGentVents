@@ -233,6 +233,31 @@ anota qué pasó y qué cambiar; el guionista, Lion y el salón lo leen en cada 
 - **Perfil:** la propuesta de bio para tus redes está en `docs/perfil-redes.md` (texto para pegar; nada se cambia solo).
 - **Estrategia de contenido (6 prompts de viralcoach, 21 dic 2026):** auditoría del perfil, 4 pilares, guion de reel de alcance, embudo GUÍA, protocolo de 20 minutos y métrica de la semana en `docs/marca/prompts-viralcoach.md`.
 
+## Disección de videos y mejores horarios (23 dic 2026, ADR-036)
+
+**En fácil:** le das un video y lo ve en cámara lenta con una libreta. Primero lo **mide** sin IA (cuánto dura, en qué
+segundo cambia la imagen, cuándo empieza a sonar) y saca fotos del segundo 0, 1, 3 y de cada cambio de toma. Después,
+con la IA prendida, **Gemini mira el video completo con su audio** y escribe cómo se hizo: gancho, tramos, texto en
+pantalla, voz y música, ganchos de mitad de video, cierre y 3 pasos para hacerlo con Lion. Al final lo **compara** con
+lo que ya aprendimos (15 a 20 s, gancho en los primeros 3 s). Truco: "medir, mirar, comparar".
+
+```bash
+pnpm disecciona -- --archivo data/referentes/reel.mp4                 # gratis: solo FFmpeg
+ALLOW_REAL_AI=1 pnpm disecciona -- --archivo data/referentes/reel.mp4 # + Gemini mira cómo se hizo
+ALLOW_REAL_AI=1 pnpm disecciona -- --youtube https://www.youtube.com/shorts/XXXX   # Gemini abre el Short directo
+pnpm disecciona -- --horarios --tenant 1 --telegram                    # tus mejores horas para publicar
+```
+
+Deja `diseccion.md`, `diseccion.json` y los cuadros en `data/disecciones/<nombre>/`. Nunca publica nada.
+
+**De dónde sale el video (solo vías oficiales, regla 3):** un archivo tuyo (por ejemplo un reel que guardaste), el
+enlace de un Short de YouTube (Gemini lo abre directo, sin bajarlo) o, más adelante, el `media_url` oficial de
+Instagram para cuentas Business o Creator. TikTok queda con Apify, que es de pago y espera tu sí.
+
+**Mejores horarios:** junta tus propios videos por franja de 2 horas y por día (hora de Bogotá) y compara las vistas
+de cada uno contra lo normal de tu cuenta. Una franja con un solo video no se recomienda. La hora de los virales de
+otros ya sale en `pnpm estudio-virales`.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |
@@ -282,3 +307,28 @@ títulos contra los temas del documento de estrategia). No guarda nada ni queda 
 
 **Modelo de IA fijo:** `services/aiModel.js` (Flash-Lite por defecto, `GEMINI_MODEL` para cambiarlo). Nunca
 `gemini-flash-latest`: cambia de modelo y de precio sin aviso.
+
+## Voz de Lion para videos ya armados (ADR-040)
+
+Deja el video `.mp4` con su guion por frases `.voz.json` (`[{"inicio":0,"fin":4.5,"voz":"..."}]`) y sus textos de la
+bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`) en `contenido/voz/` (viaja con el paquete al servidor) o en
+`data/voz/pendientes/` del servidor. Cada 15 minutos de día, `agentvents-poner-voz` le pone la voz de Lion y lo deja en
+`/publicar` de Jarvis. Además Jarvis te manda **dos mensajes**: el video con voz (sin pie) y, después, solo la
+descripción con los hashtags, para copiar y pegar al subirlo tú (los avisos van en el resumen, ADR-048)
+(ADR-042; si pasa de 50 MB, el límite de Telegram, queda solo en la bandeja). A mano: `pnpm poner-voz --telegram`.
+Si el video ya trae música o efectos, quedan bajitos debajo de la voz (ADR-044). Para repetir uno que ya tiene voz:
+`pnpm poner-voz --telegram --rehacer nombre` (o `a,b`, o `todos`).
+Las frases nunca se montan: se les quita el silencio de Google y, si una no cabe, la siguiente espera (ADR-046).
+Nada se publica sin tu ✅. `test/video/ponerVoz.test.js` revisa que cada video de `contenido/voz` esté completo, que
+cada frase quepa en su tramo y que no muestre precio ni oferta.
+
+**Reels en tiza (ADR-043):** `python3 tools/tiza/tiza.py salida.mp4`. Detalle en `tools/tiza/README.md`.
+
+**Reels 2D con capas (ADR-047):** `python3 tools/oveja/render.py salida.mp4`. Detalle en `tools/oveja/README.md`.
+
+**¿A qué hora te queda bien? (ADR-052):** `python3 tools/oveja/render.py salida.mp4 --historia tools/dos-horas`. Detalle en
+`tools/dos-horas/README.md`.
+
+**El día 1 con tu ayudante (ADR-050):** `node tools/dia1/render.js salida.mp4`. Detalle en `tools/dia1/README.md`.
+
+**A mano vs con ayudante (ADR-051):** `node tools/amano/render.js salida.mp4`. Detalle en `tools/amano/README.md`.

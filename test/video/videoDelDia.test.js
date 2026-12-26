@@ -120,7 +120,7 @@ test('videoDelDia: el agente de branding marca el guion, elige el dibujo del per
   assert.equal(r.data.avisos.some((a) => /ficha/.test(a)), false);
   const msg = formatVideoDelDia(r);
   assert.match(msg, /Personaje: Pacho \(cumple su ficha ✅\)/);
-  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nEscribe GUÍA/);
+  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nComenta GUÍA y te mando los 3 mensajes/);
 
   const avatar = formatVideoDelDia({ ...r, data: { ...r.data, video: { ...r.data.video, formato: 'avatar' } } });
   assert.doesNotMatch(avatar, /Personaje:/, 'el lunes sale Johan, no el león');

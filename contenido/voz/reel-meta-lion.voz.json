@@ -1,0 +1,57 @@
+[
+ {
+  "inicio": 0.0,
+  "fin": 4.5,
+  "voz": "El agente de Meta contesta a tus clientes… y no te dice qué les dijo."
+ },
+ {
+  "inicio": 4.5,
+  "fin": 8.5,
+  "voz": "Lo tengo hace meses. Lo bueno: entiende, y se adapta a cada cliente."
+ },
+ {
+  "inicio": 8.5,
+  "fin": 13.0,
+  "voz": "Lo malo: no me avisa qué respondió. Me toca revisar todo en WhatsApp Web."
+ },
+ {
+  "inicio": 13.0,
+  "fin": 17.5,
+  "voz": "Y si yo vendo agentes, ¿cómo uso el de otro? Así que hice el mío."
+ },
+ {
+  "inicio": 17.5,
+  "fin": 21.0,
+  "voz": "Mensajes cortos: un cliente se quejó de mucho texto."
+ },
+ {
+  "inicio": 21.0,
+  "fin": 26.5,
+  "voz": "Si deja el pedido a medias, le escribe a los cinco minutos. A los diez, te avisa a ti."
+ },
+ {
+  "inicio": 26.5,
+  "fin": 30.5,
+  "voz": "Solo te pasa el chat si se frustra o pide hablar contigo."
+ },
+ {
+  "inicio": 30.5,
+  "fin": 35.0,
+  "voz": "Cada cita cae en tu Google Calendar, y recuerda al cliente que vuelve."
+ },
+ {
+  "inicio": 35.0,
+  "fin": 40.5,
+  "voz": "Mi primer bot era un formulario: se trababa y perdía pedidos. La IA tiene que entender."
+ },
+ {
+  "inicio": 40.5,
+  "fin": 44.5,
+  "voz": "En un estudio de pilates contestó unos ochenta mensajes en una semana."
+ },
+ {
+  "inicio": 44.5,
+  "fin": 49.0,
+  "voz": "¿Quieres la guía de lo que debe tener tu agente? Comenta GUÍA."
+ }
+]

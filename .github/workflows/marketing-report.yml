@@ -11,6 +11,8 @@ permissions:
 jobs:
   generar-informes:
     runs-on: ubuntu-latest
+    # Tope para que un informe pegado (red lenta, Gemini sin responder) no corra hasta 6 horas (23 dic 2026).
+    timeout-minutes: 20
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       LION_PLATFORM_BASE_URL: ${{ secrets.LION_PLATFORM_BASE_URL }}

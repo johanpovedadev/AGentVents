@@ -60,17 +60,35 @@ test('GUÍA en Instagram: respuesta pública con pregunta abierta + privado con 
   const d = await decide(IG('Guia'), { ai: async () => { aiCalled = true; return '{}'; } });
   assert.equal(aiCalled, false);
   assert.equal(d.keyword, 'GUIA');
-  assert.match(d.publicText, /privado/);
+  assert.match(d.publicText, /Te envié la guía por privado/);
   assert.match(d.publicText, /\?/);
   assert.match(d.privateText, /313 877 7115/);
-  assert.match(d.privateText, /¿qué negocio tienes\?/);
+  assert.match(d.privateText, /wa\.me\/573138777115\?text=GU%C3%8DA/);
+  assert.match(d.privateText, /Allá te llega/);
+  // La pregunta del negocio ya no va en el privado: la hace el agente del 313 cuando llega a WhatsApp.
+  assert.doesNotMatch(d.privateText, /qué negocio/);
   assert.doesNotMatch(d.privateText, /\.pdf/i);
+});
+
+test('Flujo GUÍA en Facebook: igual que Instagram (público "te envié la guía por privado" + privado con el enlace)', async () => {
+  const d = await decide({ ...IG('quiero la guía'), platform: 'facebook', author: 'Ana Ruiz' }, { ai: aiSays({}) });
+  assert.match(d.publicText, /^¡Listo, Ana! Te envié la guía por privado/);
+  assert.match(d.privateText, /^Hola Ana 👋 soy Johan/);
+  assert.match(d.privateText, /wa\.me\/573138777115/);
+});
+
+test('Flujo GUÍA en TikTok: sin API, quedan los textos para pegar a mano, sin precios', () => {
+  const { TEXTOS_TIKTOK_GUIA } = require('../../services/social/commentAgent');
+  assert.match(TEXTOS_TIKTOK_GUIA.respuestaPublica, /GUÍA al 313 877 7115/);
+  assert.match(TEXTOS_TIKTOK_GUIA.privado, /313 877 7115/);
+  for (const t of Object.values(TEXTOS_TIKTOK_GUIA)) assert.equal(invalidReply(`${t} ?`), null);
 });
 
 test('GUÍA en YouTube: no hay privado, el WhatsApp va en la respuesta pública', async () => {
   const d = await decide({ ...IG('guía'), platform: 'youtube' }, { ai: aiSays({}) });
   assert.equal(d.privateText, null);
   assert.match(d.publicText, /313 877 7115/);
+  assert.match(d.publicText, /Escríbeme GUÍA al 313 877 7115 y allá te llega/);
 });
 
 test('MAC en Facebook: privado de revisión gratis; MAC en YouTube: pide el año en público', async () => {

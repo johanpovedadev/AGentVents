@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.0,
+  "fin": 5.3,
+  "voz": "Son las dos de la mañana y un viajero pregunta por tu tour."
+ },
+ {
+  "inicio": 5.3,
+  "fin": 9.5,
+  "voz": "Le contestas al otro día, y ya reservó con otro."
+ },
+ {
+  "inicio": 9.5,
+  "fin": 14.1,
+  "voz": "Yo también vendo tours, y sé que el viajero decide rápido."
+ },
+ {
+  "inicio": 14.1,
+  "fin": 20.2,
+  "voz": "Un agente en tu WhatsApp responde precios, horarios y disponibilidad, y deja la reserva lista."
+ },
+ {
+  "inicio": 20.2,
+  "fin": 23.3,
+  "voz": "Tú duermes, y tu negocio sigue atendiendo."
+ },
+ {
+  "inicio": 23.3,
+  "fin": 28.2,
+  "voz": "¿Tienes hostal o vendes tours? Comenta GUÍA y te muestro cómo funciona."
+ }
+]

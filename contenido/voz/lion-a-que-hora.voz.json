@@ -1,0 +1,15 @@
+[
+  {"inicio": 0.1, "fin": 3.45, "voz": "Deja de preguntar ¿a qué hora te queda bien?"},
+  {"inicio": 3.75, "fin": 6.9, "voz": "Suena amable… y te enreda el día."},
+  {"inicio": 7.2, "fin": 9.4, "voz": "Copito quiere una cita."},
+  {"inicio": 9.65, "fin": 11.75, "voz": "¿En la tarde? Está llena."},
+  {"inicio": 12.0, "fin": 13.75, "voz": "¿El viernes? Tampoco."},
+  {"inicio": 14.0, "fin": 17.4, "voz": "Nueve mensajes… y todavía no hay cita."},
+  {"inicio": 17.8, "fin": 22.05, "voz": "¿Por qué? Porque le diste toda la semana para pensar."},
+  {"inicio": 22.4, "fin": 24.75, "voz": "Mejor dale solo dos horas."},
+  {"inicio": 25.05, "fin": 28.2, "voz": "¿Hoy a las cuatro o mañana a las diez?"},
+  {"inicio": 28.55, "fin": 31.85, "voz": "Escoge una. Tres mensajes y hay cita."},
+  {"inicio": 32.2, "fin": 34.45, "voz": "Guárdalo y cópialo hoy."},
+  {"inicio": 34.8, "fin": 39.05, "voz": "Y si estás atendiendo, tu WhatsApp las ofrece por ti."},
+  {"inicio": 39.5, "fin": 45.25, "voz": "Comenta GUÍA y te mando tres mensajes para que no te dejen plantado."}
+]

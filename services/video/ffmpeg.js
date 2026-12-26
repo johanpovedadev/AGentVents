@@ -176,4 +176,17 @@ function probeDuration(file, { bin = process.env.FFPROBE_PATH || 'ffprobe', exec
   });
 }
 
-module.exports = { buildArgs, saturacionDe, SATURACION, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM, SALTO_INICIAL_S, SALTO_INICIAL_PX };
+/**
+ * ¿El video suena de verdad? Muchos salen con una pista de audio en silencio total, así que no basta con que tenga
+ * pista: se mide el volumen máximo (volumedetect). Si no se puede leer, se toma como mudo.
+ */
+function probeSonido(file, { bin = process.env.FFMPEG_PATH || 'ffmpeg', execFile = nodeExecFile, minimoDb = -60 } = {}) {
+  return new Promise((resolve) => {
+    execFile(bin, ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', 'volumedetect', '-f', 'null', '-'], (error, _stdout, stderr) => {
+      const m = /max_volume:\s*(-?[\d.]+) dB/.exec(String(stderr || ''));
+      resolve(!error && !!m && Number(m[1]) > minimoDb);
+    });
+  });
+}
+
+module.exports = { probeSonido, buildArgs, saturacionDe, SATURACION, buildMusicArgs, buildGanchoArgs, run, probeDuration, escapeFilterPath, enableHabla, W, H, FPS, PERSONAJE_TAM, SALTO_INICIAL_S, SALTO_INICIAL_PX };

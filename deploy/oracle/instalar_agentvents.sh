@@ -34,11 +34,41 @@ if [ -n "$EVOKEY" ]; then
 else
   echo "   (sin EVOLUTION_APIKEY en $STACK_ENV: el envío de ventas queda sin WhatsApp hasta correr escucha_313.sh)"
 fi
+# Estados del 313 (ADR-039): el gancho con el link del video va a la carpeta de estados pendientes de saas-bot.
+# Se pone sola si saas-bot está en el servidor; así no hay que tocar el .env a mano.
+ESTADOS313="$HOME/lion-stack/saas-bot/bot-wasap/data/estados/service_store_vip/pendientes"
+if [ -d "$HOME/lion-stack/saas-bot/bot-wasap" ]; then
+  mkdir -p "$ESTADOS313" 2>/dev/null || true
+  if [ -w "$ESTADOS313" ]; then
+    poner WA_ESTADOS_DIR "$ESTADOS313"
+    echo "   Estados del 313: el gancho de cada video va a $ESTADOS313"
+  else
+    echo "   AVISO: no puedo escribir en $ESTADOS313; los estados del 313 quedan sin gancho del video"
+  fi
+else
+  echo "   (sin saas-bot en ~/lion-stack: los estados del 313 quedan sin gancho del video)"
+fi
 # La voz de Lion en el video de la oficina (ADR-027). Solo dice si la llave está, nunca la muestra.
 if grep -qE '^GOOGLE_TTS_API_KEY=.+' "$NUEVO/.env"; then
   echo "   Voz de Lion (Google): llave puesta"
 else
   echo "   AVISO: falta GOOGLE_TTS_API_KEY en el .env del PC; el video de la oficina no podrá salir con voz"
+fi
+# Llaves que solo están en el servidor (las agregaste allá y no en el .env del PC): antes se perdían en cada
+# actualización porque el .env nuevo reemplazaba al anterior. Ahora se conservan; si la llave está en los dos, gana
+# la del PC. Solo se cuentan, nunca se muestran.
+if [ -f "$DEST/.env" ]; then
+  conservadas=0
+  while IFS= read -r linea; do
+    k=${linea%%=*}
+    case "$k" in ''|\#*) continue ;; esac
+    [[ "$k" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+    if ! grep -qE "^$k=" "$NUEVO/.env"; then
+      printf '%s\n' "$linea" >> "$NUEVO/.env"
+      conservadas=$((conservadas + 1))
+    fi
+  done < "$DEST/.env"
+  echo "   Llaves que solo estaban en el servidor y se conservan: $conservadas"
 fi
 chmod 600 "$NUEVO/.env"
 
@@ -53,7 +83,14 @@ echo "== 4. Migraciones del esquema social"
 (cd "$NUEVO" && node scripts/registrarAgentes.js)
 
 echo "== 5. Cambio de version (la anterior queda en ~/agentvents.anterior)"
-pm2 delete agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina agentvents-salon >/dev/null 2>&1 || true
+# Los nombres de las tareas salen del mismo ecosystem.oracle.config.js: así ninguna queda fuera de la lista. Antes la
+# lista iba escrita a mano y le faltaban agentvents-referentes y agentvents-youtube-comentarios, que corrían en cada
+# actualización (el 24 dic 2026 el reporte semanal salió un jueves y dos veces).
+TAREAS=$(cd "$NUEVO" && node -e "console.log(require('./deploy/oracle/ecosystem.oracle.config.js').tareas.map((t) => t.name).join(' '))")
+VIEJAS=""
+[ -f "$DEST/deploy/oracle/ecosystem.oracle.config.js" ] && VIEJAS=$(cd "$DEST" && node -e "console.log(require('./deploy/oracle/ecosystem.oracle.config.js').tareas.map((t) => t.name).join(' '))" 2>/dev/null || true)
+# shellcheck disable=SC2086
+pm2 delete $TAREAS $VIEJAS >/dev/null 2>&1 || true
 rm -rf ~/agentvents.anterior
 [ -d "$DEST" ] && mv "$DEST" ~/agentvents.anterior
 mv "$NUEVO" "$DEST"
@@ -66,7 +103,8 @@ echo "== 6. Tareas en PM2"
 cd "$DEST"
 # Solo se registran: cada una corre a su hora (cron_restart). Se paran ya para que no corran ahora mismo.
 pm2 start deploy/oracle/ecosystem.oracle.config.js >/dev/null
-pm2 stop agentvents-seguimientos agentvents-ventas agentvents-marketing agentvents-redes-metricas agentvents-redes-mensajes agentvents-analista agentvents-ventas-envio agentvents-blog-reporte agentvents-blog-agente agentvents-oficina agentvents-salon >/dev/null
+# shellcheck disable=SC2086
+pm2 stop $TAREAS >/dev/null
 pm2 save >/dev/null
 pm2 ls | grep -E "agentvents|name"
 

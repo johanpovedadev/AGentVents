@@ -69,9 +69,17 @@ function keywordReply(comment, keyword, turn = 0) {
   const name = firstName(comment.author);
   const hasPrivate = comment.platform === 'instagram' || comment.platform === 'facebook';
   const q = pick(OPEN_QUESTIONS[keyword], turn);
-  const publicText = hasPrivate
+  let publicText = hasPrivate
     ? `¡Ya te escribí por privado${name ? `, ${name}` : ''}! 🙌 Y a todos: ${q}`
     : `¡Escríbeme ${keyword === 'GUIA' ? 'GUÍA' : keyword} al WhatsApp ${WHATSAPP} y te la mando${name ? `, ${name}` : ''}! 🙌 Y a todos: ${q}`;
+  // Flujo GUÍA dictado por Johan (20 dic 2026): 1) en público "te envié la guía por privado"; 2) en el privado, el
+  // enlace al WhatsApp avisando que allá le llega la guía; 3) en el 313 el agente de prospectos (saas-bot) le manda la
+  // guía y le pregunta qué negocio maneja. La pregunta del negocio ya no va en el privado: va en WhatsApp.
+  if (keyword === 'GUIA') {
+    publicText = hasPrivate
+      ? `¡Listo${name ? `, ${name}` : ''}! Te envié la guía por privado 📩 Y a todos: ${q}`
+      : `¡Te la mando por WhatsApp${name ? `, ${name}` : ''}! Escríbeme GUÍA al ${WHATSAPP} y allá te llega 📩 Y a todos: ${q}`;
+  }
   let privateText = null;
   if (hasPrivate) {
     const hola = `Hola${name ? ` ${name}` : ''} 👋 soy Johan`;
@@ -80,7 +88,7 @@ function keywordReply(comment, keyword, turn = 0) {
     } else if (keyword === 'FUNDADOR') {
       privateText = `${hola}, gracias por escribir FUNDADOR. Escríbeme al WhatsApp ${WHATSAPP} (${WA_LINK}?text=FUNDADOR) y te cuento cómo funcionan los cupos. ¿Qué negocio tienes?`;
     } else {
-      privateText = `${hola}, gracias por comentar GUÍA. Para enviártela escríbeme al WhatsApp ${WHATSAPP} (${WA_LINK}?text=GU%C3%8DA) y te la mando de una. Cuéntame también: ¿qué negocio tienes?`;
+      privateText = `${hola}. ¡Tu guía ya está lista! 🎁 Te la entrego por WhatsApp para que la tengas a mano: toca este enlace y envía el mensaje que sale escrito: ${WA_LINK}?text=GU%C3%8DA (es el ${WHATSAPP}). Allá te llega de una.`;
     }
   }
   if (keyword === 'MAC' && !hasPrivate) {
@@ -88,6 +96,15 @@ function keywordReply(comment, keyword, turn = 0) {
   }
   return { publicText, privateText };
 }
+
+/**
+ * TikTok no deja responder comentarios ni mandar privados por API (ver connectors/socialComments.js), así que el flujo
+ * GUÍA ahí es manual: estos son los textos que Johan pega. Se dejan aquí para que digan lo mismo que en las otras redes.
+ */
+const TEXTOS_TIKTOK_GUIA = {
+  respuestaPublica: `¡Te la mando por WhatsApp! Escríbeme GUÍA al ${WHATSAPP} y allá te llega 📩`,
+  privado: `Hola 👋 soy Johan. ¡Tu guía ya está lista! 🎁 Escríbeme GUÍA al WhatsApp ${WHATSAPP} y allá te la mando de una.`
+};
 
 function buildPrompt(comment) {
   return [
@@ -211,4 +228,4 @@ function summarize(results) {
   return lines.join('\n');
 }
 
-module.exports = { decide, handleComment, handleBatch, summarize, dbStore, detectKeyword, skipReason, invalidReply, keywordReply, buildPrompt, firstName };
+module.exports = { TEXTOS_TIKTOK_GUIA, decide, handleComment, handleBatch, summarize, dbStore, detectKeyword, skipReason, invalidReply, keywordReply, buildPrompt, firstName };

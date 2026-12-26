@@ -18,7 +18,8 @@ const path = require('path');
 const MEDIA = /\.(jpe?g|png|mp4|mov)$/i;
 const VIDEO = /\.(mp4|mov)$/i;
 // TikTok y YouTube reciben el MISMO video maestro (sin marca de agua de ninguna red); ver ADR-017.
-const REDES_VALIDAS = ['tiktok', 'instagram', 'youtube', 'facebook', 'linkedin'];
+// whatsapp = el gancho con el link en los estados del 313 (ADR-039): va de último, cuando ya hay link público.
+const REDES_VALIDAS = ['tiktok', 'instagram', 'youtube', 'facebook', 'linkedin', 'whatsapp'];
 const GRADUACIONES = ['MANUAL', 'SS_PERFORMANCE'];
 
 function dirs(base = process.env.PUBLICAR_DIR || path.join(__dirname, '..', '..', 'data', 'publicar')) {
@@ -46,6 +47,8 @@ function describe(d, file) {
     archivo: file,
     tipo: VIDEO.test(file) ? 'video' : 'imagen',
     texto: readOpt(path.join(d.pending, `${stem}.txt`)),
+    // .gancho opcional: la frase corta que va en el estado del 313 con el link (si falta, la primera línea del post).
+    gancho: readOpt(path.join(d.pending, `${stem}.gancho`)),
     redes: redes.length ? redes : ['instagram', 'facebook'],
     jobId: Number(readOpt(path.join(d.pending, `${stem}.job`))) || null,
     // .prueba con MANUAL o SS_PERFORMANCE = reel de prueba de Instagram (solo para quien no te sigue).
@@ -113,7 +116,7 @@ function get(name, d = dirs()) {
 function moveAll(d, name, toDir) {
   const stem = name.replace(MEDIA, '');
   const stamp = new Date().toISOString().slice(0, 10);
-  for (const f of [name, `${stem}.txt`, `${stem}.redes`, `${stem}.job`, `${stem}.prueba`, `${stem}.hecho`, `${stem}.lote`, `${stem}.aprobado`]) {
+  for (const f of [name, `${stem}.txt`, `${stem}.gancho`, `${stem}.redes`, `${stem}.job`, `${stem}.prueba`, `${stem}.hecho`, `${stem}.lote`, `${stem}.aprobado`]) {
     const from = path.join(d.pending, f);
     if (fs.existsSync(from)) fs.renameSync(from, path.join(toDir, `${stamp}_${f}`));
   }

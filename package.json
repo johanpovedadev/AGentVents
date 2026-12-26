@@ -1,12 +1,12 @@
 {
   "name": "lion-agente-redes-ventas",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Agente de redes y ventas de Lion Platform: analítica de redes propia y de la competencia, informes de ventas y publicación, multi-tenant con licencias por producto.",
   "main": "services/agent.js",
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "start": "node scripts/runAgent.js",
-    "test": "node --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80",
+    "test": "node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=80",
     "migrate": "node scripts/migrate.js",
     "collect": "node scripts/collectSocial.js",
     "heladerias": "node scripts/buscarHeladerias.js",
@@ -26,7 +26,10 @@
     "estudio-virales": "node scripts/estudioVirales.js",
     "oficina": "node scripts/oficina.js",
     "salon": "node scripts/salonPruebas.js",
-    "registrar-agentes": "node scripts/registrarAgentes.js"
+    "registrar-agentes": "node scripts/registrarAgentes.js",
+    "disecciona": "node scripts/diseccionarVideo.js",
+    "lion3d-plan": "node scripts/planLion3d.js",
+    "poner-voz": "node scripts/ponerVoz.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

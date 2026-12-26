@@ -47,6 +47,8 @@ function enviarABandeja({ archivo, titular, texto, descripcion, hashtags, jobId,
   fs.copyFileSync(archivo, path.join(d.pending, nombre));
   fs.writeFileSync(path.join(d.pending, `${stem}.txt`), textoDelPost({ titular, texto, descripcion, hashtags }));
   fs.writeFileSync(path.join(d.pending, `${stem}.redes`), destino.join(','));
+  // El titular es el gancho del estado del 313 (ADR-039): corto y sin hashtags.
+  if (String(titular || '').trim()) fs.writeFileSync(path.join(d.pending, `${stem}.gancho`), String(titular).trim());
   if (jobId) fs.writeFileSync(path.join(d.pending, `${stem}.job`), String(jobId));
   if (prueba) {
     if (!queue.GRADUACIONES.includes(prueba)) throw new Error(`Reel de prueba: usa MANUAL o SS_PERFORMANCE (llegó ${prueba}).`);

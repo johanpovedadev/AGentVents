@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.0,
+  "fin": 4.9,
+  "voz": "Lo que dicen de los bots, y lo que de verdad pasa."
+ },
+ {
+  "inicio": 4.9,
+  "fin": 10.6,
+  "voz": "Es muy complicado. No: yo te lo instalo, y tus clientes escriben como siempre."
+ },
+ {
+  "inicio": 10.6,
+  "fin": 15.2,
+  "voz": "Me toca cambiar de número. No: funciona en tu mismo número."
+ },
+ {
+  "inicio": 15.2,
+  "fin": 22.7,
+  "voz": "Va a contestar cualquier cosa. No: si el cliente se frustra o pide hablar contigo, te pasa el chat."
+ },
+ {
+  "inicio": 22.7,
+  "fin": 29.9,
+  "voz": "Es para empresas grandes. No: en un estudio de pilates contestó noventa y seis mensajes en una semana."
+ },
+ {
+  "inicio": 29.9,
+  "fin": 34.1,
+  "voz": "¿Te pasaba alguno? Comenta GUÍA y te muestro cómo funciona."
+ }
+]

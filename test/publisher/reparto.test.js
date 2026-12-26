@@ -369,7 +369,7 @@ test('reparto: reel de prueba, música de Instagram, música bajita en YouTube y
   assert.match(foto.resultados.tiktok.error, /solo van videos/);
   assert.match(foto.resultados.youtube.error, /solo van videos/);
   assert.equal(foto.resultados.instagram.success, true);
-  assert.match((await publishQueued('foto.jpg', ['myspace'], { d })).error, /Ninguna red válida \(tiktok, instagram, youtube, facebook, linkedin\)/);
+  assert.match((await publishQueued('foto.jpg', ['myspace'], { d })).error, /Ninguna red válida \(tiktok, instagram, youtube, facebook, linkedin, whatsapp\)/);
 });
 
 test('musicaInstagram: id fijo, búsqueda sin resultados o con error (avisa y sigue), y sin nada', async () => {

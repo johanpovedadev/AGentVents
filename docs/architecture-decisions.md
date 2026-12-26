@@ -306,7 +306,7 @@ saber de un vistazo qué agente está listo y qué le falta.
 **Contexto.** Johan: "yo no ponerme a analizar video por video, sino que se haga automático y que me llegue el reporte", sobre las cuentas de Dan Martell y Alex Hormozi. Instagram no deja leer esos perfiles sin iniciar sesión, y TikTok solo se puede leer con Apify, que es de pago (ADR-009).
 
 **Decisión.** `scripts/reporteReferentes.js` (PM2 en Oracle, `agentvents-referentes`, domingo 8:00) junta en un solo mensaje para Jarvis:
-- Instagram: el buscador de virales con fuente `instagram` (Business Discovery, ADR-014) sobre `REFERENTES_IG` (por defecto `danmartell,hormozi`): los reels que rinden 2× o más de lo normal de su propia cuenta, con gancho, tema, formato y cómo adaptarlo. Los ganadores y ganchos se guardan como en cualquier búsqueda.
+- Instagram: el buscador de virales con fuente `instagram` (Business Discovery, ADR-014) sobre `REFERENTES_IG` (por defecto `danmartell,hormozi,fedecaball`; Fede Caball se sumó el 23 dic 2026): los reels que rinden 2× o más de lo normal de su propia cuenta, con gancho, tema, formato y cómo adaptarlo. Los ganadores y ganchos se guardan como en cualquier búsqueda.
 - YouTube: la prueba de competencia (`competitorProbe`) sobre `REFERENTES_YOUTUBE` (por defecto `@DanMartell,@AlexHormozi`): suscriptores, frecuencia, top 3 y temas del dueño de pyme que no tocan. ~6 unidades de cuota de 10.000 diarias.
 - Otras cuentas del nicho (ampliado el mismo día; Johan: "que vaya buscando en esas cuentas y en todas las cuentas de Instagram y de redes sociales"): el buscador de virales con fuente `youtube` busca Shorts en CUALQUIER canal por `REFERENTES_BUSQUEDAS` (por defecto: agendar citas whatsapp, conseguir clientes negocio, automatizar whatsapp negocio, clientes estudio de pilates) y el mensaje lista los creadores nuevos que pegaron, para que Johan decida si los agrega a la lista. En Instagram no hay forma gratis de buscar en todas las cuentas: la búsqueda por hashtag no da vistas ni autor (ADR-013), así que ahí solo se leen las cuentas de la lista.
 - TikTok: apagado; el mensaje lo dice. Se activa solo con el sí de Johan a Apify.
@@ -561,3 +561,319 @@ día. Si no hay `CARTERO_URL` o el cartero no contesta, el aviso sale directo co
 
 **Consecuencias.** Se prende poniendo `CARTERO_URL` en `~/agentvents/.env` cuando el cartero esté corriendo. Los
 informes del lunes (7:30 a 8:20) llegan juntos en el resumen de las 6:30 p. m. en vez de uno por uno.
+
+## ADR-036: Disección de videos con FFmpeg + Gemini, y horarios desde tu propia cuenta (23 dic 2026)
+
+**Contexto.** Johan (23 dic 2026) pidió "validar desde la nube un skill para ver los videos de redes" y que los agentes
+"vean los videos y los disecciones paso a paso, cómo se hicieron, y los horarios". Prueba hecha ese día desde la nube
+de Claude: la red de esa sesión no deja entrar a YouTube, TikTok, Instagram ni Facebook (ni con yt-dlp ni con el
+navegador, que muestra errores o pide verificación), pero FFmpeg sí mide un video que ya está en disco. Los skills de
+este tipo más usados (video-content-analyzer de bradautomates, ~1.000 instalaciones y 348 estrellas; claude-watch)
+hacen lo mismo: bajan el video con yt-dlp y lo hacen mirar por Gemini o por Claude.
+
+**Decisión.**
+1. `services/video/diseccion.js` separa tres pasos: medir (FFmpeg, gratis), mirar (Gemini con la File API, o el
+   enlace público de YouTube directo, solo con `ALLOW_REAL_AI=1`) y comparar (las lecciones de ADR-030).
+2. No se baja ningún video con herramientas que raspan las redes (yt-dlp, scrapers): rompe la regla 3. El video entra
+   como archivo, como enlace de YouTube o por el `media_url` oficial de Instagram Business Discovery (siguiente paso).
+   TikTok sigue por Apify, de pago, solo con el sí de Johan (ADR-009).
+3. Gemini Flash-Lite (`aiModel.js`) porque ya es la IA del agente y entiende video con audio; las pruebas usan el
+   analista simulado.
+4. Horarios: `services/social/horarios.js` mide TU cuenta contra TU cuenta (vistas / mediana de la cuenta) por franja
+   de 2 h y día en hora de Bogotá. No se usa la métrica `online_followers` de Instagram porque Meta ya no la lista en
+   la referencia de Account Insights.
+
+**Consecuencias.** Corre donde haya FFmpeg (PC u Oracle). Sin llave de Gemini la disección dice solo lo medido y lo
+avisa. Falta conectar `media_url` de Business Discovery para traer solos los reels de referencia.
+
+**Para recordarlo:** "medir, mirar, comparar".
+
+
+## ADR-037: reels con movimiento en Remotion (23 dic 2026)
+
+El reel de Navidad se rehízo en Remotion para que nada entre quieto (chat que se escribe solo, cámara, barridos,
+subtítulos karaoke, sonido sintetizado). Detalle, medidas y cómo armarlo en `remotion/README.md`.
+
+## ADR-038: reel que enseña (TOFU) y piezas compartidas de Remotion (23 dic 2026)
+
+Primer reel que enseña un truco de WhatsApp Business para ganar seguidores, sin vender. Las piezas repetidas pasaron
+a `remotion/src/kit/`. Detalle en `remotion/README.md`.
+
+## ADR-039: el gancho del video va a los estados del 313, nunca el video completo (23 dic 2026)
+
+**Contexto.** Johan dijo que "no está funcionando lo del envío de WhatsApp" y aclaró que era lo de los estados y chats
+del 313. Revisando el código: ningún programa llevaba los videos a WhatsApp. La oficina sube borradores a TikTok y
+YouTube, y la bandeja publica en Instagram, Facebook y YouTube con su ✅, pero el paso de WhatsApp de cada publicación
+(`publicacion-*.md`) era a mano. Los estados automáticos del 313 (saas-bot, `escucha-313` en Oracle) solo recibían el
+blog, y ese vigilante está apagado desde el 15 dic. Su regla: en estados y chats de WhatsApp va un gancho con el link
+del video en la red, no el video completo, para que la vista y el like cuenten allá.
+
+**Decisión.** Una "red" más en la bandeja, `whatsapp`, que se procesa de última con el ✅ de Jarvis:
+`services/publisher/estadoWhatsapp.js` saca la portada del video (un cuadro del segundo 1, FFmpeg) y escribe un `.txt`
+con el gancho (el `.gancho` de la pieza, que ahora es el titular del video del día, o la primera línea del post sin
+hashtags) y el link de Facebook. Deja los dos en `WA_ESTADOS_DIR`, la carpeta de estados pendientes del 313, y el
+publicador de estados de saas-bot lo sube en su próxima franja al azar (mañana, mediodía o tarde). Primero escribe el
+texto, luego la foto con nombre `.parcial` y la renombra al final: el publicador nunca toma una foto a medias o sin
+texto. Si Facebook falla, el estado no sale y la pieza queda en pendientes; el reintento usa el id de Facebook ya
+anotado y no vuelve a publicar allá. `redesPorDefecto` suma `whatsapp` solo si `WA_ESTADOS_DIR` está puesta.
+
+**Lo que no hace.** No escribe en chats de contactos: mandar el mismo mensaje a muchas personas que no lo pidieron es
+publicidad, y eso lo decide y lo envía Johan (por ejemplo con una lista de difusión de WhatsApp Business). YouTube no da
+link mientras el Short esté privado, así que el link es el de Facebook.
+
+**Para recordarlo:** "al estado va la vitrina, no la tienda".
+
+## ADR-040: voz de Lion para videos ya armados, con una fila de voz (24 dic 2026)
+
+**Contexto.** Algunos reels se arman por fuera de la oficina (el de "lo que aprendí con el agente de Meta" se hizo con
+Python en la nube) y salen mudos, con subtítulos. La voz de Lion (Google, ADR-027) solo existía dentro del productor de
+la oficina, y la llave está en el `.env` del PC y del servidor, no en la nube. Johan pidió: "mándalo a los agentes para
+que le coloquen voz".
+
+**Decisión.** Una fila de voz: `data/voz/pendientes` (lo que llegue al servidor) y `contenido/voz` (lo que viaja en el
+paquete del PC con `mudar_agentvents_oracle.bat`). Cada video `.mp4` lleva su guion por frases `.voz.json`
+(`inicio`, `fin`, `voz`) y, si quiere, sus textos de la bandeja (`.txt`, `.gancho`, `.redes`, `.prueba`).
+`services/video/ponerVoz.js` lee cada frase con `prepareVoice` (la misma voz de la ficha), la acelera hasta 1,35x si
+no cabe (y avisa cuál acortar), la pone en su segundo con `adelay` + `amix` y copia los cuadros del video tal cual.
+El resultado va a la bandeja de Jarvis con sus textos; publicar sigue esperando el ✅ en `/publicar`. Lo hecho se anota
+en `data/voz/hechos.json` para no repetirlo. En Oracle: `agentvents-poner-voz` cada 15 min de 7 a 22, con
+`VIDEO_VOZ=google` y `ALLOW_REAL_TTS=1` (solo la voz, no Gemini). Con la voz en "simulada" no manda nada a la bandeja.
+
+**Consecuencias.** Para darle voz a un video armado afuera basta dejarlo en la fila; el primero es
+`contenido/voz/reel-meta-lion.mp4` (reel de prueba en Instagram, borrador en TikTok, Short privado en YouTube). El repo
+es público: en `contenido/voz` solo van videos que igual se van a publicar, sin datos de clientes ni fotos privadas.
+
+## ADR-041: Lion en 3D con Blender, actuando un plan que sale del guion (24 dic 2026)
+
+**Contexto.** Johan quiere videos como los de las cuentas que le gustan: una mascota 3D tipo Pixar hablando en un
+estudio, con subtítulo grande. Para la herramienta escogió "Blender gratis" (sin pagar Kling, Hedra ni Veo). La
+muestra del 23 dic funcionó, pero la boca seguía una lista de tiempos escrita a mano y la cara se veía preocupada.
+
+**Decisión.** Tres piezas, cada una en lo suyo:
+1. `services/video/lion3d.js` (Node, se prueba con node:test): guion → **plan** cuadro por cuadro. Boca por sílabas
+   (núcleos vocálicos del español; la *a* abre más, la *o* y la *u* redondean), parpadeos con semilla fija, cabeza y
+   cejas que acompañan cada frase, poses de brazos con hombro y codo (saludo, señalar, explicar, pensar, celebrar,
+   mirar a cámara) con cambio suave, saltico al celebrar y plano de cámara por frase (medio, cerca, lado).
+2. `tools/lion3d/lionEstudio.py` (Blender): arma a Lion y el estudio con primitivas y **solo actúa el plan**. Cara
+   nueva: ojos grandes con dos brillos, párpado que tapa un poquito (mirada amable), cejas en arco, mejillas, hocico de
+   dos cojines, nariz brillante, sonrisa, dientes y lengua dentro de la boca, melena de mechones y brazos con codo.
+3. `tools/lion3d/armarReelLion3d.py` (Pillow + FFmpeg): subtítulos, tarjetas de los pasos (entran con resorte; la del
+   paso 2 prende el interruptor, la del paso 3 escribe el mensaje), música sintetizada y "pop" en cada tarjeta.
+
+**Por qué así.** Lo que piensa (tiempos, boca, gestos) queda en JavaScript con pruebas y sin Blender; Blender y
+Python solo dibujan. Cambiar el guion cambia todo el video sin tocar el 3D. Todo es original (sin modelos, texturas ni
+música de terceros) y no gasta tokens de IA.
+
+**Costo.** Sin GPU en la nube: unos 15 s por cuadro a 540x960 con 16 muestras (≈1 h 40 min para un reel de 16 s). El
+Blender de Ubuntu no trae OpenImageDenoise, así que el grano se limpia con `hqdn3d` al armar. Sin voz: se pone en el PC
+con `lineas-voz.json`, como los demás videos. Detalle en `tools/lion3d/README.md`.
+
+## ADR-042: todos los videos hechos pasan a la fila de voz y Jarvis te manda el archivo (24 dic 2026)
+
+**Contexto.** Johan pidió que todos los videos ya hechos pasen a los agentes para ponerles voz, y que apenas la tengan
+Jarvis se los mande para subirlos él. La fila de voz (ADR-040) solo le avisaba con texto que el video estaba en
+`/publicar`; el archivo no le llegaba. Y los reels en `agente-redes/listos-para-bandeja` pedían copiarlos a mano a
+Oracle, igual que poner `WA_ESTADOS_DIR` en el `.env` del servidor.
+
+**Decisión.**
+1. `procesarFila` acepta `enviarVideo`: después de ponerle la voz, manda el archivo con voz por Jarvis (`sendVideo`
+   de `telegramNotifier`) con el gancho y el texto para pegar en el pie. Si pesa más de 49 MB no lo intenta (Telegram
+   recibe hasta 50 MB) y si Telegram falla avisa; en los dos casos el video sigue en la bandeja. `pnpm poner-voz
+   --telegram` (lo que corre Oracle cada 15 min) lo usa.
+2. A `contenido/voz` pasan los siete videos terminados que faltaban, con su guion por frases y sus textos: citas 9 p. m.,
+   pedidos en hora pico, turismo 2 a. m., miedos de los bots, Año Nuevo, Navidad con movimiento (Remotion) y tres trucos
+   de WhatsApp. Navidad y tres trucos llevan Facebook y el estado del 313 (Johan lo escogió); los demás, prueba en
+   Instagram, borrador en TikTok y Short privado en YouTube. Quedan por fuera muestras, comparaciones y versiones
+   repetidas (experimento "mi historia" V1–V6, salón de pruebas, muestras, la Navidad plana que ya está como
+   `navidad-24-gorro`) y "mi historia", que Johan ya subió con su voz.
+3. `instalar_agentvents.sh` pone solo `WA_ESTADOS_DIR` si saas-bot está en el servidor y se puede escribir en la
+   carpeta de estados del 313: un paso menos a mano.
+
+**Guardas.** Una prueba recorre `contenido/voz`: cada video con sus cinco compañeros, frases que no se montan y caben
+en su tramo (sílabas a 6,2 por segundo, máximo 1,25x), redes válidas, Instagram como prueba y sin precio ni oferta.
+Ningún video lleva fotos de personas. Nada se publica sin el ✅ de Johan.
+
+## ADR-043: reels en tiza hechos con código propio (24 dic 2026)
+
+**Contexto.** Johan siente los videos monótonos y le gustan los de tiza que se van moviendo, con escena nueva cada 3
+segundos. Los proyectos gratis que se revisaron piden un modelo de imágenes, salen horizontales o no traen licencia clara.
+
+**Decisión.** `tools/tiza/tiza.py` (Python + Pillow + numpy + FFmpeg): cada dibujo es una lista de trazos con el mismo
+número de puntos, así una escena se transforma en la siguiente. El primer reel, `tiza-llego-tarde` (20 s, 6 escenas), va
+a la fila de voz: prueba en Instagram, borrador en TikTok y Short privado en YouTube.
+
+**Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin gastar tokens.
+
+**Ojo.** No hay datos independientes de que la tiza enganche más; se mide contra el estilo de siempre.
+
+## ADR-044: la música y los efectos quedan bajitos debajo de la voz de Lion (24 dic 2026)
+
+**Contexto.** Al poner la voz (ADR-040) se tiraba el sonido del video. Cuatro de los once videos de la fila traen
+música o efectos propios (tiza, Navidad con movimiento, tres trucos y Lion en 3D) y salían solo con la voz, más planos.
+
+**Decisión.**
+1. `probeSonido` mide el volumen máximo del video. Los otros siete traen una pista en silencio total, así que no basta
+   con preguntar si hay pista. Un video mudo se arma con el mismo filtro de antes.
+2. Si suena, su sonido va a la mitad y se agacha más mientras Lion habla (*ducking*, `sidechaincompress`), con un
+   limitador al final para que no sature. En fácil: la radio baja la canción cuando entra el locutor.
+3. En `hechos.json` se anota `fondo`. Los videos que recibieron la voz antes de este cambio y perdieron su música se
+   repiten solos una vez, y Jarvis avisa que es una versión nueva. Los que ya se publicaron por la bandeja no.
+   Para repetir otro: `pnpm poner-voz --telegram --rehacer nombre` (o `a,b`, o `todos`).
+
+**Medido** con voz simulada a volumen normal (unos -19 dB): la música queda entre 14 y 21 dB por debajo de la voz
+mientras habla y sube en las pausas; ningún video satura. Con la voz real de Google falta oírlo.
+
+## ADR-045: historias de Lion en 3D con cambio de escena cada 3 segundos (24 dic 2026)
+
+**Contexto.** A Johan los videos le parecían monótonos: un plano y Lion hablando. Pidió guion contado como historia, un
+cambio cada 3 segundos, algo de tiza y que diera autoridad. El estudio del 24 dic mostró que la escena sola de la silla
+vacía está muy repetida y que funcionó mejor el video que enseguida daba los pasos.
+
+**Decisión.**
+1. `services/video/historia3d.js`: el guion es una lista de **tomas**. El plan pega una con otra y **falla** si alguna
+   pasa de 3,2 s: la regla queda en el código y no en la memoria de nadie. También reparte el subtítulo por palabras.
+2. `tools/lion3d/historia/`: cada toma 3D es una función del tiempo; las de tiza se dibujan con Pillow. El muñeco sale a
+   `lionModelo.py` para que el estudio y las historias usen el mismo Lion.
+3. Render con el paquete oficial `bpy` de pip, que trae OpenImageDenoise: 6 muestras por cuadro salen limpias.
+
+**El dato que dice Lion.** "En clínicas, recordar bajó las faltas una cuarta parte": metaanálisis de Robotham y otros,
+BMJ Open 2016;6:e012116 (25 % menos ausencias con avisos: 15 % contra 21 %). Es de citas médicas, no de salones, y por
+eso el video lo dice.
+
+**Costo.** Unos 7 s por cuadro a 648x1152 en 4 núcleos (615 cuadros 3D, algo más de una hora). Sin tokens de IA.
+
+**Para recordarlo:** "si no cambia, se van".
+
+**Corrección del mismo día.** El mensaje del día antes decía "¿Vienes mañana a la 1:00?", justo lo que el carrusel
+"Deja de preguntar ¿sí vienes mañana?" pide no hacer. Ahora los dos dicen "¿Te la dejo lista o la cambiamos?". Para que
+un video corregido reemplace al que ya recibió la voz, la pieza puede traer un archivo `.version`: si cambia, la fila
+la repite una vez y pisa la anterior en la bandeja. Lo que ya se publicó por la bandeja no se repite solo.
+
+## ADR-046: la voz de Lion nunca se monta sobre la siguiente frase (25 dic 2026)
+
+**Contexto.** El reporte de Jarvis del 24 dic mostró frases que "no caben ni a 1,35x" en cinco videos (Navidad con
+movimiento, tres trucos, Lion 3D del mensaje de ausencia, la silla vacía y la tiza). La fila de voz solo avisaba: igual
+ponía cada frase en su segundo, y la que no cabía seguía sonando encima de la siguiente. Midiendo con esos avisos, la voz
+de Google dura unas 4 sílabas por segundo **contando su silencio del principio y del final**, y los guiones estaban
+hechos para 5,8. Además, 3 videos no le llegaron a Johan por un "fetch failed" suelto de Telegram (arreglado en el PR 87
+con 3 intentos).
+
+**Decisión.**
+1. `recortarSilencio`: antes de medir, FFmpeg le quita a cada frase el silencio del principio y del final
+   (`silenceremove` + `areverse`). Si falla o casi no queda audio, se usa el original.
+2. `programarFrases` (puro, con pruebas): cada frase puede usar su tramo **y el silencio hasta la siguiente**; si aun así
+   no cabe a 1,35x, la siguiente espera a que termine (+0,08 s) en vez de montarse. Avisa si una frase entra más de
+   0,3 s tarde o si la voz se pasa del final del video. Garantía: nunca suenan dos frases a la vez.
+3. Los cinco videos, corregidos y con `.version` nueva para que la fila los rehaga y Jarvis los mande otra vez:
+   Navidad con movimiento y tres trucos con frases más cortas (re-render en Remotion, subtítulo igual a lo que dice
+   Lion); la tiza con 1,6 s más en la escena del mensaje (re-render, 21,7 s); Lion 3D y la silla vacía sin re-render (el
+   texto ya coincide y el nuevo programa usa el silencio entre frases). Año Nuevo, citas 9 p. m. y pedidos en hora pico
+   también suben de versión para que le lleguen.
+
+**Pendiente.** `RITMO` de `lion3d.js` sigue en 5,8 sílabas por segundo porque `historia3d.js` (ADR-045) arma sus tomas
+de 3 s con él; bajarlo a ~4,6 cambia esas historias y se decide con ellas.
+
+## ADR-047: reels 2D con capas y cámara viva, y la historia de Lion y la oveja (25 dic 2026)
+
+**Contexto.** Johan pasó una cuenta de ropa de ciclismo que engancha contando un dato que sorprende y deja el producto
+para el final, y pidió "algo así con lo de nosotros". Se vieron 5 de sus reels (uno casi completo y cuatro por partes, sin
+audio). Lo que se repite: el segundo 1 contradice algo que uno cree, se entra "por dentro" a la causa, se prueba con un
+número gigante, sale un consejo que sirve hoy y el producto aparece en una sola frase. Se copió la estructura; historia,
+dibujos, textos y música son propios.
+
+**Decisión.**
+1. `tools/oveja/`: motor 2D en Python con `skia-python` (vectores con degradados y brillo, sin navegador ni Remotion).
+   Cada escena es función del tiempo; los golpes de dibujo y sonido se amarran a la palabra con `cuando('palabra')`.
+2. Primer reel, `lion-oveja-tres-segundos` (50,6 s, 10 escenas): Lion peluquero mira el celular tres segundos y le deja un
+   trasquilón a la clienta. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+3. El guion va a unas 4 a 4,6 sílabas por segundo, el ritmo medido en el ADR-046.
+
+**El dato que dice Lion.** Altmann, Trafton y Hambrick, *Journal of Experimental Psychology: General* (2014), unas 300
+personas: interrupciones de 2,8 s subieron los errores de secuencia de 2,0 % a 4,3 % ("el doble") y las de 4,4 s de 1,8 % a
+5,8 % ("el triple"). Son estudiantes en una tarea por pasos en computador, no salones: el video y la descripción lo dicen.
+
+**Costo.** Unos 2 minutos de render en 4 núcleos, sin tokens de IA. Letra Poppins (licencia OFL incluida).
+
+**Para recordarlo:** "primero el dato, al final el producto".
+
+## ADR-048: Jarvis manda el video y la descripción en dos mensajes, listos para publicar (26 dic 2026)
+
+**Contexto.** Johan sube a mano los videos que le manda Jarvis mientras llega la publicación automática. El video
+llegaba con un pie que mezclaba notas para él ("🎙 …", "🎬 Video del día…", "Texto para pegar") con la descripción, y
+así se copió entero en las redes. Pidió: "el video en uno, en otro la descripción y los hashtags listos".
+
+**Decisión.** Por cada video, dos mensajes de Telegram en orden: primero el video **sin pie**; después uno con solo la
+descripción y los hashtags (el `.txt` de la pieza en la fila de voz, o la descripción del guion en la oficina), sin
+títulos, emojis de aviso ni notas. Los avisos para Johan (frases largas, versión nueva, en qué red quedó el borrador)
+van en el resumen de siempre, nunca en esos dos. Si el video no llega, la descripción se manda igual y el fallo se
+avisa; los dos envíos se intentan hasta 3 veces. Un texto de más de 4000 caracteres se parte en varios mensajes
+(`postToTelegram`). El reel de Lion y la oveja sube a versión 2 para que también le llegue así.
+
+## ADR-049: el cierre de los reels de citas regala los 3 mensajes (26 dic 2026)
+
+**Contexto.** Los reels de Lion no tenían comentarios. En el estudio de referentes, el video que regalaba algo concreto
+(una tabla) tuvo más comentarios que los otros nueve juntos. Johan aprobó cambiar el cierre.
+
+**Decisión.** El cierre de la descripción del video del día (`ficha.cta`) y de los reels de citas en `contenido/voz`
+(citas 9 p. m., Año Nuevo, tiza, la oveja) pasa a: "Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen
+plantado en una cita". La silla vacía no cambia porque su descripción ya trae los 3 mensajes. El regalo existe y está
+listo en `contenido/regalos/`: el texto de WhatsApp en primera persona y la lámina 06 del carrusel. Lo manda Johan
+después de la primera pregunta del embudo. La voz de los videos no cambia (frase muy larga para hablarla).
+
+**Guardas.** Una prueba falla si lo que Jarvis manda para pegar empieza con 🎙 o 🎬 o trae notas para Johan, y otra
+revisa que los reels de citas cierren con el regalo y que el regalo traiga los 3 mensajes, sin precio ni oferta.
+
+## ADR-050: el reel "El día 1 con tu ayudante", dibujado en Node (26 dic 2026)
+
+**Contexto.** Johan pidió ver si un perfil de ventas servía de modelo. De sus diez reels mirados, los animados tenían 5,
+6 y 22 "me gusta": el de 22 mostraba qué pasa el primer día de un cliente. La muestra es pequeña, pero apunta a que pesa
+más el tema que el dibujo. Johan aprobó hacer la versión de Lion.
+
+**Decisión.**
+1. `tools/dia1/`: 39,4 s, diez escenas. Abre con el oficio y el problema (uñas a medias, WhatsApp sonando), sigue con tres
+   pasos (conectar, enseñar, probar) y muestra la primera cita anotada. Historia, dibujos, textos y música son propios.
+2. Se dibuja con `@napi-rs/canvas` en vez de `skia-python`: mismo motor, un lenguaje menos que instalar. No entra a
+   `package.json` porque solo se usa para armar el video.
+3. El video dice "ayudante", no "agente" ni "IA", como pide el estudio del cliente de citas. Promete solo lo que el agente
+   ya hace: contestar, ofrecer horas, anotar la cita y pasarle al dueño lo que no sabe. Sin precio ni oferta.
+4. La descripción cierra con el regalo del ADR-049. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+
+**Para recordarlo:** "muestra el primer día y se quita el miedo".
+
+## ADR-051: el reel "A mano vs con ayudante", con la misma herramienta del día 1 (26 dic 2026)
+
+**Contexto.** Johan mandó un reel de Jorge Veramendi (dueños de agencias, 25 ago 2026, 94 "me gusta"). Lo útil: el
+contraste "a mano contra con IA", la pregunta "¿Me equivoco?" a mitad del video y los textos de neón sobre fondo oscuro.
+Johan pidió el guion y luego generar el video.
+
+**Decisión.**
+1. `tools/amano/`: 50,3 s, trece escenas. Reusa el dibujo de `tools/dia1` (lib y personajes); solo trae guion, escenas,
+   sonido y armado. Primero el día a mano (huecos en la agenda, contesta tres horas tarde, la clienta se va), luego
+   "¿Me equivoco?" y el mismo día con el ayudante (responde de noche, ofrece dos horas, anota, recuerda, pasa lo raro).
+2. Dice "ayudante", no "agente" ni "IA" (ADR-050). El único número es el del informe del estudio de pilates
+   (`pruebaSocial.js`: 96 mensajes en 7 días). Sin precio ni oferta; "pocos negocios a la vez" no promete cupos.
+3. Cierra con "Comenta GUÍA" y la descripción con el regalo del ADR-049. Va a la fila de voz con `.prueba` MANUAL.
+
+**Para recordarlo:** "primero el dolor a mano, después el mismo día con ayudante".
+
+## ADR-052: una historia, una carpeta: el reel "¿A qué hora te queda bien?" usa el motor de la oveja (26 dic 2026)
+
+**Contexto.** Johan pidió generar los videos pendientes, entre ellos esta idea del informe de ciclismo, y recibirlos por Jarvis
+con voz. El motor de `tools/oveja/` tenía el guion y las escenas de la oveja adentro; copiarlo entero dejaba dos motores
+para mantener.
+
+**Decisión.**
+1. El motor se parte: lo común queda en `lib`, `personajes`, `fondos`, `montaje` y `sonidos`; cada historia trae su
+   `guion.py`, `escenas.py` y `audio.py`, y se escoge con `--historia carpeta`. La oveja sale idéntica (se compararon
+   cuadros y audio antes y después).
+2. `tools/dos-horas/`: 46,6 s, once escenas. Abre contradiciendo una costumbre ("Deja de preguntar ¿a qué hora te queda
+   bien?"), muestra el enredo con un hilo de lana, entra "por dentro" (un túnel con todas las horas de la semana) y da un
+   mensaje para copiar hoy: dos horas exactas. El producto sale en una sola frase.
+3. "Nueve mensajes" contra "tres mensajes" son los dos chats del dibujo, uno por uno. En pantalla y en la descripción dice
+   que es un ejemplo, y una prueba los cuenta. No hay ninguna cifra de estudio.
+4. La voz cierra con una versión corta del regalo del ADR-049 ("te mando tres mensajes para que no te dejen plantado") y
+   la descripción con la frase completa. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+
+**Costo.** Unos 2 minutos de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "no preguntes la hora: ofrece dos".

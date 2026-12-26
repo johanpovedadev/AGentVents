@@ -53,6 +53,10 @@ const tareas = [
   // Salón de pruebas de Instagram (ADR-028): cada 15 min de 7 a 22 sube lo que ya tiene tu ✅, mide a las 72 h y arma el
   // siguiente lote. Publicar siempre espera tu ✅ en /publicar de Jarvis.
   conRegistro('salon', { name: 'agentvents-salon', script: 'scripts/salonPruebas.js', args: '--telegram', cron_restart: '*/15 7-22 * * *' }),
+  // Voz de Lion para videos ya armados (24 dic 2026, ADR-040): cada 15 min de día mira data/voz/pendientes y contenido/voz;
+  // al que tenga su .voz.json le pone la voz y lo deja en /publicar. Solo prende la voz (ALLOW_REAL_TTS), no Gemini.
+  { name: 'agentvents-poner-voz', script: 'scripts/ponerVoz.js', args: '--telegram', cron_restart: '*/15 7-22 * * *',
+    env: { VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' } },
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 
