@@ -855,3 +855,25 @@ Johan pidió el guion y luego generar el video.
 3. Cierra con "Comenta GUÍA" y la descripción con el regalo del ADR-049. Va a la fila de voz con `.prueba` MANUAL.
 
 **Para recordarlo:** "primero el dolor a mano, después el mismo día con ayudante".
+
+## ADR-052: una historia, una carpeta: el reel "¿A qué hora te queda bien?" usa el motor de la oveja (26 dic 2026)
+
+**Contexto.** Johan pidió generar los videos pendientes, entre ellos esta idea del informe de ciclismo, y recibirlos por Jarvis
+con voz. El motor de `tools/oveja/` tenía el guion y las escenas de la oveja adentro; copiarlo entero dejaba dos motores
+para mantener.
+
+**Decisión.**
+1. El motor se parte: lo común queda en `lib`, `personajes`, `fondos`, `montaje` y `sonidos`; cada historia trae su
+   `guion.py`, `escenas.py` y `audio.py`, y se escoge con `--historia carpeta`. La oveja sale idéntica (se compararon
+   cuadros y audio antes y después).
+2. `tools/dos-horas/`: 46,6 s, once escenas. Abre contradiciendo una costumbre ("Deja de preguntar ¿a qué hora te queda
+   bien?"), muestra el enredo con un hilo de lana, entra "por dentro" (un túnel con todas las horas de la semana) y da un
+   mensaje para copiar hoy: dos horas exactas. El producto sale en una sola frase.
+3. "Nueve mensajes" contra "tres mensajes" son los dos chats del dibujo, uno por uno. En pantalla y en la descripción dice
+   que es un ejemplo, y una prueba los cuenta. No hay ninguna cifra de estudio.
+4. La voz cierra con una versión corta del regalo del ADR-049 ("te mando tres mensajes para que no te dejen plantado") y
+   la descripción con la frase completa. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+
+**Costo.** Unos 2 minutos de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "no preguntes la hora: ofrece dos".

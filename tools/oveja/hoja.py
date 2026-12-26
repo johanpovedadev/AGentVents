@@ -1,5 +1,6 @@
-"""Hoja de contactos para revisar: python3 hoja.py salida.png columnas seg1 seg2 ..."""
+"""Hoja de contactos para revisar: python3 hoja.py salida.png columnas seg1 seg2 ... [--historia ../dos-horas]"""
 import sys
+import historia
 from escenas import *
 def png(t,esc=1):
     s=skia.Surface(W,H)

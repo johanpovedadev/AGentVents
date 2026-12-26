@@ -326,6 +326,9 @@ cada frase quepa en su tramo y que no muestre precio ni oferta.
 
 **Reels 2D con capas (ADR-047):** `python3 tools/oveja/render.py salida.mp4`. Detalle en `tools/oveja/README.md`.
 
+**¿A qué hora te queda bien? (ADR-052):** `python3 tools/oveja/render.py salida.mp4 --historia tools/dos-horas`. Detalle en
+`tools/dos-horas/README.md`.
+
 **El día 1 con tu ayudante (ADR-050):** `node tools/dia1/render.js salida.mp4`. Detalle en `tools/dia1/README.md`.
 
 **A mano vs con ayudante (ADR-051):** `node tools/amano/render.js salida.mp4`. Detalle en `tools/amano/README.md`.

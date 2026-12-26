@@ -86,7 +86,7 @@ def forma_corazon():
         pos,_t=m.getPosTan(L*i/n); p=skia.Op(p,el(pos.x(),pos.y(),44+8*math.sin(i*2),44+8*math.sin(i*2)),skia.PathOp.kUnion_PathOp)
     return p
 PIEL=[C(0xFFE3CC),C(0xF2B695)]
-def oveja(c,x,y,s,t=0,ojos=(0,0),parp=0.,boca='plana',cortes=None,capa_col=(0x2FB5A8,0x14706F),rot=0,cuerpo=True,forma=None,orejas=0,ceja=0,lagrima=0,gorro=False,flor=False,sq=0,ry=228):
+def oveja(c,x,y,s,t=0,ojos=(0,0),parp=0.,boca='plana',cortes=None,capa_col=(0x2FB5A8,0x14706F),rot=0,cuerpo=True,forma=None,orejas=0,ceja=0,lagrima=0,gorro=False,flor=False,sq=0,ry=228,lana_s=1):
     """(x,y)=centro de la cara. parp 0 abierto..1 cerrado (0.35=aburrida)"""
     with tr(c,x,y,s):
         if cuerpo:
@@ -101,7 +101,7 @@ def oveja(c,x,y,s,t=0,ojos=(0,0),parp=0.,boca='plana',cortes=None,capa_col=(0x2F
                 with tr(c,sx*128,-18,1,rot=sx*(22+orejas)):
                     o=el(sx*62,0,72,34); sh(c,o,lin(0,-30,0,34,PIEL),w=6); sh(c,el(sx*66,3,44,17),C(0xF08F86),w=0)
                     if forma: sh(c,el(sx*104,34,11,11),rad(sx*100,30,14,[C(0xFFF2B0),C(0xE8A020)]),w=3.5)
-            with tr(c,0,-175-(ry-228)*.8): lana(c,t,cortes,ry=ry,forma=forma) if not gorro else None
+            with tr(c,0,-175-(ry-228)*.8+(1-lana_s)*70,lana_s): lana(c,t,cortes,ry=ry,forma=forma) if not gorro else None
             f=smooth([(0,-120),(98,-96),(132,-10),(104,92),(56,146),(0,158),(-56,146),(-104,92),(-132,-10),(-98,-96)],True)
             sh(c,f,rad(-30,-40,230,PIEL),w=6.5,shadow=(0,6,12,.3)); shine(c,f,-40,-50,90,.4)
             for sx in(-1,1): c.drawCircle(sx*86,58,30,P(0xFFFFFFFF,shader=rad(sx*86,58,32,[C(0xFF7E7E,.5),C(0xFF7E7E,0)])))
