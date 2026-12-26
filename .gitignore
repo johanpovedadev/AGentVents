@@ -29,3 +29,6 @@ __pycache__/
 
 # Fila de voz del servidor (ADR-040): lo que llega y lo ya hecho
 data/voz/
+
+# Cabezas grandes de Lion para el reel de la oveja: salen de tools/oveja/cabezas.py
+tools/oveja/cabezas/

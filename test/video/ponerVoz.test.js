@@ -352,3 +352,17 @@ test('los videos corregidos el 25 dic tienen versión nueva para que Jarvis los 
   for (const n of ['navidad-24-movimiento', 'tres-trucos-whatsapp', 'tiza-llego-tarde', 'lion3d-mensaje-ausencia', 'ano-nuevo-31', 'citas-9pm', 'pedidos-hora-pico']) assert.equal(version(n), '2', n);
   assert.equal(version('lion3d-silla-vacia'), '3');
 });
+
+test('el reel de la oveja (ADR-047): hablado a 4 sílabas por segundo no se monta, dice de dónde sale el dato y lo sube Johan', () => {
+  const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-oveja-tres-segundos');
+  const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  const silabas = (t) => (t.toLowerCase().replace(/whatsapp/g, 'guasap').replace(/([gq])u(?=[eiéí])/g, '$1').match(/[aeiouáéíóú]+/g) || []).length;
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), 50.6);
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) {
+    assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  }
+  assert.match(leer('txt'), /Altmann, Trafton y Hambrick \(2014\).*estudiantes.*no en un salón/, 'el dato no se presenta como de salones');
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+});

@@ -772,3 +772,26 @@ con 3 intentos).
 
 **Pendiente.** `RITMO` de `lion3d.js` sigue en 5,8 sílabas por segundo porque `historia3d.js` (ADR-045) arma sus tomas
 de 3 s con él; bajarlo a ~4,6 cambia esas historias y se decide con ellas.
+
+## ADR-047: reels 2D con capas y cámara viva, y la historia de Lion y la oveja (25 dic 2026)
+
+**Contexto.** Johan pasó una cuenta de ropa de ciclismo que engancha contando un dato que sorprende y deja el producto
+para el final, y pidió "algo así con lo de nosotros". Se vieron 5 de sus reels (uno casi completo y cuatro por partes, sin
+audio). Lo que se repite: el segundo 1 contradice algo que uno cree, se entra "por dentro" a la causa, se prueba con un
+número gigante, sale un consejo que sirve hoy y el producto aparece en una sola frase. Se copió la estructura; historia,
+dibujos, textos y música son propios.
+
+**Decisión.**
+1. `tools/oveja/`: motor 2D en Python con `skia-python` (vectores con degradados y brillo, sin navegador ni Remotion).
+   Cada escena es función del tiempo; los golpes de dibujo y sonido se amarran a la palabra con `cuando('palabra')`.
+2. Primer reel, `lion-oveja-tres-segundos` (50,6 s, 10 escenas): Lion peluquero mira el celular tres segundos y le deja un
+   trasquilón a la clienta. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+3. El guion va a unas 4 a 4,6 sílabas por segundo, el ritmo medido en el ADR-046.
+
+**El dato que dice Lion.** Altmann, Trafton y Hambrick, *Journal of Experimental Psychology: General* (2014), unas 300
+personas: interrupciones de 2,8 s subieron los errores de secuencia de 2,0 % a 4,3 % ("el doble") y las de 4,4 s de 1,8 % a
+5,8 % ("el triple"). Son estudiantes en una tarea por pasos en computador, no salones: el video y la descripción lo dicen.
+
+**Costo.** Unos 2 minutos de render en 4 núcleos, sin tokens de IA. Letra Poppins (licencia OFL incluida).
+
+**Para recordarlo:** "primero el dato, al final el producto".
