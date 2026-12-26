@@ -808,3 +808,17 @@ títulos, emojis de aviso ni notas. Los avisos para Johan (frases largas, versi�
 van en el resumen de siempre, nunca en esos dos. Si el video no llega, la descripción se manda igual y el fallo se
 avisa; los dos envíos se intentan hasta 3 veces. Un texto de más de 4000 caracteres se parte en varios mensajes
 (`postToTelegram`). El reel de Lion y la oveja sube a versión 2 para que también le llegue así.
+
+## ADR-049: el cierre de los reels de citas regala los 3 mensajes (26 dic 2026)
+
+**Contexto.** Los reels de Lion no tenían comentarios. En el estudio de referentes, el video que regalaba algo concreto
+(una tabla) tuvo más comentarios que los otros nueve juntos. Johan aprobó cambiar el cierre.
+
+**Decisión.** El cierre de la descripción del video del día (`ficha.cta`) y de los reels de citas en `contenido/voz`
+(citas 9 p. m., Año Nuevo, tiza, la oveja) pasa a: "Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen
+plantado en una cita". La silla vacía no cambia porque su descripción ya trae los 3 mensajes. El regalo existe y está
+listo en `contenido/regalos/`: el texto de WhatsApp en primera persona y la lámina 06 del carrusel. Lo manda Johan
+después de la primera pregunta del embudo. La voz de los videos no cambia (frase muy larga para hablarla).
+
+**Guardas.** Una prueba falla si lo que Jarvis manda para pegar empieza con 🎙 o 🎬 o trae notas para Johan, y otra
+revisa que los reels de citas cierren con el regalo y que el regalo traiga los 3 mensajes, sin precio ni oferta.

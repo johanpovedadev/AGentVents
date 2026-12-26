@@ -382,3 +382,32 @@ test('el reel de la oveja (ADR-047): hablado a 4 sílabas por segundo no se mont
   assert.match(leer('txt'), /Altmann, Trafton y Hambrick \(2014\).*estudiantes.*no en un salón/, 'el dato no se presenta como de salones');
   assert.equal(leer('prueba').trim(), 'MANUAL');
 });
+
+test('lo que Jarvis manda para pegar nunca empieza con 🎙 ni 🎬, ni trae notas para Johan', () => {
+  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  const NOTA = /^\s*(🎙|🎬)|Texto para pegar|Con la voz de Lion|⚠️|Dale ✅/u;
+  const textos = fs.readdirSync(dir).filter((f) => f.endsWith('.txt'));
+  assert.ok(textos.length >= 10);
+  for (const f of textos) {
+    const p = { dir, stem: f.replace(/\.txt$/, '') };
+    assert.doesNotMatch(pv.textoParaPegar(p, fs), NOTA, `${f}: es solo la descripción con hashtags`);
+  }
+  // Y lo que se manda de verdad es exactamente ese texto (sin títulos agregados).
+  const p = { dir, stem: 'citas-9pm' };
+  assert.equal(pv.textoParaPegar(p, fs), fs.readFileSync(path.join(dir, 'citas-9pm.txt'), 'utf8').trim());
+});
+
+test('los reels de citas cierran regalando los 3 mensajes, y el regalo existe listo para mandar', () => {
+  const dir = path.join(__dirname, '..', '..', 'contenido');
+  const CIERRE = 'te mando los 3 mensajes que uso para que no te dejen plantado en una cita';
+  for (const n of ['citas-9pm', 'ano-nuevo-31', 'tiza-llego-tarde', 'lion-oveja-tres-segundos']) {
+    assert.ok(fs.readFileSync(path.join(dir, 'voz', `${n}.txt`), 'utf8').includes(CIERRE), `${n}: cierre con el regalo`);
+  }
+  const regalo = fs.readFileSync(path.join(dir, 'regalos', 'tres-mensajes-citas.txt'), 'utf8');
+  assert.equal((regalo.match(/^\d\. /gm) || []).length, 3, 'trae los 3 mensajes');
+  assert.match(regalo, /Te espero el jueves a las 3:00 p\. m\./);
+  assert.match(regalo, /¿Te la dejo lista o prefieres cambiarla\?/);
+  assert.match(regalo, /Tengo libre mañana a las 10 o el sábado a las 2/);
+  assert.doesNotMatch(regalo, /\$|precio|gratis|oferta|descuento/i, 'sin precio ni oferta');
+  assert.ok(fs.statSync(path.join(dir, 'regalos', 'tres-mensajes-citas.jpg')).size > 10000, 'la lámina va con el mensaje');
+});

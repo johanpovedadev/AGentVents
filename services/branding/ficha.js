@@ -21,7 +21,8 @@ const FICHA_BASE = Object.freeze({
   apodo: 'el león viajero de Ruta de Viaje Lion',
   saludo: 'Hola, soy Lion.',
   firma: 'Tu negocio sigue atendiendo, estés donde estés.',
-  cta: 'Escribe GUÍA y te muestro cómo funciona.',
+  // 26 dic 2026 (aprobado por Johan): el cierre promete un regalo concreto, los 3 mensajes de contenido/regalos.
+  cta: 'Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita.',
 
   historia: [
     'Lion es la versión en caricatura de Johan: un león bogotano y viajero, con años en tecnología.',
