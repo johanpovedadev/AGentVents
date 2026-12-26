@@ -258,6 +258,21 @@ Instagram para cuentas Business o Creator. TikTok queda con Apify, que es de pag
 de cada uno contra lo normal de tu cuenta. Una franja con un solo video no se recomienda. La hora de los virales de
 otros ya sale en `pnpm estudio-virales`.
 
+## Videos de Lion al estilo de los reels que enganchan (26 dic 2026, ADR-053)
+
+**En fácil:** el video del día ahora sale con UNA sola línea de subtítulo que aparece palabra por palabra (la que suena en
+blanco, las ya dichas en gris, los números y GUÍA en naranja), con letra Poppins. El titular solo se ve los primeros 3
+segundos, Lion sale más grande y cada toma se acerca despacio. Cuando el guion dice el dato real del estudio de pilates,
+aparece una tarjeta con el número y debajo de dónde sale.
+
+**Tu captura real:** si quieres que salga el chat de verdad en vez de la tarjeta, deja la captura ya sin nombres ni
+teléfonos y pon su ruta en `VIDEO_PRUEBA_IMAGEN` del `.env`. Si el archivo no está, sale la tarjeta.
+
+**Técnico:** `services/video/subtitulosAss.js` arma el `.ass` (un evento por palabra, alfa FF para las que faltan, tarjeta
+con dibujo vectorial `\p1`); FFmpeg lo pinta con `subtitles=...:fontsdir=assets/fuentes`. En el motor 2D (`tools/oveja`)
+cambian `subtitulo()` (una línea, gris suave) y `montaje.py` (zoom lento por escena), y `fuente()` escribe la fuente de una
+prueba real. Sin IA de video de pago.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

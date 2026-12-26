@@ -47,8 +47,11 @@ test('produceVideo con FFmpeg simulado: arma, deja en la cola esperando ✅ y li
   assert.equal(r.data.subtitulos, true);
   assert.equal(corridas.length, 2, 'una para la voz simulada y otra para el video');
   const filtro = corridas[1][corridas[1].indexOf('-filter_complex') + 1];
-  assert.match(filtro, /subtitulos\.srt/);
-  assert.match(filtro, /titular\.srt/);
+  // ADR-053: una línea palabra por palabra con el titular de 3 s, todo en un .ass con la letra Poppins.
+  assert.match(filtro, /subtitulos\.ass'/);
+  assert.match(filtro, /fontsdir='[^']*assets\/fuentes'/);
+  assert.doesNotMatch(filtro, /titular\.srt/);
+  assert.equal(r.data.prueba, null, 'el texto no trae el dato real: sin tarjeta');
   const insert = db.calls.find((c) => /INSERT INTO social\.video_job/.test(c.sql));
   assert.match(insert.sql, /'esperando_aprobacion'/);
   assert.equal(insert.params[0], 1);
@@ -190,4 +193,32 @@ test('produceVideo: colores vivos por defecto; VIDEO_SATURACION=1 los deja como 
   assert.match(filtros[0], /eq=saturation=1\.5/);
   assert.doesNotMatch(filtros[1], /eq=/);
   assert.match(filtros[2], /eq=saturation=1\.6/);
+});
+
+test('produceVideo: el dato real sale en tarjeta con su fuente, o la captura real si existe', async () => {
+  const carpeta = archivo();
+  const salidaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salida-'));
+  const texto = 'El agente que instalé en un estudio de pilates contestó 96 mensajes en 15 chats en una semana.';
+  let ass = '';
+  const correr = async (args) => {
+    const i = args.indexOf('-filter_complex');
+    if (i < 0) return;
+    const m = /subtitles='([^']+\.ass)'/.exec(args[i + 1]);
+    if (m) ass = fs.readFileSync(m[1].replace(/\\:/g, ':'), 'utf8');
+  };
+  const deps = { requireProduct: licensed, run: correr, probe: async () => 20, now: NOW, env: {} };
+  const r = await produceVideo({ tenantId: 1, carpeta, texto, titular: 'Prueba', salidaDir }, deps);
+  assert.equal(r.success, true, r.error);
+  assert.equal(r.data.prueba, 'tarjeta');
+  assert.match(ass, /Numero,,0,0,0,,\{[^}]*\}96/);
+  assert.match(ass, /Fuente: informe diario del agente, 18 dic 2026\\NUn estudio de pilates en Bogotá/);
+
+  const captura = path.join(salidaDir, 'chat-sin-nombres.png');
+  fs.writeFileSync(captura, 'png');
+  const corridas = [];
+  const conCaptura = await produceVideo({ tenantId: 1, carpeta, texto, salidaDir, pruebaImagen: captura }, { ...deps, run: async (a) => corridas.push(a) });
+  assert.equal(conCaptura.data.prueba, 'captura');
+  const args = corridas[corridas.length - 1];
+  assert.ok(args.includes(captura), 'la captura entra como imagen');
+  assert.match(args[args.indexOf('-filter_complex') + 1], /overlay=x=110:y=650:shortest=1:enable='between\(t,/);
 });

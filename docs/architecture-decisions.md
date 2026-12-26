@@ -877,3 +877,28 @@ para mantener.
 **Costo.** Unos 2 minutos de render en 4 núcleos, sin tokens de IA.
 
 **Para recordarlo:** "no preguntes la hora: ofrece dos".
+
+## ADR-053: los videos de Lion copian la técnica de los reels que enganchan, sin IA de video de pago (26 dic 2026)
+
+**Contexto.** Johan mandó un reel de viralis.ai (12.318 me gusta en 4 horas) y quiso que los videos de Lion quedaran así de
+bien. El estudio encontró tres técnicas: la imagen llena la pantalla y siempre se mueve, sale una sola línea corta de
+subtítulo palabra por palabra, y muestran la prueba real con su fuente. Johan aprobó aplicarlas "menos la IA de
+generación de video de pago".
+
+**Decisión.**
+1. **Video del día (`services/video`).** Los subtítulos pasan a un `.ass` (`subtitulosAss.js`): una línea de hasta 4
+   palabras arriba del centro, letra Poppins (`assets/fuentes`, licencia OFL), la palabra que suena en blanco con un
+   saltico, las ya dichas en gris suave y los números y las palabras en mayúscula (GUÍA) en el naranja de Lion. El titular
+   solo sale los primeros 3 segundos. Lion pasa de 620 a 720 px y cada toma de video se acerca despacio (6 %).
+2. **Prueba real.** Si una frase del guion dice un número del estudio de pilates (`pruebaSocial.pruebaEnCues`), sale una
+   tarjeta 3,5 s con el número, qué contó y debajo la fuente ("informe diario del agente, 18 dic 2026" y "un estudio de
+   pilates en Bogotá", sin el nombre). Si Johan deja una captura real del chat ya sin nombres ni teléfonos
+   (opción `pruebaImagen` o `VIDEO_PRUEBA_IMAGEN` en el `.env`), sale la captura en su lugar.
+3. **Motor 2D de los reels (`tools/oveja`).** Ya llenaba la pantalla y ya tenía subtítulos por palabra. Cambia: la frase
+   baja la letra hasta 58 antes de partirse en dos líneas, las palabras ya dichas quedan en gris suave con borde fino, cada
+   escena se acerca despacio (3,5 %) y hay una ayuda `fuente()` para escribir de dónde sale una prueba real.
+4. Nada de IA de video de pago: todo es FFmpeg, libass, skia y fuentes gratis.
+
+**Costo.** El video del día tarda casi lo mismo (unos 12 s por 17 s de video en 4 núcleos). Sin tokens de IA.
+
+**Para recordarlo:** "una línea, siempre en movimiento, y la prueba con su fuente".

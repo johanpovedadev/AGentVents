@@ -77,8 +77,8 @@ test('buildArgs con personaje: dos imágenes en bucle, boca abierta solo mientra
   });
   assert.deepEqual(args.slice(args.indexOf('c.png') - 3, args.indexOf('o.png') + 1), ['-loop', '1', '-i', 'c.png', '-loop', '1', '-i', 'o.png']);
   const filtro = args[args.indexOf('-filter_complex') + 1];
-  assert.match(filtro, /\[2:v\]scale=620:620,format=rgba\[pc\]/);
-  assert.match(filtro, /\[3:v\]scale=620:620,format=rgba\[pa\]/);
+  assert.match(filtro, /\[2:v\]scale=720:720,format=rgba\[pc\]/, 'ADR-053: Lion más grande');
+  assert.match(filtro, /\[3:v\]scale=720:720,format=rgba\[pa\]/);
   assert.match(filtro, /\[cat\]\[pc\]overlay/);
   // Lección del primer video (ADR-030): Lion da saltos grandes en el primer segundo y medio.
   assert.match(filtro, /y='H-h-40-12\*abs\(sin\(t\*2\.2\)\)-90\*abs\(sin\(t\*8\)\)\*max\(0,1-t\/1\.5\)'/);
@@ -104,4 +104,36 @@ test('color: cada toma sale con colores vivos (saturación 1,5); configurable y 
   assert.equal(saturacionDe('mucho'), 1.5);
   assert.equal(saturacionDe(9), 1.5);
   assert.equal(saturacionDe(0), 0);
+});
+
+test('ADR-053: cada toma de video se acerca despacio; las fotos siguen con su zoompan', () => {
+  const { buildArgs, zoomLento, ZOOM_TOMA } = require('../../services/video/ffmpeg');
+  assert.equal(ZOOM_TOMA, 0.06);
+  assert.equal(zoomLento(5), "scale=w='2*trunc(540*(1+0.06*min(t/5,1)))':h='2*trunc(960*(1+0.06*min(t/5,1)))':eval=frame,crop=1080:1920");
+  assert.match(zoomLento(0), /min\(t\/0\.1,1\)/, 'sin duración no divide por cero');
+  const args = buildArgs({ plan: PLAN, audioPath: 'v.m4a', output: 'o.mp4' });
+  const filtro = args[args.indexOf('-filter_complex') + 1];
+  assert.equal((filtro.match(/eval=frame,crop=1080:1920/g) || []).length, 2, 'las dos tomas de video');
+  assert.match(filtro, /setpts=PTS-STARTPTS,scale=w=.*,setsar=1,format=yuv420p\[v0\]/);
+});
+
+test('ADR-053: subtítulos .ass con la carpeta de Poppins y captura real encima en sus segundos', () => {
+  const { buildArgs, buildGanchoArgs, FUENTE_SUBS } = require('../../services/video/ffmpeg');
+  assert.equal(FUENTE_SUBS, 'Poppins ExtraBold');
+  const args = buildArgs({
+    plan: PLAN.slice(0, 1), audioPath: 'v.m4a', output: 'o.mp4', assPath: 'C:\\t\\s.ass', fuentesDir: '/r/assets/fuentes',
+    personaje: { cerrada: 'c.png', abierta: 'o.png', habla: [] }, pruebaImagen: { imagen: 'chat.png', start: 4, end: 7.5 }
+  });
+  assert.deepEqual(args.slice(args.indexOf('chat.png') - 3, args.indexOf('chat.png') + 1), ['-loop', '1', '-i', 'chat.png']);
+  const filtro = args[args.indexOf('-filter_complex') + 1];
+  assert.match(filtro, /\[4:v\]scale=860:-2,format=rgba\[cap\]/, 'después de la voz y las dos poses');
+  assert.match(filtro, /\[p2\]\[cap\]overlay=x=110:y=650:shortest=1:enable='between\(t,4,7\.5\)'\[prueba\]/);
+  assert.match(filtro, /\[prueba\]subtitles='C\\:\/t\/s\.ass':fontsdir='\/r\/assets\/fuentes'\[ass\]/);
+  assert.equal(args[args.indexOf('-map') + 1], '[ass]');
+  const sinPersonaje = buildArgs({ plan: PLAN.slice(0, 1), audioPath: 'v.m4a', output: 'o.mp4', pruebaImagen: { imagen: 'chat.png', start: 1, end: 2 } });
+  assert.match(sinPersonaje[sinPersonaje.indexOf('-filter_complex') + 1], /\[2:v\]scale=860/);
+  const srt = buildArgs({ plan: PLAN.slice(0, 1), audioPath: 'v.m4a', output: 'o.mp4', srtPath: 's.srt', fuentesDir: 'f' });
+  assert.match(srt[srt.indexOf('-filter_complex') + 1], /subtitles='s\.srt':fontsdir='f':force_style='FontName=Poppins ExtraBold,/);
+  const g = buildGanchoArgs({ video: 'v.mp4', ganchoSrtPath: 'g.srt', salida: 's.mp4', fuentesDir: 'f' });
+  assert.match(g[g.indexOf('-filter_complex') + 1], /subtitles='g\.srt':fontsdir='f':force_style='FontName=Poppins ExtraBold,/);
 });
