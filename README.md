@@ -325,3 +325,5 @@ cada frase quepa en su tramo y que no muestre precio ni oferta.
 **Reels en tiza (ADR-043):** `python3 tools/tiza/tiza.py salida.mp4`. Detalle en `tools/tiza/README.md`.
 
 **Reels 2D con capas (ADR-047):** `python3 tools/oveja/render.py salida.mp4`. Detalle en `tools/oveja/README.md`.
+
+**El día 1 con tu ayudante (ADR-050):** `node tools/dia1/render.js salida.mp4`. Detalle en `tools/dia1/README.md`.

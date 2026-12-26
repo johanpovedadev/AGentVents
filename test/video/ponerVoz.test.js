@@ -411,3 +411,16 @@ test('los reels de citas cierran regalando los 3 mensajes, y el regalo existe li
   assert.doesNotMatch(regalo, /\$|precio|gratis|oferta|descuento/i, 'sin precio ni oferta');
   assert.ok(fs.statSync(path.join(dir, 'regalos', 'tres-mensajes-citas.jpg')).size > 10000, 'la lámina va con el mensaje');
 });
+
+test('el reel del día 1 (ADR-050): a 4 sílabas por segundo no se monta, no habla de IA y cierra con el regalo', () => {
+  const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-dia-1');
+  const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  const { frasesVoz, silabas, DUR } = require('../../tools/dia1/guion');
+  assert.deepEqual(lineas, frasesVoz(), 'la voz dice lo mismo que los subtítulos del dibujo');
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), DUR);
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho')].join(' '), /\bIA\b|agente|chatbot|automatiza/i);
+  assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
+});
