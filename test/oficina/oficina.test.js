@@ -147,31 +147,36 @@ test('script: --estado muestra el tablero; la jornada usa el tenant del .env y -
   assert.deepEqual(Object.keys(real).sort(), ['analista', 'estudio', 'formatAnalista', 'formatEstudio', 'formatVideo', 'lecciones', 'subir', 'video']);
 });
 
-test('videoDeLaJornada: archivo y pie con el titular para Telegram', async () => {
+test('videoDeLaJornada: archivo sin pie, nota con el titular para Johan y la descripción aparte', async () => {
   const video = { success: true, data: { guion: { titular: '¿Cuántas citas pierdes?' }, video: { archivo: '/srv/v.mp4' } } };
   const r = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => video }));
   const v = o.videoDeLaJornada(r);
   assert.equal(v.archivo, '/srv/v.mp4');
-  assert.match(v.caption, /Video del día con Lion: ¿Cuántas citas pierdes\?\n\nSi te gusta, súbelo como borrador/);
+  assert.equal(v.caption, '', 'el video va sin pie');
+  assert.match(v.nota, /Video del día con Lion: ¿Cuántas citas pierdes\?\nSi te gusta, súbelo como borrador/);
+  assert.equal(v.texto, '', 'sin descripción no hay texto para pegar');
   const sinTitular = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ success: true, data: { video: { archivo: 'a.mp4' } } }) }));
-  assert.match(o.videoDeLaJornada(sinTitular).caption, /^🎬 Video del día con Lion\n/);
+  assert.match(o.videoDeLaJornada(sinTitular).nota, /^🎬 Video del día con Lion\n/);
   const sinArchivo = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ success: true, data: {} }) }));
   assert.equal(o.videoDeLaJornada(sinArchivo), null);
   assert.equal(o.videoDeLaJornada({ success: false, error: 'x' }), null);
 });
 
-test('avisar: manda el resumen y el video; si el video no llega, lo dice por texto', async () => {
+test('avisar: resumen con la nota, luego el video sin pie y luego la descripción sola; si el video falla, el texto llega igual', async () => {
   const { avisar } = require('../../scripts/oficina');
-  const textos = [];
-  const videos = [];
-  const broadcast = async (t) => textos.push(t);
-  await avisar({ texto: 'resumen', video: { archivo: '/srv/v.mp4', caption: 'pie' } }, { broadcast, sendVideo: async (v) => { videos.push(v); return { success: true }; } });
-  assert.deepEqual(textos, ['resumen']);
-  assert.deepEqual(videos, [{ archivo: '/srv/v.mp4', caption: 'pie' }]);
-  await avisar({ texto: 'r2', video: { archivo: '/srv/v.mp4' } }, { broadcast, sendVideo: async () => ({ success: false, error: 'muy grande' }) });
-  assert.match(textos[2], /quedó en el servidor \(\/srv\/v\.mp4\) pero no llegó a Telegram: muy grande/);
-  await avisar({ texto: 'r3', video: null }, { broadcast, sendVideo: async () => { throw new Error('no debía'); } });
-  assert.equal(textos.length, 4);
+  const orden = [];
+  const broadcast = async (t) => orden.push(['aviso', t]);
+  const sendVideo = async (v) => { orden.push(['video', v]); return { success: true }; };
+  const enviarTexto = async (t) => { orden.push(['texto', t]); return { success: true }; };
+  await avisar({ texto: 'resumen', video: { archivo: '/srv/v.mp4', caption: '', nota: '🎬 Video del día', texto: 'Lion te cuenta.\n#citas' } }, { broadcast, sendVideo, enviarTexto });
+  assert.deepEqual(orden, [['aviso', 'resumen\n\n🎬 Video del día'], ['video', { archivo: '/srv/v.mp4', caption: '' }], ['texto', 'Lion te cuenta.\n#citas']]);
+  orden.length = 0;
+  await avisar({ texto: 'r2', video: { archivo: '/srv/v.mp4', texto: 'Desc' } }, { broadcast, sendVideo: async () => ({ success: false, error: 'muy grande' }), enviarTexto });
+  assert.match(orden[1][1], /quedó en el servidor \(\/srv\/v\.mp4\) pero no llegó a Telegram: muy grande/);
+  assert.deepEqual(orden[2], ['texto', 'Desc'], 'la descripción no se pierde');
+  orden.length = 0;
+  await avisar({ texto: 'r3', video: null }, { broadcast, sendVideo: async () => { throw new Error('no debía'); }, enviarTexto });
+  assert.deepEqual(orden, [['aviso', 'r3']]);
 });
 
 test('jornada: con Lion aprobado sube sola como borrador; devuelto o sin revisor, no sube', async () => {
@@ -185,8 +190,9 @@ test('jornada: con Lion aprobado sube sola como borrador; devuelto o sin revisor
   assert.match(t, /📤 Quedó como borrador en tu TikTok\./);
   assert.match(t, /📤 Quedó como Short privado en YouTube\./);
   const v = o.videoDeLaJornada(r);
-  assert.match(v.caption, /Ya quedó como borrador en tu TikTok y como Short privado en YouTube\. Ábrelo en la app/);
-  assert.match(v.caption, /Escribe GUÍA$/, 'el texto para pegar va al final (TikTok no deja ponerlo por la API)');
+  assert.match(v.nota, /Ya quedó como borrador en tu TikTok y como Short privado en YouTube\. Ábrelo en la app/);
+  assert.equal(v.texto, 'Lion te cuenta.\nEscribe GUÍA', 'la descripción va sola para pegar (TikTok no deja ponerla por la API)');
+  assert.doesNotMatch(v.texto, /🎬|Ya quedó/, 'sin notas para Johan en el texto para pegar');
 
   const devuelto = { veredicto: 'devuelto', motivos: ['dura muy poco'], notas: [] };
   await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ ...video, revisionLion: devuelto }), subir }));
@@ -196,5 +202,5 @@ test('jornada: con Lion aprobado sube sola como borrador; devuelto o sin revisor
   const explota = await o.jornada({ tenantId: 1, fecha: new Date('2026-12-23T14:00:00Z') }, deps({ video: async () => ({ ...video, revisionLion: aprobado }), subir: async () => { throw new Error('se cayó internet'); } }));
   assert.equal(explota.success, true, 'una subida que falla no tumba la jornada');
   assert.match(o.formatJornada(explota), /⚠️ se cayó internet/);
-  assert.match(o.videoDeLaJornada(explota).caption, /Si te gusta, súbelo como borrador/);
+  assert.match(o.videoDeLaJornada(explota).nota, /Si te gusta, súbelo como borrador/);
 });

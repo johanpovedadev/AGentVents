@@ -62,15 +62,22 @@ async function main(argv = process.argv.slice(2), { env = process.env, deps, ten
 }
 
 /**
- * Con --telegram: el resumen y, si hubo video, el archivo, para que te llegue aunque Jarvis no vea la carpeta del
- * equipo donde se armó (el servidor de Oracle). Un fallo al mandar el video se avisa por texto y no tumba la jornada.
+ * Con --telegram: el resumen (con la nota del video), y si hubo video, dos mensajes más en orden: el archivo, sin
+ * pie, y la descripción con hashtags sola, lista para pegar (26 dic 2026). Así te llega aunque Jarvis no vea la carpeta
+ * del servidor de Oracle. Un fallo al mandar el video se avisa por texto, la descripción se manda igual y no tumba la
+ * jornada.
  */
 // El texto va urgente: acompaña al video que espera tu ✅ hoy (si fuera al resumen, llegaría separado del video).
-async function avisar(r, { broadcast = (t) => require('../services/notifier').urgente(t), sendVideo = require('../services/telegramNotifier').sendVideo } = {}) {
-  await broadcast(r.texto);
+async function avisar(r, {
+  broadcast = (t) => require('../services/notifier').urgente(t),
+  sendVideo = require('../services/telegramNotifier').sendVideo,
+  enviarTexto = require('../services/telegramNotifier').postToTelegram
+} = {}) {
+  await broadcast([r.texto, r.video && r.video.nota].filter(Boolean).join('\n\n'));
   if (!r.video) return;
-  const envio = await sendVideo(r.video);
+  const envio = await sendVideo({ archivo: r.video.archivo, caption: '' });
   if (!envio.success) await broadcast(`⚠️ El video quedó en el servidor (${r.video.archivo}) pero no llegó a Telegram: ${envio.error}`);
+  if (r.video.texto) await enviarTexto(r.video.texto);
 }
 
 if (require.main === module) {

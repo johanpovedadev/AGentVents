@@ -15,9 +15,10 @@ const { procesarFila, formatResultado } = require('../services/video/ponerVoz');
 async function main() {
   const a = parseArgs(process.argv.slice(2));
   if (a.rehacer === true) throw new Error('Di cuál video repetir: --rehacer nombre, --rehacer a,b o --rehacer todos.');
-  // Con --telegram, Jarvis también te manda el archivo de cada video con voz (y su texto) para que lo subas tú.
-  const enviarVideo = a.telegram ? require('../services/telegramNotifier').sendVideo : undefined;
-  const r = await procesarFila({ voz: a.voz, rehacer: a.rehacer }, enviarVideo ? { enviarVideo } : {});
+  // Con --telegram, Jarvis te manda cada video con voz en un mensaje y su descripción con hashtags en otro, para que
+  // los subas tú. Los avisos van en el resumen de abajo, nunca en esos dos.
+  const tg = a.telegram ? require('../services/telegramNotifier') : null;
+  const r = await procesarFila({ voz: a.voz, rehacer: a.rehacer }, tg ? { enviarVideo: tg.sendVideo, enviarTexto: tg.postToTelegram } : {});
   const texto = formatResultado(r);
   console.log(texto);
   const huboAlgo = !r.mensaje;

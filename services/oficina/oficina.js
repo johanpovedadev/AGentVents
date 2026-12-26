@@ -198,7 +198,8 @@ function videoDeLaJornada(result) {
     : 'Si te gusta, súbelo como borrador a TikTok. Nada se publicó solo.';
   // El borrador de TikTok llega sin texto (su API no lo deja poner), así que va aquí para copiarlo.
   const texto = String((data.guion && data.guion.descripcion) || '').trim();
-  return { archivo: data.video.archivo, caption: [`🎬 Video del día con Lion${titular}`, siguiente, texto].filter(Boolean).join('\n\n') };
+  // 26 dic 2026: el video va sin pie y la descripción en un mensaje aparte, limpia para pegar; la nota es para Johan.
+  return { archivo: data.video.archivo, caption: '', nota: [`🎬 Video del día con Lion${titular}`, siguiente].join('\n'), texto };
 }
 
 const NOMBRE_TAREA = { estudio: 'Estudio de virales', video: 'Video del día', analista: 'Analista semanal' };

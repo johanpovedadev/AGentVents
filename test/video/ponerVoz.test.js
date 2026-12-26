@@ -158,32 +158,48 @@ test('el reel de Navidad (Lion con gorro) viaja en contenido/voz con Facebook y 
   assert.match(fs.readFileSync(path.join(dir, 'navidad-24-gorro.txt'), 'utf8'), /Comenta GUÍA/);
 });
 
-test('con enviarVideo, Jarvis te manda el archivo con voz y el texto para pegar', async () => {
+test('Jarvis te manda dos mensajes en orden: el video sin pie y luego solo la descripción con hashtags', async () => {
   const { env, bandeja } = entorno();
   const dir = env.VOZ_CONTENIDO_DIR;
   fs.writeFileSync(path.join(dir, 'reel.mp4'), 'v');
   fs.writeFileSync(path.join(dir, 'reel.voz.json'), JSON.stringify(LINEAS));
   fs.writeFileSync(path.join(dir, 'reel.gancho'), 'Son las 9 p. m.');
-  fs.writeFileSync(path.join(dir, 'reel.txt'), 'Comenta GUÍA');
+  fs.writeFileSync(path.join(dir, 'reel.txt'), 'Comenta GUÍA\n\n#citas #whatsappbusiness\n');
   fs.writeFileSync(path.join(dir, 'otro.mp4'), 'v');
   fs.writeFileSync(path.join(dir, 'otro.voz.json'), JSON.stringify(LINEAS));
-  const enviados = [];
-  const enviarVideo = async (v) => { enviados.push(v); return v.archivo.endsWith('otro.mp4') ? { success: false, error: 'Telegram respondió 500' } : { success: true }; };
+  fs.writeFileSync(path.join(dir, 'otro.txt'), 'Texto del otro #lion');
+  const orden = [];
+  const enviarVideo = async (v) => { orden.push(['video', path.basename(v.archivo), v.caption]); return v.archivo.endsWith('otro.mp4') ? { success: false, error: 'Telegram respondió 500' } : { success: true }; };
+  const enviarTexto = async (t) => { orden.push(['texto', t]); return { success: true }; };
   const pausas = [];
-  const deps = { env, bandeja, enviarVideo, esperar: async (ms) => pausas.push(ms), voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 };
+  const deps = { env, bandeja, enviarVideo, enviarTexto, esperar: async (ms) => pausas.push(ms), voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 };
   const r = await pv.procesarFila({ voz: 'google' }, deps);
   assert.equal(r.success, true);
-  assert.deepEqual(enviados.map((e) => path.basename(e.archivo)).sort(), ['otro.mp4', 'otro.mp4', 'otro.mp4', 'reel.mp4'], 'el que falla se intenta 3 veces');
-  assert.deepEqual(pausas, [4000, 10000], 'espera entre intentos');
-  const delReel = enviados.find((e) => e.archivo.endsWith('reel.mp4'));
-  assert.equal(path.dirname(delReel.archivo), bandeja.pending, 'manda el que ya tiene voz, no el mudo');
-  assert.match(delReel.caption, /^🎙️ Son las 9 p\. m\./);
-  assert.match(delReel.caption, /Texto para pegar:\nComenta GUÍA/);
-  assert.match(enviados.find((e) => e.archivo.endsWith('otro.mp4')).caption, /^🎙️ otro\.mp4\nCon la voz de Lion/, 'sin gancho usa el nombre');
+  assert.deepEqual(orden, [
+    ['video', 'otro.mp4', ''], ['video', 'otro.mp4', ''], ['video', 'otro.mp4', ''], ['texto', 'Texto del otro #lion'],
+    ['video', 'reel.mp4', ''], ['texto', 'Comenta GUÍA\n\n#citas #whatsappbusiness']
+  ], 'video primero y sin pie; la descripción sola después, aunque el video falle');
+  assert.deepEqual(pausas, [4000, 10000], 'el video que falla se intenta 3 veces');
+  for (const [tipo, t] of orden.filter((x) => x[0] === 'texto')) assert.doesNotMatch(t, /🎙|🎬|Texto para pegar|⚠️|Con la voz/, `${tipo}: sin títulos ni notas`);
   const texto = pv.formatResultado(r);
   assert.match(texto, /✅ reel\.mp4: con voz\. Te mandé el archivo/);
   assert.match(texto, /✅ otro\.mp4: con voz y en tu bandeja/);
   assert.match(texto, /⚠️ No te pude mandar el archivo: Telegram respondió 500 \(3 intentos\)/);
+  assert.match(texto, /📝 Te mandé aparte la descripción con los hashtags/);
+});
+
+test('sin .txt no se manda texto, y si la descripción no llega se avisa en el resumen', async () => {
+  const { env, bandeja } = entorno();
+  const dir = env.VOZ_CONTENIDO_DIR;
+  for (const n of ['a', 'b']) { fs.writeFileSync(path.join(dir, `${n}.mp4`), 'v'); fs.writeFileSync(path.join(dir, `${n}.voz.json`), JSON.stringify(LINEAS)); }
+  fs.writeFileSync(path.join(dir, 'b.txt'), 'Desc de b');
+  const textos = [];
+  const enviarTexto = async (t) => { textos.push(t); return { success: false, error: 'muy largo' }; };
+  const r = await pv.procesarFila({ voz: 'google' }, { env, bandeja, enviarVideo: async () => ({ success: true }), enviarTexto, esperar: async () => {}, voice: vozFalsa(), run: async (a) => fs.writeFileSync(a[a.length - 1], 'con voz'), probe: async () => 6 });
+  assert.deepEqual(textos, ['Desc de b', 'Desc de b', 'Desc de b'], 'a no tiene .txt: no manda texto');
+  assert.equal(r.data.hechos.find((h) => h.nombre === 'a.mp4').envio.texto, undefined);
+  assert.match(pv.formatResultado(r), /⚠️ No te pude mandar la descripción: muy largo \(3 intentos\)/);
+  assert.equal(pv.textoParaPegar({ dir, stem: 'b' }, fs), 'Desc de b');
 });
 
 test('un video de más de 50 MB no se manda por Telegram (queda en la bandeja) y un error no tumba la fila', async () => {

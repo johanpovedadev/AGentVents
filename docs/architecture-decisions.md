@@ -795,3 +795,16 @@ personas: interrupciones de 2,8 s subieron los errores de secuencia de 2,0 % a 4
 **Costo.** Unos 2 minutos de render en 4 núcleos, sin tokens de IA. Letra Poppins (licencia OFL incluida).
 
 **Para recordarlo:** "primero el dato, al final el producto".
+
+## ADR-048: Jarvis manda el video y la descripción en dos mensajes, listos para publicar (26 dic 2026)
+
+**Contexto.** Johan sube a mano los videos que le manda Jarvis mientras llega la publicación automática. El video
+llegaba con un pie que mezclaba notas para él ("🎙 …", "🎬 Video del día…", "Texto para pegar") con la descripción, y
+así se copió entero en las redes. Pidió: "el video en uno, en otro la descripción y los hashtags listos".
+
+**Decisión.** Por cada video, dos mensajes de Telegram en orden: primero el video **sin pie**; después uno con solo la
+descripción y los hashtags (el `.txt` de la pieza en la fila de voz, o la descripción del guion en la oficina), sin
+títulos, emojis de aviso ni notas. Los avisos para Johan (frases largas, versión nueva, en qué red quedó el borrador)
+van en el resumen de siempre, nunca en esos dos. Si el video no llega, la descripción se manda igual y el fallo se
+avisa; los dos envíos se intentan hasta 3 veces. Un texto de más de 4000 caracteres se parte en varios mensajes
+(`postToTelegram`). El reel de Lion y la oveja sube a versión 2 para que también le llegue así.
