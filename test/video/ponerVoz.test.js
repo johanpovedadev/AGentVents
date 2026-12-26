@@ -424,3 +424,20 @@ test('el reel del día 1 (ADR-050): a 4 sílabas por segundo no se monta, no hab
   assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho')].join(' '), /\bIA\b|agente|chatbot|automatiza/i);
   assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
 });
+
+test('el reel "A mano vs con ayudante" (ADR-051): cabe a 4 sílabas por segundo, no habla de IA, sin precio y cierra con el regalo', () => {
+  const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-a-mano');
+  const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  const { frasesVoz, silabas, DUR } = require('../../tools/amano/guion');
+  assert.deepEqual(lineas, frasesVoz(), 'la voz dice lo mismo que los subtítulos del dibujo');
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), DUR);
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  const todo = [...lineas.map((l) => l.voz), leer('gancho'), leer('txt')].join(' ');
+  assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho')].join(' '), /\bIA\b|agente|chatbot|automatiza/i);
+  assert.doesNotMatch(todo, /\$|precio|gratis|oferta|descuento|cupo/i, 'sin precio ni oferta');
+  assert.match(lineas.map((l) => l.voz).join(' '), /noventa y seis mensajes en una semana/, 'el único número es el del informe del estudio (pruebaSocial)');
+  assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+});
