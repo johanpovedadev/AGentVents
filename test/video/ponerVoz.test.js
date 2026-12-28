@@ -224,12 +224,12 @@ test('un video de más de 50 MB no se manda por Telegram (queda en la bandeja) y
   assert.match(texto, /roto\.mp4[\s\S]*No te pude mandar el archivo: sin red/);
 });
 
-test('todos los videos de contenido/voz están completos, caben en su tramo y no muestran precio ni oferta', () => {
+for (const carpeta of ['voz', 'proximos']) test(`todos los videos de contenido/${carpeta} están completos, caben en su tramo y no muestran precio ni oferta`, () => {
   const { silabas } = require('../../services/video/lion3d');
   const { REDES_VALIDAS } = require('../../services/publisher/queue');
-  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  const dir = path.join(__dirname, '..', '..', 'contenido', carpeta);
   const videos = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')).map((f) => f.replace(/\.mp4$/, ''));
-  assert.ok(videos.length >= 10, `hay ${videos.length} videos`);
+  if (carpeta === 'voz') assert.ok(videos.length >= 10, `hay ${videos.length} videos`);
   for (const v of videos) {
     for (const ext of ['voz.json', 'txt', 'gancho', 'redes', 'prueba']) assert.ok(fs.existsSync(path.join(dir, `${v}.${ext}`)), `${v}.${ext}`);
     const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, `${v}.voz.json`), 'utf8'));

@@ -337,7 +337,9 @@ Las frases nunca se montan: se les quita el silencio de Google y, si una no cabe
 Nada se publica sin tu ✅. `test/video/ponerVoz.test.js` revisa que cada video de `contenido/voz` esté completo, que
 cada frase quepa en su tramo y que no muestre precio ni oferta.
 
-**Reels en tiza (ADR-043):** `python3 tools/tiza/tiza.py salida.mp4`. Detalle en `tools/tiza/README.md`.
+**Kit de videos (ADR-054):** herramientas, ganchos y reglas aprobadas en `docs/marca/kit-de-videos.md`; reels en espera en `contenido/proximos/`.
+
+**Reels en tiza (ADR-043):** `python3 tools/tiza/tiza.py nosotros salida.mp4`. Detalle en `tools/tiza/README.md`.
 
 **Reels 2D con capas (ADR-047):** `python3 tools/oveja/render.py salida.mp4`. Detalle en `tools/oveja/README.md`.
 
