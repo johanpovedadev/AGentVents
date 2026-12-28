@@ -99,3 +99,12 @@ test('subscribeInstagram suscribe la app a comments de Instagram con token de ap
   const r2 = await subscribeInstagram({ appSecret: 'S', verifyToken: 'V', callbackUrl: 'https://x' }, { fetchImpl: bad });
   assert.deepEqual(r2, { ok: false, error: 'callback no verificó' });
 });
+
+test('subscribeFacebook suscribe la app a feed de la página', async () => {
+  const { subscribeFacebook } = require('../../scripts/activarComentarios');
+  const f = fakeFetch({ '/subscriptions': { body: { success: true } } });
+  const r = await subscribeFacebook({ appSecret: 'S', verifyToken: 'V', callbackUrl: 'https://x.test/hooks/meta' }, { fetchImpl: f });
+  assert.deepEqual(r, { ok: true, error: null });
+  assert.match(f.calls[0].opts.body, /object=page/);
+  assert.match(f.calls[0].opts.body, /fields=feed/);
+});
