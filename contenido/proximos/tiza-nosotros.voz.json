@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.1,
+  "fin": 2.5,
+  "voz": "Nosotros te confirmamos."
+ },
+ {
+  "inicio": 2.75,
+  "fin": 5.1,
+  "voz": "Nosotros: yo."
+ },
+ {
+  "inicio": 5.35,
+  "fin": 7.95,
+  "voz": "Suena el celular, manos llenas."
+ },
+ {
+  "inicio": 8.1,
+  "fin": 10.75,
+  "voz": "Y ella le escribió a otro salón."
+ },
+ {
+  "inicio": 10.95,
+  "fin": 15.7,
+  "voz": "Deja este listo: estoy atendiendo, te confirmo a las seis."
+ },
+ {
+  "inicio": 15.95,
+  "fin": 19.9,
+  "voz": "¿Tú también? Comenta GUÍA y te mando tres mensajes."
+ }
+]

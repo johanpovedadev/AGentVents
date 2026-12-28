@@ -224,12 +224,12 @@ test('un video de más de 50 MB no se manda por Telegram (queda en la bandeja) y
   assert.match(texto, /roto\.mp4[\s\S]*No te pude mandar el archivo: sin red/);
 });
 
-test('todos los videos de contenido/voz están completos, caben en su tramo y no muestran precio ni oferta', () => {
+for (const carpeta of ['voz', 'proximos']) test(`todos los videos de contenido/${carpeta} están completos, caben en su tramo y no muestran precio ni oferta`, () => {
   const { silabas } = require('../../services/video/lion3d');
   const { REDES_VALIDAS } = require('../../services/publisher/queue');
-  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  const dir = path.join(__dirname, '..', '..', 'contenido', carpeta);
   const videos = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4')).map((f) => f.replace(/\.mp4$/, ''));
-  assert.ok(videos.length >= 10, `hay ${videos.length} videos`);
+  if (carpeta === 'voz') assert.ok(videos.length >= 10, `hay ${videos.length} videos`);
   for (const v of videos) {
     for (const ext of ['voz.json', 'txt', 'gancho', 'redes', 'prueba']) assert.ok(fs.existsSync(path.join(dir, `${v}.${ext}`)), `${v}.${ext}`);
     const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, `${v}.voz.json`), 'utf8'));
@@ -365,8 +365,18 @@ test('recortar silencio: la voz simulada no se toca y si FFmpeg falla queda el a
 test('los videos corregidos el 25 dic tienen versión nueva para que Jarvis los rehaga y te los mande', () => {
   const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
   const version = (n) => fs.readFileSync(path.join(dir, `${n}.version`), 'utf8').trim();
-  for (const n of ['navidad-24-movimiento', 'tres-trucos-whatsapp', 'tiza-llego-tarde', 'lion3d-mensaje-ausencia', 'ano-nuevo-31', 'citas-9pm', 'pedidos-hora-pico']) assert.equal(version(n), '2', n);
+  for (const n of ['navidad-24-movimiento', 'tres-trucos-whatsapp', 'tiza-llego-tarde', 'lion3d-mensaje-ausencia', 'citas-9pm', 'pedidos-hora-pico']) assert.equal(version(n), '2', n);
   assert.equal(version('lion3d-silla-vacia'), '3');
+});
+
+test('Año Nuevo aprobado (28 dic): versión 3 para que Jarvis te lo mande con voz y con el texto del regalo', () => {
+  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  assert.equal(fs.readFileSync(path.join(dir, 'ano-nuevo-31.version'), 'utf8').trim(), '3');
+  const texto = fs.readFileSync(path.join(dir, 'ano-nuevo-31.txt'), 'utf8');
+  assert.match(texto, /Comenta GUÍA y te mando los 3 mensajes/);
+  assert.doesNotMatch(texto, /\$\s?\d|precio|descuento|oferta/i);
+  const redes = fs.readFileSync(path.join(dir, 'ano-nuevo-31.redes'), 'utf8').trim().split(',');
+  assert.deepEqual(redes, ['instagram', 'tiktok', 'youtube'], 'sin Facebook: allá sale en público');
 });
 
 test('el reel de la oveja (ADR-047): hablado a 4 sílabas por segundo no se monta, dice de dónde sale el dato y lo sube Johan', () => {

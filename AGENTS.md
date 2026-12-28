@@ -96,6 +96,8 @@ migrations/              SQL del esquema social
 assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta.png)
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
 assets/fondos/           fondos de la marca para los videos de Lion cuando no están tus fotos (tools/dibujarFondos.py)
+docs/marca/kit-de-videos.md  kit aprobado por Johan (herramientas, ganchos, reglas): leerlo antes de armar un reel nuevo (ADR-055)
+contenido/proximos/      reels terminados que esperan turno; pasar a contenido/voz los manda a la fila de voz
 scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```
 
