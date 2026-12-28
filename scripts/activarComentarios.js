@@ -8,7 +8,10 @@
  *   2. Con el token largo pide /me/accounts y saca el TOKEN DE PÁGINA, que con un token largo no vence.
  *   3. Lee la cuenta de Instagram conectada a la página (instagram_business_account).
  *   4. Suscribe la página a la app (subscribed_apps: feed) para que Meta toque el timbre con los comentarios.
- *   5. Escribe en ~/agentvents/.env: META_APP_SECRET, FB_PAGE_ACCESS_TOKEN, FB_PAGE_ID, IG_BUSINESS_ACCOUNT_ID,
+ *   5. (28 dic 2026) Suscribe la APP a los comentarios de Instagram (object=instagram, fields=comments). Sin esto Meta
+ *      solo avisaba de Facebook y nadie contestaba "GUÍA" en Instagram. Se hace después de reiniciar el receptor,
+ *      porque Meta prueba la URL con la frase de verificación nueva.
+ *   6. Escribe en ~/agentvents/.env: META_APP_SECRET, FB_PAGE_ACCESS_TOKEN, FB_PAGE_ID, IG_BUSINESS_ACCOUNT_ID,
  *      META_WEBHOOK_VERIFY_TOKEN, SOCIAL_WEBHOOK_PORT. Nunca imprime las llaves: solo dice qué quedó.
  * En fácil: es el cerrajero que recibe las llaves en un sobre cerrado, saca copias que no vencen y las guarda en la caja
  * fuerte del servidor. Técnico: intercambio de tokens OAuth (short-lived → long-lived → page token) + suscripción de webhooks.
@@ -63,6 +66,21 @@ async function activate(input, { fetchImpl = fetch, envPath = path.join(process.
 }
 
 /**
+ * Suscribe la app a los comentarios de Instagram. En fácil: además del timbre de la página de Facebook, se conecta el
+ * timbre de Instagram. Técnico: POST /{app-id}/subscriptions con token de app (app_id|app_secret).
+ * Meta llama a callbackUrl con la frase de verificación para confirmar que la URL es nuestra.
+ */
+async function subscribeInstagram({ appSecret, verifyToken, callbackUrl }, { fetchImpl = fetch } = {}) {
+  const q = (o) => new URLSearchParams(o).toString();
+  const r = await fetchImpl(`${GRAPH}/${APP_ID}/subscriptions`, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: q({ object: 'instagram', callback_url: callbackUrl, fields: 'comments', include_values: 'true', verify_token: verifyToken, access_token: `${APP_ID}|${appSecret}` })
+  });
+  const b = await r.json().catch(() => ({}));
+  return r.ok && b.success ? { ok: true, error: null } : { ok: false, error: (b.error && b.error.message) || `HTTP ${r.status}` };
+}
+
+/**
  * Reinicia el receptor del timbre con las llaves nuevas y prueba la verificación local.
  * Se hace aquí (y no en el .bat) porque los símbolos de bash ($, &, comillas) se rompen al pasar por CMD de Windows
  * (13 dic 2026: "unexpected EOF while looking for matching").
@@ -90,10 +108,16 @@ async function main() {
   console.log('Llaves guardadas en ~/agentvents/.env (no se muestran).');
   const status = await restartAndCheck({ envPath });
   console.log(`Timbre local: ${status} (debe decir 200)`);
+  if (r.instagram) {
+    const input = JSON.parse(raw.trim().replace(/^\uFEFF/, ''));
+    const callbackUrl = process.env.META_WEBHOOK_URL || 'https://149-130-188-163.sslip.io/hooks/meta';
+    const ig = await subscribeInstagram({ appSecret: input.appSecret, verifyToken: input.verifyToken, callbackUrl });
+    console.log(`Avisos de comentarios de Instagram: ${ig.ok ? 'activados' : `NO (${ig.error})`}`);
+  }
 }
 
 if (require.main === module) {
   main().catch((e) => { console.error(`ERROR: ${e.message}`); process.exitCode = 1; });
 }
 
-module.exports = { activate, setEnv, restartAndCheck };
+module.exports = { activate, setEnv, restartAndCheck, subscribeInstagram };
