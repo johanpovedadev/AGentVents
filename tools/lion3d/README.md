@@ -97,3 +97,20 @@ python3 tools/lion3d/historia/armarHistoria.py $O/plan.json $O/tomas $O/reel.mp4
 
 En el guion: `estilo: "2d"` marca las tomas dibujadas, `titular` pone el gancho en grande desde el primer cuadro,
 `ritmo` son las sílabas por segundo de la voz y `leer` deja durar hasta 3,8 s la toma que hay que leer.
+
+## Receta nano-code2video (prueba del 28 dic 2026)
+
+En fácil: Nvidia publicó una receta para que la IA escriba el código de un video corto. Toda la película cabe en una
+**tabla de tomas** (cuándo empieza, dónde está la cámara, a dónde mira y qué gesto hace Lion); antes de renderizar se
+miran 8 cuadros sueltos en una sola hoja, y luego se renderiza una sola vez. Truco para recordarlo: **una tabla, una
+hoja, un render**.
+
+```bash
+PY=~/bpy/bin/python bash tools/lion3d/nano/render.sh     # sale tools/lion3d/nano/out/lion-nano.mp4 (7 s, 1080x1920)
+```
+
+- Cambiar el color del traje: la constante `TRAJE` en la primera línea de `scene.py` (por ejemplo `'b0182a'` rojo).
+- Cambiar una toma: su fila en `SHOTS` (tiempos, cámara, lente y gesto).
+- En técnico: skill `nano-code2video` de NVlabs/nanolize (Apache 2.0), stack Blender (`bpy`). Solo seguimos su guía;
+  no corre ningún código de Nvidia. El "harness" de varios agentes no se usa: pide Slurm y 4 GPU CUDA.
+- Decisión completa: ADR-059 en `docs/architecture-decisions.md`.

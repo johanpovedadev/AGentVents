@@ -32,3 +32,6 @@ data/voz/
 
 # Cabezas grandes de Lion para el reel de la oveja: salen de tools/oveja/cabezas.py
 tools/oveja/cabezas/
+
+# Toma de prueba de la receta nano-code2video (tools/lion3d/nano/render.sh)
+tools/lion3d/nano/out/

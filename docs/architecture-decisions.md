@@ -1021,3 +1021,34 @@ minuto y medio de dibujo 2D. Sin tokens de IA.
 **Para que llegue.** Oracle actualiza AGentVents solo desde `develop` (`deploy/oracle/auto_actualizar.sh` de saas-bot).
 
 **Para recordarlo:** "3D para sentir, 2D para enseñar".
+
+## ADR-059: probar la receta nano-code2video de Nvidia con Lion (28 dic 2026)
+
+**Contexto.** Johan vio que Nvidia (NVlabs/nanolize, Apache 2.0) publicó `nano-code2video`, "una skill para que Claude
+haga videos en 3D", y pidió probarla con Lion. Tiene dos partes: la **skill** (un `SKILL.md` de 103 líneas y una guía
+de 24 líneas por motor: Blender, Three.js, OpenGL, Python 2D, C++) y el **harness** (varios agentes que planean, revisan
+y juzgan tomas).
+
+**Decisión.**
+1. **Solo la receta.** Del harness no se usa nada: pide Linux con Slurm, almacenamiento compartido, un nodo con 4 GPU
+   CUDA, Blender 4.5 y cuentas pagas de Codex CLI y Claude Code. No corre en Oracle ni en el PC de Johan.
+2. **Toma de prueba** en `tools/lion3d/nano/` siguiendo la guía de Blender al pie de la letra: `scene.py` (tabla `SHOTS`
+   con tiempos, cámara, lente y gesto; cuadros calculados en un solo ciclo), `audio.py` (música y efectos sintetizados) y
+   `render.sh` (un solo render y FFmpeg). Reusa el muñeco de `lionModelo.py`, así Lion es el mismo de los reels.
+3. **Flujo de la receta:** hoja de 8 cuadros pequeños antes del render (24 s), se corrige y se renderiza una vez.
+4. No va a `contenido/voz` ni a `contenido/proximos`: es una prueba, no un reel.
+
+**Resultado (7 s, 3 planos: saludo, primer plano hablando, celebra con confeti).**
+
+| | Receta nano | "La silla vacía" (ADR-045) |
+|---|---|---|
+| Código propio | 93 líneas en 3 archivos | ~1.175 líneas (tomas, escenario, tiza, pantallas, sonido, armado, plan) |
+| Render | 168 cuadros en 18 min (~6,5 s por cuadro, 540x960, 10 muestras) | 615 cuadros, más de 1 h (~7 s por cuadro) |
+| GPU / tokens al renderizar | No / no | No / no |
+
+**Lectura.** El costo por cuadro es el mismo porque el motor es el mismo (Blender en CPU). La receta no hace los videos
+más bonitos ni más rápidos de renderizar; lo que aporta es escribir una toma corta con mucho menos código y revisar 8
+cuadros antes de gastar el render. Sirve para tomas 3D sueltas (un gancho de 3 a 7 s); para reels completos con voz,
+subtítulos y mezcla 2D se sigue con `historia/` (ADR-045, ADR-058).
+
+**Para recordarlo:** "una tabla, una hoja, un render".
