@@ -40,6 +40,7 @@ Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La 
 | "Llegó 30 minutos tarde. Con un café." | @divinestudiop1 (TikTok) | 3,3 millones | Hecho: `tiza-llego-tarde` |
 | "Nosotros te confirmamos" | @the_lavishco | 3,3 millones | Hecho: `tiza-nosotros` |
 | "¿Otra vez plantada?" | Nuestro | Sin original | Hecho: `tiza-plantada` |
+| "¿Qué le dijo a tu cliente?" | Nuestro, del reel de Meta | Sin original | Hecho: `reel-meta-lion` versión 2 |
 | "No hagas esto mientras espera" | @thezeinakhoury | 7,7 millones | Libre |
 | "Mi familia cuando no contesto" | "What my family thinks when I don't answer the phone" | 18 millones | Libre |
 | "Un día en mi salón" | @stardustbyallie | 5,4 millones | Libre |

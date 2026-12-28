@@ -915,3 +915,23 @@ para los próximos videos. Estaban en una carpeta de trabajo que los agentes del
 3. `tools/tiza` se parte en `motor.py` y una historia por archivo. Dos nuevas: `nosotros` y `plantada`.
 
 **Ojo.** Los proyectos de terceros quedan aprobados para probar, pero no se instaló ninguno: falta revisar su código.
+
+## ADR-056: el reel de Meta, rehecho con el kit de videos (28 dic 2026)
+
+**Contexto.** El reel "lo que aprendí con el agente de WhatsApp de Meta" (ADR-040) era de 49 s y abría con Lion quieto
+y una frase larga. Los datos del 27 dic (73,3 % de salto en 3 s) dicen que así se van casi todos. Johan pidió:
+"mejorarlo con los nuevos ganchos y demás y lo envías a Jarvis".
+
+**Decisión.**
+1. `tools/reel-meta` (una historia, una carpeta) dibuja la versión 2: 30 s, 9 escenas de unos 3 s. Primer cuadro: el
+   celular entra girando, la clienta pregunta y el "Agente de Meta" contesta con renglones borrosos; arriba, "¿QUÉ LE
+   DIJO?" y Lion grande y sorprendido.
+2. Enseña algo que sirve aunque nadie compre: 3 cosas que hay que pedirle a cualquier agente (qué respondió, qué citas
+   dejó y que pase el chat cuando se complica). Cierra con "Comenta GUÍA y te mando los 3 mensajes" (regla 4 del kit).
+   Se quitó el "unos 80 mensajes": el kit pide no meter cifras sin una prueba en pantalla.
+3. Reemplaza los archivos de `contenido/voz/reel-meta-lion.*` y sube `reel-meta-lion.version` a 2: la fila de Oracle
+   le pone la voz otra vez y Jarvis manda el video nuevo, aunque ya hubiera mandado el viejo. Si el viejo ya se publicó
+   por la bandeja, la fila no lo repite.
+
+**Para que llegue.** El servidor toma `contenido/voz` del paquete del PC: hace falta `mudar_agentvents_oracle.bat` con la
+carpeta del PC en `develop`.
