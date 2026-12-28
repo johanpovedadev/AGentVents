@@ -435,6 +435,15 @@ test('el reel del día 1 (ADR-050): a 4 sílabas por segundo no se monta, no hab
   assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
 });
 
+test('el día 1 pedido por Johan (28 dic): versión 2 para que Jarvis te lo mande listo para publicar, sin precio y sin Facebook', () => {
+  const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-dia-1');
+  const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
+  assert.equal(leer('version').trim(), '2');
+  assert.doesNotMatch([leer('txt'), leer('voz.json')].join(' '), /\$\s?\d|precio|descuento|oferta/i);
+  assert.deepEqual(leer('redes').trim().split(','), ['instagram', 'tiktok', 'youtube'], 'sin Facebook: allá sale en público');
+  assert.equal(leer('prueba').trim(), 'MANUAL', 'en Instagram va como reel de prueba');
+});
+
 test('el reel "A mano vs con ayudante" (ADR-051): cabe a 4 sílabas por segundo, no habla de IA, sin precio y cierra con el regalo', () => {
   const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-a-mano');
   const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
