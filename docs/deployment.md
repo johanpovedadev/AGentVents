@@ -40,7 +40,7 @@ Todo el agente funciona hoy sin servidor propio: GitHub Actions lo corre por hor
 | `HERMES_BOT_TOKEN`, `HERMES_CHAT_ID` | Avisos por Telegram |
 | `FB_PAGE_ACCESS_TOKEN`, `IG_BUSINESS_ACCOUNT_ID`, `META_GRAPH_BASE_URL`, `IG_ACCESS_TOKEN` (opcional) | Instagram |
 | `FB_PAGE_ID` | Escucha de mensajes: id de la página de Facebook (el token de página debe tener `pages_messaging`, `pages_read_engagement` e `instagram_manage_messages`) |
-| `SOCIAL_INBOX_TENANT_ID` (opcional) | Tenant dueño de la cuenta conectada, si hay más de una cuenta propia de Instagram registrada |
+| `SOCIAL_INBOX_TENANT_ID` (opcional) | Tenant dueño de la cuenta conectada. Si no está, la escucha usa `SOCIAL_TENANT_ID`, después la única cuenta propia de Instagram registrada y al final tu negocio Lion (`SOCIAL_TENANT_SLUG`), igual que los demás agentes (ADR-029) |
 | `YOUTUBE_API_KEY` | YouTube |
 | `SOCIAL_TENANT_ID` | Tenant del informe semanal de redes |
 
