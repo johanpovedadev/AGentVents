@@ -255,5 +255,5 @@ function lineasVoz(plan) {
 }
 
 module.exports = {
-  planDesdeGuion, lineasVoz, silabas, duracionFrase, pose, bocaDeFrases: boca, parpadeos, POSES, GESTOS, PLANOS, FPS,
+  planDesdeGuion, lineasVoz, silabas, duracionFrase, pose, bocaDeFrases: boca, parpadeos, POSES, GESTOS, PLANOS, FPS, RITMO,
 };

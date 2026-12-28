@@ -944,3 +944,28 @@ agenda: el primer cuadro es Mila pintando, el celular vibrando con "¿Cupo hoy?"
 51,2 s. `lion-a-mano.version` pasa a 2 para que la fila de voz lo rehaga y Jarvis lo mande con la descripción y los
 hashtags nuevos.
 Llega al servidor igual que el ADR-056: con `mudar_agentvents_oracle.bat` desde el PC en `develop`.
+
+## ADR-058: reels que mezclan 3D y 2D: "¿Cuántos dejaste en visto?" (28 dic 2026)
+
+**Contexto.** A Johan le gustó el estilo de "La silla vacía" (ADR-045), pero todo en 3D tarda más de una hora. Escogió la
+mezcla, con los ganchos nuevos del 28 dic.
+
+**Decisión.**
+1. **Reparto.** 3D en el gancho (llueven chats sobre Lion), el problema (sale de debajo del arrume) y el final (los chats
+   caen en la caja de citas). 2D en el truco, la noche con el agente y el cierre.
+2. **Un solo Lion.** En las tomas 2D Lion también es el 3D, sacado sin fondo (`film_transparent`), a 12 cuadros por
+   segundo. Así no cambia de cara entre escenas.
+3. **Motor compartido.** `historia/tomas.py` expone `correr(tomas)`; cada historia nueva es una carpeta con su guion, sus
+   tomas y su `sonido_*.py`.
+4. **Plan.** El guion acepta `estilo`, `titular`, `ritmo`, `leer` y `baja` (corre el subtítulo para no tapar algo). La regla de 3,2 s sigue: solo la toma marcada para
+   leer llega a 3,8 s.
+
+**El truco que enseña.** Mantener presionado el chat y ponerlo en una lista llamada "Por responder". WhatsApp Business está
+pasando las etiquetas a "listas" poco a poco: la descripción avisa que en algunos celulares todavía dice "Etiqueta".
+
+**Costo.** Unos 40 minutos en 4 núcleos, contra más de una hora todo en 3D: 177 cuadros de escena, 211 de Lion recortado y un
+minuto y medio de dibujo 2D. Sin tokens de IA.
+
+**Para que llegue.** Oracle actualiza AGentVents solo desde `develop` (`deploy/oracle/auto_actualizar.sh` de saas-bot).
+
+**Para recordarlo:** "3D para sentir, 2D para enseñar".

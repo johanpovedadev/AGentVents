@@ -73,3 +73,28 @@ test('planLion3d acepta también un guion de tomas', () => {
   assert.ok(JSON.parse(fs.readFileSync(path.join(dir, 'plan.json'), 'utf8')).tomas.length);
   assert.ok(JSON.parse(fs.readFileSync(path.join(dir, 'lineas-voz.json'), 'utf8')).length);
 });
+
+// ---------------- historia mezclada: "¿Cuántos dejaste en visto?" (ADR-058) ----------------
+const VISTO = path.join(__dirname, '..', '..', 'tools', 'lion3d', 'visto', 'guion.json');
+const visto = () => JSON.parse(fs.readFileSync(VISTO, 'utf8'));
+
+test('historia mezclada: el gancho y dos escenas en 3D, el resto en 2D y a ritmo de voz real', () => {
+  const plan = h.planHistoria(visto());
+  assert.deepEqual(plan.tomas.filter((t) => t.estilo === '3d').map((t) => t.id), ['enterrado', 'perdidos', 'citas']);
+  assert.ok(plan.tomas.filter((t) => t.estilo === '2d').length >= 5);
+  assert.ok(plan.duracion >= 20 && plan.duracion <= 27, `dura ${plan.duracion}`);
+  const lenta = h.planHistoria({ ritmo: 2.9, tomas: [{ id: 'a', frase: 'Hola amiga' }] }).tomas[0];
+  const normal = h.planHistoria({ tomas: [{ id: 'a', frase: 'Hola amiga' }] }).tomas[0];
+  assert.ok(Math.abs((lenta.fin - lenta.inicio) / (normal.fin - normal.inicio) - 2) < 0.02, 'la mitad del ritmo dura el doble');
+});
+
+test('reglas del kit: gancho de máximo 4 palabras, sin precio, y solo la toma para leer pasa de 3,2 s', () => {
+  const g = visto(); const plan = h.planHistoria(g);
+  assert.ok(plan.tomas[0].titular); assert.ok(plan.tomas[0].palabras.length <= 4);
+  for (const t of plan.tomas) assert.ok(t.cuadros / plan.fps <= (t.id === 'cierre' ? h.TOMA_LEER : h.TOMA_MAX), t.id);
+  const textos = g.tomas.map((t) => `${t.frase} ${t.voz || ''}`).join(' ');
+  assert.ok(!/\$|precio|gratis|oferta|promo|%/i.test(textos)); assert.match(textos, /Comenta GUÍA y te mando los 3 mensajes/);
+  const larga = 'Esta frase es larga y no cabe en una toma normal';
+  assert.throws(() => h.planHistoria({ tomas: [{ id: 'a', frase: larga }] }), /máximo es 3.2/);
+  assert.doesNotThrow(() => h.planHistoria({ tomas: [{ id: 'a', frase: larga, leer: true }] }));
+});
