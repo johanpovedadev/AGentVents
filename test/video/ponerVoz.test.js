@@ -137,12 +137,27 @@ test('la fila mira data/voz/pendientes y contenido/voz por defecto', () => {
   assert.match(pv.registroHechos({}), /data[\\/]voz[\\/]hechos\.json$/);
 });
 
-test('el reel de Meta viaja en contenido/voz con su guion por frases', () => {
-  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
-  const lineas = pv.leerLineas(fs.readFileSync(path.join(dir, 'reel-meta-lion.voz.json'), 'utf8'));
-  assert.equal(lineas.length, 11);
-  assert.equal(lineas[lineas.length - 1].fin, 49);
-  assert.equal(fs.readFileSync(path.join(dir, 'reel-meta-lion.prueba'), 'utf8').trim(), 'MANUAL');
+test('el reel de Meta, versión 2 (ADR-056): gancho que se mueve, cabe a 4 sílabas por segundo, enseña sin vender y vuelve a la fila', () => {
+  const raiz = path.join(__dirname, '..', '..');
+  const leer = (ext) => fs.readFileSync(path.join(raiz, 'contenido', 'voz', `reel-meta-lion.${ext}`), 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  // La voz lee "3" en palabras y "WhatsApp" como "guasap": se cuentan así.
+  const silabas = (t) => (t.toLowerCase().replace(/\b3\b/g, 'tres').replace(/whatsapp/g, 'guasap')
+    .replace(/([gq])u(?=[eiéí])/g, '$1').match(/[aeiouáéíóú]+/g) || []).length;
+  const guion = fs.readFileSync(path.join(raiz, 'tools', 'reel-meta', 'guion.py'), 'utf8');
+  const dur = Number(guion.match(/^DUR = ([\d.]+)/m)[1]);
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), dur);
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  const dibujo = [...guion.matchAll(/^\s+\([\d.]+, [\d.]+, "(.+)"\),$/gm)].map((m) => m[1]);
+  assert.deepEqual(lineas.map((l) => l.voz), dibujo, 'la voz dice lo mismo que los subtítulos');
+  assert.ok(silabas(lineas[0].voz) / 4 <= 2.5 && lineas[0].voz.split(/\s+/).length <= 6, 'el gancho se dice en menos de 2,5 s');
+  assert.match(lineas.at(-1).voz, /^Comenta GUÍA y te mando los 3 mensajes/, 'cierre del kit de videos');
+  assert.match(leer('txt'), /Comenta GUÍA/);
+  assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho'), leer('txt')].join(' '), /\$|precio|oferta|cupos/i);
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+  assert.equal(leer('redes').trim(), 'instagram,tiktok,youtube');
+  assert.equal(leer('version').trim(), '2', 'versión nueva: la fila le pone la voz otra vez y Jarvis la manda');
 });
 
 test('el reel de Navidad (Lion con gorro) viaja en contenido/voz con Facebook y sin estado del 313', () => {
@@ -435,6 +450,15 @@ test('el reel del día 1 (ADR-050): a 4 sílabas por segundo no se monta, no hab
   assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
 });
 
+test('el día 1 pedido por Johan (28 dic): versión 2 para que Jarvis te lo mande listo para publicar, sin precio y sin Facebook', () => {
+  const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-dia-1');
+  const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
+  assert.equal(leer('version').trim(), '2');
+  assert.doesNotMatch([leer('txt'), leer('voz.json')].join(' '), /\$\s?\d|precio|descuento|oferta/i);
+  assert.deepEqual(leer('redes').trim().split(','), ['instagram', 'tiktok', 'youtube'], 'sin Facebook: allá sale en público');
+  assert.equal(leer('prueba').trim(), 'MANUAL', 'en Instagram va como reel de prueba');
+});
+
 test('el reel "A mano vs con ayudante" (ADR-051): cabe a 4 sílabas por segundo, no habla de IA, sin precio y cierra con el regalo', () => {
   const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-a-mano');
   const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
@@ -448,6 +472,9 @@ test('el reel "A mano vs con ayudante" (ADR-051): cabe a 4 sílabas por segundo,
   assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho')].join(' '), /\bIA\b|agente|chatbot|automatiza/i);
   assert.doesNotMatch(todo, /\$|precio|gratis|oferta|descuento|cupo/i, 'sin precio ni oferta');
   assert.match(lineas.map((l) => l.voz).join(' '), /noventa y seis mensajes en una semana/, 'el único número es el del informe del estudio (pruebaSocial)');
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+  assert.equal(leer('version').trim(), '2', 'la versión 2 (gancho nuevo) se vuelve a mandar aunque la 1 ya esté en hechos.json');
+  assert.match(lineas[0].voz, /^Mientras pintabas/, 'abre con el gancho del kit: máximo 4 palabras en el primer cuadro');
   assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
 });
 
