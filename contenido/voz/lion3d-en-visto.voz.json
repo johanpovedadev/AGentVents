@@ -1,0 +1,47 @@
+[
+ {
+  "inicio": 0.12,
+  "fin": 2.158,
+  "voz": "¿Cuántos dejaste en visto?"
+ },
+ {
+  "inicio": 2.328,
+  "fin": 4.742,
+  "voz": "Se te perdieron entre tantos chats."
+ },
+ {
+  "inicio": 4.912,
+  "fin": 7.408,
+  "voz": "Truco: mantén presionado el chat."
+ },
+ {
+  "inicio": 7.578,
+  "fin": 10.283,
+  "voz": "Ponlo en una lista: por responder."
+ },
+ {
+  "inicio": 10.453,
+  "fin": 13.158,
+  "voz": "Al cerrar, abres solo esa lista."
+ },
+ {
+  "inicio": 13.328,
+  "fin": 15.492,
+  "voz": "Quedan tres. Contestas y ya."
+ },
+ {
+  "inicio": 15.662,
+  "fin": 18.075,
+  "voz": "Y no se te escapa nadie."
+ },
+ {
+  "inicio": 18.245,
+  "fin": 21.242,
+  "voz": "Y de noche, contesta mi agente."
+ },
+ {
+  "inicio": 21.412,
+  "fin": 24.908,
+  "voz": "Comenta GUÍA y te mando los tres mensajes."
+ }
+]

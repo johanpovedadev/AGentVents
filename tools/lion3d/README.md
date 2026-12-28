@@ -78,3 +78,39 @@ Para revisar poses rápido: `tomas.py … noche 6,36,58 5 360` saca solo esos cu
 
 Una toma nueva es: una entrada en el guion, una función en `tomas.py` (o `tiza.py`) con el mismo `id`, y su sonido.
 La letra de tiza es Comic Neue (licencia OFL, en `historia/ComicNeue-LICENCIA.txt`).
+
+## Mezcla 3D y 2D: `visto/`
+
+En fácil: lo que se siente (el gancho, el problema, el final feliz) va en 3D; lo que se enseña (el celular paso a paso)
+va dibujado. En lo dibujado sigue el **mismo Lion 3D**, fotografiado sin fondo y pegado encima, como una calcomanía.
+Truco para recordarlo: **3D para sentir, 2D para enseñar**.
+
+```bash
+V=tools/lion3d/visto; O=/tmp/visto
+pnpm lion3d-plan $V/guion.json $O                                                                  # 1. plan y líneas de voz
+for T in enterrado perdidos citas; do ~/bpy/bin/python $V/tomas_visto.py $O/plan.json - $O/final/$T $T todos 6 648; done      # 2. escenas 3D
+for T in mantener lista filtro contestas agente cierre; do ~/bpy/bin/python $V/tomas_visto.py $O/plan.json - $O/final/$T $T pares 5 540; done   # 3. Lion recortado
+python3 $V/escenas2d.py $O/plan.json $O/final $O/tomas                                             # 4. escenas 2D (un minuto)
+cp -r $O/final/{enterrado,perdidos,citas} $O/tomas/
+python3 tools/lion3d/historia/armarHistoria.py $O/plan.json $O/tomas $O/reel.mp4 $V                # 5. reel final
+```
+
+En el guion: `estilo: "2d"` marca las tomas dibujadas, `titular` pone el gancho en grande desde el primer cuadro,
+`ritmo` son las sílabas por segundo de la voz y `leer` deja durar hasta 3,8 s la toma que hay que leer.
+
+## Receta nano-code2video (prueba del 28 dic 2026)
+
+En fácil: Nvidia publicó una receta para que la IA escriba el código de un video corto. Toda la película cabe en una
+**tabla de tomas** (cuándo empieza, dónde está la cámara, a dónde mira y qué gesto hace Lion); antes de renderizar se
+miran 8 cuadros sueltos en una sola hoja, y luego se renderiza una sola vez. Truco para recordarlo: **una tabla, una
+hoja, un render**.
+
+```bash
+PY=~/bpy/bin/python bash tools/lion3d/nano/render.sh     # sale tools/lion3d/nano/out/lion-nano.mp4 (7 s, 1080x1920)
+```
+
+- Cambiar el color del traje: la constante `TRAJE` en la primera línea de `scene.py` (por ejemplo `'b0182a'` rojo).
+- Cambiar una toma: su fila en `SHOTS` (tiempos, cámara, lente y gesto).
+- En técnico: skill `nano-code2video` de NVlabs/nanolize (Apache 2.0), stack Blender (`bpy`). Solo seguimos su guía;
+  no corre ningún código de Nvidia. El "harness" de varios agentes no se usa: pide Slurm y 4 GPU CUDA.
+- Decisión completa: ADR-059 en `docs/architecture-decisions.md`.

@@ -1,6 +1,8 @@
 """Las tomas en 3D de una historia de Lion. Cada toma es una función del tiempo: dado t, pone cada cosa en su lugar.
 
-    python tomas.py <plan.json> <pantallas> <salida> <toma> [cuadros|todos] [muestras] [ancho]
+    python tomas.py <plan.json> <pantallas> <salida> <toma> [cuadros|todos|pares] [muestras] [ancho]
+
+"pares" saca un cuadro sí y uno no (12 por segundo): basta para el Lion recortado y cuesta la mitad.
 
 Corre con el Blender de `pip install bpy` (5.x) porque trae OpenImageDenoise: con 10 muestras ya sale limpio.
 En fácil: es un teatrino. Se prende la luz de la escena, se paran los muñecos y se toma foto por foto.
@@ -348,9 +350,10 @@ def cierre():
 TOMAS = {'silla-sola': silla_sola, 'lonchera-vacia': lonchera_vacia, 'mensaje-gigante': mensaje_gigante, 'tres-mensajes': tres_mensajes,
          'paso-1': paso_1, 'paso-2': paso_2, 'paso-3': paso_3, 'noche': noche, 'silla-llena': silla_llena, 'lonchera-llena': lonchera_llena, 'cierre': cierre}
 
-if __name__ == '__main__':
-    pose = TOMAS[ID](); n = TOMA['cuadros']; energias = {}
-    cuales = range(n) if CUALES == 'todos' else [int(x) for x in CUALES.split(',')]
+def correr(tomas):
+    """Actúa y fotografía la toma pedida; la usan esta historia y las demás carpetas (../visto)."""
+    pose = tomas[ID](); n = TOMA['cuadros']; energias = {}
+    cuales = range(0, n, 2 if CUALES == 'pares' else 1) if CUALES in ('todos', 'pares') else [int(x) for x in CUALES.split(',')]
     hornear = sorted({j for i in cuales for j in (i - 1, i, i + 1)})
     for i in hornear:
         pose(clamp(i / FPS, 0, DUR))
@@ -359,9 +362,12 @@ if __name__ == '__main__':
     os.makedirs(SALIDA, exist_ok=True)
     for i in cuales:
         ruta = os.path.join(SALIDA, f'{i:04d}.png')
-        if CUALES == 'todos' and os.path.exists(ruta): continue
+        if CUALES in ('todos', 'pares') and os.path.exists(ruta): continue
         esc.frame_set(i + 1)
         for o in bpy.data.lights: o.energy = energias[(i, o.name)]
         if IMG: IMG.filepath = os.path.join(PANT, ID, f'{i:04d}.png'); IMG.reload()
         r.filepath = ruta; bpy.ops.render.render(write_still=True)
     print('listo', ID)
+
+
+if __name__ == '__main__': correr(TOMAS)
