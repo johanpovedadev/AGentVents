@@ -11,6 +11,7 @@
  *   5. (28 dic 2026) Suscribe la APP a los comentarios de Instagram (object=instagram, fields=comments). Sin esto Meta
  *      solo avisaba de Facebook y nadie contestaba "GUÍA" en Instagram. Se hace después de reiniciar el receptor,
  *      porque Meta prueba la URL con la frase de verificación nueva.
+ *      También suscribe la app a "page" (feed), porque sin ese timbre de la app Meta tampoco avisaba de Facebook.
  *   6. Escribe en ~/agentvents/.env: META_APP_SECRET, FB_PAGE_ACCESS_TOKEN, FB_PAGE_ID, IG_BUSINESS_ACCOUNT_ID,
  *      META_WEBHOOK_VERIFY_TOKEN, SOCIAL_WEBHOOK_PORT. Nunca imprime las llaves: solo dice qué quedó.
  * En fácil: es el cerrajero que recibe las llaves en un sobre cerrado, saca copias que no vencen y las guarda en la caja
@@ -70,15 +71,23 @@ async function activate(input, { fetchImpl = fetch, envPath = path.join(process.
  * timbre de Instagram. Técnico: POST /{app-id}/subscriptions con token de app (app_id|app_secret).
  * Meta llama a callbackUrl con la frase de verificación para confirmar que la URL es nuestra.
  */
-async function subscribeInstagram({ appSecret, verifyToken, callbackUrl }, { fetchImpl = fetch } = {}) {
+async function subscribeApp({ object, fields, appSecret, verifyToken, callbackUrl }, { fetchImpl = fetch } = {}) {
   const q = (o) => new URLSearchParams(o).toString();
   const r = await fetchImpl(`${GRAPH}/${APP_ID}/subscriptions`, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: q({ object: 'instagram', callback_url: callbackUrl, fields: 'comments', include_values: 'true', verify_token: verifyToken, access_token: `${APP_ID}|${appSecret}` })
+    body: q({ object, callback_url: callbackUrl, fields, include_values: 'true', verify_token: verifyToken, access_token: `${APP_ID}|${appSecret}` })
   });
   const b = await r.json().catch(() => ({}));
   return r.ok && b.success ? { ok: true, error: null } : { ok: false, error: (b.error && b.error.message) || `HTTP ${r.status}` };
 }
+
+/** Comentarios de Instagram (28 dic 2026). */
+const subscribeInstagram = (o, d) => subscribeApp({ ...o, object: 'instagram', fields: 'comments' }, d);
+/**
+ * Comentarios de la página de Facebook (28 dic 2026). La página ya estaba suscrita a la app (subscribed_apps: feed),
+ * pero la app no tenía su propio timbre de "page", así que Meta tampoco avisaba de los comentarios de Facebook.
+ */
+const subscribeFacebook = (o, d) => subscribeApp({ ...o, object: 'page', fields: 'feed' }, d);
 
 /**
  * Reinicia el receptor del timbre con las llaves nuevas y prueba la verificación local.
@@ -114,10 +123,16 @@ async function main() {
     const ig = await subscribeInstagram({ appSecret: input.appSecret, verifyToken: input.verifyToken, callbackUrl });
     console.log(`Avisos de comentarios de Instagram: ${ig.ok ? 'activados' : `NO (${ig.error})`}`);
   }
+  {
+    const input = JSON.parse(raw.trim().replace(/^\uFEFF/, ''));
+    const callbackUrl = process.env.META_WEBHOOK_URL || 'https://149-130-188-163.sslip.io/hooks/meta';
+    const fb = await subscribeFacebook({ appSecret: input.appSecret, verifyToken: input.verifyToken, callbackUrl });
+    console.log(`Avisos de comentarios de Facebook: ${fb.ok ? 'activados' : `NO (${fb.error})`}`);
+  }
 }
 
 if (require.main === module) {
   main().catch((e) => { console.error(`ERROR: ${e.message}`); process.exitCode = 1; });
 }
 
-module.exports = { activate, setEnv, restartAndCheck, subscribeInstagram };
+module.exports = { activate, setEnv, restartAndCheck, subscribeApp, subscribeInstagram, subscribeFacebook };
