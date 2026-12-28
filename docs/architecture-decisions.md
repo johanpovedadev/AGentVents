@@ -902,3 +902,16 @@ generación de video de pago".
 **Costo.** El video del día tarda casi lo mismo (unos 12 s por 17 s de video en 4 núcleos). Sin tokens de IA.
 
 **Para recordarlo:** "una línea, siempre en movimiento, y la prueba con su fuente".
+
+## ADR-055: el kit de videos aprobado y los reels que esperan turno (28 dic 2026)
+
+**Contexto.** Johan aprobó probar con las herramientas, los ganchos y los guiones del 24 dic, y pidió dejarlos guardados
+para los próximos videos. Estaban en una carpeta de trabajo que los agentes del repo no leen.
+
+**Decisión.**
+1. `docs/marca/kit-de-videos.md` guarda lo aprobado y `AGENTS.md` manda a leerlo antes de armar un reel.
+2. `contenido/proximos/` guarda reels terminados sin meterlos en la fila de voz, porque Johan aún está subiendo otros.
+   La fila solo mira `contenido/voz`. La misma prueba revisa las dos carpetas.
+3. `tools/tiza` se parte en `motor.py` y una historia por archivo. Dos nuevas: `nosotros` y `plantada`.
+
+**Ojo.** Los proyectos de terceros quedan aprobados para probar, pero no se instaló ninguno: falta revisar su código.

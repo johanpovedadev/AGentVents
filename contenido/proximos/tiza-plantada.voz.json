@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.1,
+  "fin": 2.5,
+  "voz": "¿Otra vez plantada?"
+ },
+ {
+  "inicio": 2.75,
+  "fin": 5.1,
+  "voz": "Le preguntaste: ¿sí vienes?"
+ },
+ {
+  "inicio": 5.35,
+  "fin": 11.0,
+  "voz": "El día antes manda este: ¿te la dejo lista o prefieres cambiarla?"
+ },
+ {
+  "inicio": 11.15,
+  "fin": 13.9,
+  "voz": "Ya no es sí o no: es cuál prefiere."
+ },
+ {
+  "inicio": 14.15,
+  "fin": 17.1,
+  "voz": "Son tres mensajes, y ya tienes uno."
+ },
+ {
+  "inicio": 17.35,
+  "fin": 20.7,
+  "voz": "Comenta GUÍA y te mando los otros dos."
+ }
+]
