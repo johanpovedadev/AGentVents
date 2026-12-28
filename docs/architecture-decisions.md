@@ -902,3 +902,26 @@ generación de video de pago".
 **Costo.** El video del día tarda casi lo mismo (unos 12 s por 17 s de video en 4 núcleos). Sin tokens de IA.
 
 **Para recordarlo:** "una línea, siempre en movimiento, y la prueba con su fuente".
+
+## ADR-054: serie "IA para tu negocio de citas", episodio 1 "Sip, ahí estaré" (28 dic 2026)
+
+**Contexto.** Del podcast The BIG #057 salió la idea de contenido de nicho: IA "bajada al suelo" para una profesión,
+contada por quien ya tocó el barro. Johan pidió armar una serie de Lion, un problema real por video (los 7 episodios están
+en un Claude Doc), y luego armar el primero.
+
+**Decisión.**
+1. `tools/sip-ahi-estare/`: 43,4 s, nueve escenas, con el motor de `tools/oveja/` (ADR-052) y los dibujos de
+   `tools/dos-horas/hilo.py` (Copito, burbujas, sellos). Estilo del ADR-053: una línea de subtítulo, zoom lento por escena
+   y una prueba real con su `fuente()`.
+2. El primer segundo ya es el problema: el chat con "sip, ahí estaré" y, a los 3 s, el bot que contesta "No entendí.
+   Escribe 1 para confirmar". El último reel perdió al 73 % en los primeros 3 segundos.
+3. La serie sí dice "IA" porque ese es su tema, pero el avatar del cliente de citas (agente-redes/avatar-citas.md) pide
+   que la palabra salga al final: aquí aparece hasta el segundo 21, y una prueba lo revisa.
+4. La prueba real es el caso del agente de citas del estudio de pilates, sin nombres. La regla de Johan "no más parches, la
+   IA debe entender" es el mensaje: "No le pusimos otro botón. Le enseñamos a la IA a entender".
+5. Sin precio ni oferta. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+
+**Costo.** Unos 1,5 minutos de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "la gente escribe sip: la IA entiende, el botón no".
+

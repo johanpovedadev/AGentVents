@@ -462,3 +462,25 @@ test('el reel "¿A qué hora te queda bien?" (ADR-052): cabe a 4 sílabas por se
   assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho'), leer('txt')].join(' '), /\bIA\b|agente|chatbot|automatiza|\$|precio|oferta/i);
   assert.equal(leer('prueba').trim(), 'MANUAL');
 });
+
+test('el reel "Sip, ahí estaré" (ADR-054, serie IA para tu negocio de citas): cabe a 4 sílabas por segundo, abre con el problema y deja la IA para después', () => {
+  const raiz = path.join(__dirname, '..', '..');
+  const leer = (ext) => fs.readFileSync(path.join(raiz, 'contenido', 'voz', `lion-sip-ahi-estare.${ext}`), 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  const silabas = (t) => (t.toLowerCase().replace(/whatsapp/g, 'guasap').replace(/([gq])u(?=[eiéí])/g, '$1').match(/[aeiouáéíóú]+/g) || []).length;
+  const guion = fs.readFileSync(path.join(raiz, 'tools', 'sip-ahi-estare', 'guion.py'), 'utf8');
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), Number(guion.match(/^DUR=([\d.]+)/m)[1]));
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  // La voz dice lo mismo que los subtítulos del dibujo.
+  const dibujo = [...guion.matchAll(/^\([\d.]+,[\d.]+,"(.+)"\),$/gm)].map((m) => m[1].replace(/\*/g, '').replace(/[-|]/g, ' ').replace(/\s+/g, ' ').trim());
+  assert.deepEqual(lineas.map((l) => l.voz), dibujo);
+  // El primer segundo es el problema de la clienta; la palabra IA no sale en la primera mitad (avatar-citas.md).
+  assert.match(lineas[0].voz, /sip, ahí estaré/);
+  const mitad = lineas.filter((l) => l.inicio < 20);
+  assert.doesNotMatch(mitad.map((l) => l.voz).join(' '), /\bIA\b|agente|chatbot|automatiza/i);
+  assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
+  assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho'), leer('txt')].join(' '), /\$|precio|oferta|gratis|descuento/i);
+  assert.equal(leer('redes').trim(), 'instagram,tiktok,youtube');
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+});

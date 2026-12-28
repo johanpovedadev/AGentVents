@@ -1,0 +1,11 @@
+Tu clienta escribió "sip, ahí estaré"… y tu bot no entendió 🤦
+
+Un bot de botones solo entiende "sí" o el número 1. Pero la gente escribe sip, listo, dale, de una. La clienta no repite, y la cita queda sin confirmar.
+
+Nos pasó con el agente de citas de un estudio de pilates. No le pusimos otro botón: le enseñamos a la IA a entender cómo escribe la gente. Ahora "sip, ahí estaré" es un sí y la cita queda anotada.
+
+La prueba de hoy: escríbele a tu bot "sip, ahí estaré", como escribe tu clienta. ¿Te entendió?
+
+Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita.
+
+#agendadecitas #pilates #barberia #salondebelleza #emprendedorescolombia
