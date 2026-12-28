@@ -1,7 +1,7 @@
 """Guion de "Sip, ahí estaré" (serie IA para tu negocio de citas, episodio 1): inicio, fin y texto de cada frase; *resaltado*, - une palabras, | cambia de pantalla."""
 FRASES=[
-(0.10,2.95,"Tu clienta escribió | *sip,-ahí-estaré…*"),
-(3.15,4.85,"y tu bot *no-entendió.*"),
+(0.10,1.95,"Tu clienta dijo *sí…*"),
+(2.20,4.85,"y tu bot | *no-entendió.*"),
 (5.15,8.85,"Esperaba un *sí* exacto, | o el *número-1.*"),
 (9.15,12.85,"Pero la gente escribe | *sip,* *listo,* *dale,* *de-una.*"),
 (13.15,17.05,"La clienta no repite… | y la cita queda *sin-confirmar.*"),

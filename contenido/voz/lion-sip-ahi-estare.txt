@@ -1,4 +1,6 @@
-Tu clienta escribió "sip, ahí estaré"… y tu bot no entendió 🤦
+Tu clienta dijo sí… y tu bot no entendió 🤦
+
+Escribió "sip, ahí estaré".
 
 Un bot de botones solo entiende "sí" o el número 1. Pero la gente escribe sip, listo, dale, de una. La clienta no repite, y la cita queda sin confirmar.
 

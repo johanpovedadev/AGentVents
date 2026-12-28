@@ -534,8 +534,9 @@ test('el reel "Sip, ahí estaré" (ADR-054, serie IA para tu negocio de citas): 
   // La voz dice lo mismo que los subtítulos del dibujo.
   const dibujo = [...guion.matchAll(/^\([\d.]+,[\d.]+,"(.+)"\),$/gm)].map((m) => m[1].replace(/\*/g, '').replace(/[-|]/g, ' ').replace(/\s+/g, ' ').trim());
   assert.deepEqual(lineas.map((l) => l.voz), dibujo);
-  // El primer segundo es el problema de la clienta; la palabra IA no sale en la primera mitad (avatar-citas.md).
-  assert.match(lineas[0].voz, /sip, ahí estaré/);
+  // Regla 1 del kit (ADR-055): el gancho abre con 4 palabras; la palabra IA no sale en la primera mitad (avatar-citas.md).
+  assert.equal(lineas[0].voz, 'Tu clienta dijo sí…');
+  assert.ok(lineas[0].voz.split(' ').length <= 4);
   const mitad = lineas.filter((l) => l.inicio < 20);
   assert.doesNotMatch(mitad.map((l) => l.voz).join(' '), /\bIA\b|agente|chatbot|automatiza/i);
   assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);

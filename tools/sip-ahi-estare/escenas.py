@@ -30,20 +30,21 @@ def chat(msgs, tam=19, nombre='Nube', sep=14):
         return g
     return f
 
-# ---------- 1. el gancho: "sip, ahí estaré" y el bot no entiende
+# ---------- 1. el gancho (regla 1 del kit, ADR-055): desde el primer cuadro todo se mueve, Lion grande y 4 palabras
 def s1(c, t):
     tn = cuando('no entendió') - .05
     q = pr(t, tn, tn + .5); ax, ay = shake(t, 18 * math.exp(-(t - tn) * 7) if t > tn else 0)
-    with cam(c, 540 + ax, 960 + ay, lerp(1.10, 1.0, eo(pr(t, 0, .6))) + .04 * pr(t, .6, 5), rot=-1.5 + 1.2 * math.sin(t * 1.3)):
+    with cam(c, 540 + ax, 960 + ay, lerp(1.16, 1.0, eo(pr(t, 0, .9))) + .04 * pr(t, .9, 5), rot=lerp(-4, -1.5, eo(pr(t, 0, .9))) + 1.2 * math.sin(t * 1.3)):
         salon(c, 15 * math.sin(t * .5)); polvo(c, t)
-        msgs = [(-1, False, SIP, None), (tn, True, 'No entendí. Escribe 1 para confirmar.', C(0xFFB3A8))]
-        tel(c, 540, 900, 2.05, -3 + 1.5 * math.sin(t * 1.2), chat(msgs, 29, sep=20)(t), brillo=.35 * (1 - q), w=270, h=380)
-        if t > tn + .25: visto(c, 800, 1180, 70, back(pr(t, tn + .25, tn + .5)), False)
-        chispa(c, 700, 1060, t, tn + .2, 0xFF7A6A)
-        # Lion asoma por abajo y se asusta
-        e = eo(pr(t, -.4, .5)); ly = lerp(2200, 1640, e)
-        cara = 'cel' if t < tn else ('susto' if t < tn + .8 else 'pena2')
-        lion(c, 300, ly, 1.25, parpadea(t, cara), 4 * math.sin(t * 2), izq=None, der=None)
+        # la clienta contesta en el cuadro 0 y el sí se ve como un sí
+        msgs = [(-.15, False, SIP, None), (tn, True, 'No entendí. Escribe 1 para confirmar.', C(0xFFB3A8))]
+        tel(c, 690, 790, 1.72, 4 + 1.5 * math.sin(t * 1.2) + 6 * math.exp(-t * 4), chat(msgs, 29, sep=20)(t), brillo=.45 * (1 - q), w=270, h=380)
+        if t < tn: visto(c, 900, 580, 60, back(pr(t, .35, .65)) * (1 - pr(t, tn - .2, tn)))
+        if t > tn + .25: visto(c, 930, 1000, 70, back(pr(t, tn + .25, tn + .5)), False)
+        chispa(c, 860, 900, t, tn + .2, 0xFF7A6A)
+        # Lion grande, ya en pantalla en el cuadro 0, mirando el celular
+        cara = 'cel_feliz' if t < tn else ('susto' if t < tn + .8 else 'pena2')
+        lion(c, 330, 1330 - 40 * eo(pr(t, 0, .6)), 1.95, parpadea(t, cara, fase=1), 5 * math.sin(t * 2), izq=None, der=None)
     vineta(c, .45)
 
 # ---------- 2. el bot de botones espera un "sí" exacto o el 1

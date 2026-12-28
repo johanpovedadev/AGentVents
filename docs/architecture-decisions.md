@@ -925,6 +925,11 @@ en un Claude Doc), y luego armar el primero.
 
 **Para recordarlo:** "la gente escribe sip: la IA entiende, el botón no".
 
+**Versión con el gancho del kit (28 dic 2026).** Antes de mandarlo a la voz, Johan pidió pasarlo "con los mejores
+ganchos". Siguiendo la regla 1 del kit (ADR-055): la voz abre con "Tu clienta dijo sí…" (4 palabras, una contradicción
+que se resuelve en 2 s con "y tu bot no entendió"), Lion sale grande desde el cuadro 0 y el mensaje "sip, ahí estaré" ya
+está en el celular con un visto verde que se vuelve una X roja. El resto del reel no cambia (43,4 s).
+
 ## ADR-055: el kit de videos aprobado y los reels que esperan turno (28 dic 2026)
 
 **Contexto.** Johan aprobó probar con las herramientas, los ganchos y los guiones del 24 dic, y pidió dejarlos guardados
