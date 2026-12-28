@@ -1,0 +1,16 @@
+{
+  "titulo": "¿Cuántos dejaste en visto?",
+  "semilla": 12,
+  "ritmo": 4.5,
+  "tomas": [
+    { "id": "enterrado", "titular": true, "frase": "¿Cuántos dejaste en visto?", "resalta": ["visto?"], "aire": 0.3 },
+    { "id": "perdidos", "frase": "Se te perdieron entre tantos chats.", "resalta": ["perdieron"], "aire": 0.2 },
+    { "id": "mantener", "estilo": "2d", "sello": "En tu WhatsApp", "frase": "Truco: mantén presionado el chat.", "resalta": ["presionado"], "aire": 0.3 },
+    { "id": "lista", "estilo": "2d", "sello": "En tu WhatsApp", "frase": "Ponlo en una lista: “Por responder”.", "voz": "Ponlo en una lista: por responder.", "resalta": ["“Por", "responder”."], "aire": 0.3 },
+    { "id": "filtro", "estilo": "2d", "sello": "Al cerrar", "frase": "Al cerrar, abres solo esa lista.", "resalta": ["solo"], "aire": 0.3 },
+    { "id": "contestas", "estilo": "2d", "sello": "Al cerrar", "frase": "Quedan tres. Contestas y ya.", "resalta": ["tres."], "aire": 0.4 },
+    { "id": "citas", "baja": 76, "frase": "Y no se te escapa nadie.", "resalta": ["nadie."], "aire": 0.45 },
+    { "id": "agente", "estilo": "2d", "sello": "11:42 p. m.", "frase": "Y de noche, contesta mi agente.", "habla": false, "resalta": ["agente."], "aire": 0.6 },
+    { "id": "cierre", "estilo": "2d", "frase": "Comenta GUÍA y te mando los 3 mensajes.", "voz": "Comenta GUÍA y te mando los tres mensajes.", "resalta": ["GUÍA"], "leer": true, "aire": 0.4 }
+  ]
+}

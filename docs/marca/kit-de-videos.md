@@ -12,6 +12,7 @@ libro, el libro de jugadas.
 | Historia dibujada que se transforma | `tools/tiza` (nuestro) | En uso, un minuto por reel |
 | Escena con el personaje, chat y texto | `remotion/` y el motor 2D de `tools/` | En uso |
 | Un video especial en 3D | `tools/lion3d` (Blender) | En uso, más de una hora por reel |
+| **Mezcla 3D y 2D** (la que escogió Johan el 28 dic) | `tools/lion3d/visto`: gancho y dos escenas en 3D, el resto en 2D con el mismo Lion recortado | En uso, unos 40 minutos por reel |
 | Transiciones y fondos para Remotion | [Remocn](https://github.com/Remocn/remocn), MIT | Aprobado para probar, sin instalar |
 | Recetas de planos | [video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft), Apache-2.0 | Aprobado para probar, sin instalar |
 | Escenas 3D livianas | [explainer-video](https://github.com/doorlessai/explainer-video), MIT. La técnica sí, el parecido a otros canales no | Aprobado para probar, sin instalar |
@@ -42,6 +43,7 @@ Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La 
 | "¿Otra vez plantada?" | Nuestro | Sin original | Hecho: `tiza-plantada` |
 | "¿Qué le dijo a tu cliente?" | Nuestro, del reel de Meta | Sin original | Hecho: `reel-meta-lion` versión 2 |
 | "Mami, ¿jugamos?" | Nuestro, de la serie de familia de Simón Pulgarín | Sin original | Hecho: `lion-jugamos` (ADR-057) |
+| "¿Cuántos dejaste en visto?" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `lion3d-en-visto` |
 | "No hagas esto mientras espera" | @thezeinakhoury | 7,7 millones | Libre |
 | "Mi familia cuando no contesto" | "What my family thinks when I don't answer the phone" | 18 millones | Libre |
 | "Un día en mi salón" | @stardustbyallie | 5,4 millones | Libre |

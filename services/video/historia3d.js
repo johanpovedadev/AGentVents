@@ -11,14 +11,17 @@
  * un cuadro entero y termina donde empieza la siguiente (corte directo, sin huecos). Truco para recordarlo:
  * "tomas → tiempos → regla de los 3 segundos".
  */
-const { silabas, duracionFrase, bocaDeFrases, parpadeos, FPS } = require('./lion3d');
+const { silabas, duracionFrase, bocaDeFrases, parpadeos, FPS, RITMO } = require('./lion3d');
 
 const TOMA_MAX = 3.2; // segundos que puede durar una toma antes de aburrir
+const TOMA_LEER = 3.8; // la toma con algo para leer o copiar (leer: true) puede durar un poco más (kit de videos, regla 2)
 const ANTES = 0.12; // la voz entra un pelo después del corte
 const AIRE = 0.16; // respiro después de la frase
 const ID = /^[a-z0-9-]+$/;
 
 const vozDe = (t) => String(t.voz || t.frase || '').trim();
+/** Lo que dura la frase; `guion.ritmo` (sílabas por segundo) la hace más lenta, como habla la voz real. */
+const duraVoz = (voz, ritmo) => duracionFrase(voz) * (ritmo ? RITMO / ritmo : 1);
 
 function validar(guion, tomaMax) {
   if (!guion || !Array.isArray(guion.tomas) || !guion.tomas.length) throw new Error('La historia necesita al menos una toma');
@@ -28,8 +31,9 @@ function validar(guion, tomaMax) {
     if (vistos.has(t.id)) throw new Error(`Hay dos tomas con el id ${t.id}`);
     vistos.add(t.id);
     if (!vozDe(t)) throw new Error(`La toma ${t.id} no tiene frase`);
-    const dura = ANTES + duracionFrase(vozDe(t)) + (t.aire ?? AIRE);
-    if (dura > tomaMax) throw new Error(`La toma ${t.id} dura ${dura.toFixed(1)} s y el máximo es ${tomaMax}: pártela en dos o acórtala`);
+    const dura = ANTES + duraVoz(vozDe(t), guion.ritmo) + (t.aire ?? AIRE);
+    const tope = t.leer ? Math.max(tomaMax, TOMA_LEER) : tomaMax;
+    if (dura > tope) throw new Error(`La toma ${t.id} dura ${dura.toFixed(1)} s y el máximo es ${tope}: pártela en dos o acórtala`);
   });
 }
 
@@ -55,10 +59,11 @@ function planHistoria(guion, { fps = FPS, tomaMax = TOMA_MAX } = {}) {
     const voz = vozDe(t);
     const desde = cuadro / fps;
     const inicio = desde + ANTES;
-    const fin = inicio + duracionFrase(voz);
-    const cuadros = Math.min(Math.floor(tomaMax * fps), Math.ceil((fin - desde + (t.aire ?? AIRE)) * fps));
+    const fin = inicio + duraVoz(voz, guion.ritmo);
+    const cuadros = Math.min(Math.floor((t.leer ? Math.max(tomaMax, TOMA_LEER) : tomaMax) * fps), Math.ceil((fin - desde + (t.aire ?? AIRE)) * fps));
     const toma = {
       id: t.id, sello: t.sello || '', voz, subtitulo: t.frase || voz, habla: t.habla !== false,
+      estilo: t.estilo || '3d', titular: Boolean(t.titular), baja: t.baja || 0,
       cuadroIni: cuadro + 1, cuadros, desde: +desde.toFixed(3), hasta: +((cuadro + cuadros) / fps).toFixed(3),
       inicio: +inicio.toFixed(3), fin: +fin.toFixed(3), palabras: palabras(t, inicio, fin)
     };
@@ -78,4 +83,4 @@ function lineasVozHistoria(plan) {
   return plan.tomas.map((t) => ({ inicio: t.inicio, fin: +Math.max(t.fin, t.hasta - 0.05).toFixed(3), voz: t.voz }));
 }
 
-module.exports = { planHistoria, lineasVozHistoria, palabras, TOMA_MAX };
+module.exports = { planHistoria, lineasVozHistoria, palabras, TOMA_MAX, TOMA_LEER };

@@ -341,6 +341,8 @@ cada frase quepa en su tramo y que no muestre precio ni oferta.
 
 **Reels en tiza (ADR-043):** `python3 tools/tiza/tiza.py nosotros salida.mp4`. Detalle en `tools/tiza/README.md`.
 
+**Mezcla 3D y 2D (ADR-058):** el gancho y dos escenas en 3D, el resto en 2D con el mismo Lion. Detalle en `tools/lion3d/README.md`.
+
 **Reels 2D con capas (ADR-047):** `python3 tools/oveja/render.py salida.mp4`. Detalle en `tools/oveja/README.md`.
 
 **¿A qué hora te queda bien? (ADR-052):** `python3 tools/oveja/render.py salida.mp4 --historia tools/dos-horas`. Detalle en
