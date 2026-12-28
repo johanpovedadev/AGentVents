@@ -11,7 +11,7 @@ const ganchos = require('../services/social/ganchos');
  *     --grandes melisaescobarta,vilmanunez \          (Instagram, cuentas grandes; o VIRALES_CUENTAS_GRANDES)
  *     --competencia cuenta1,cuenta2 \                 (Instagram, competencia; o VIRALES_IG_CUENTAS)
  *     --buscar "agendar citas whatsapp,automatizar whatsapp con ia" \  (YouTube Shorts, competencia)
- *     [--telegram]
+ *     [--top 5] [--telegram]
  * Todo es gratis (Business Discovery de Instagram y YouTube Data API). Con IG_VIRALES=simulado y
  * YOUTUBE_VIRALES=simulado prueba con datos inventados que no se guardan.
  */
@@ -32,7 +32,7 @@ async function main(argv = process.argv.slice(2), deps = {}) {
   const avisos = [];
   let simulado = false;
   for (const c of corridas) {
-    const r = await buscar({ tenantId, top: 5, perTerm: 25, grandes, ...c });
+    const r = await buscar({ tenantId, top: Number(a.top) || 5, perTerm: 25, grandes, ...c });
     if (!r.success) {
       if (/licencia/i.test(r.error || '')) return { ok: false, texto: `🪝 Banco de ganchos: ${r.error}` };
       avisos.push(`${c.fuente} (${c.segmento === 'cuenta_grande' ? 'cuentas grandes' : 'competencia'}): ${r.error}`);
@@ -42,7 +42,7 @@ async function main(argv = process.argv.slice(2), deps = {}) {
     todos.push(...(r.data.ganchos || []));
     for (const av of r.data.avisos || []) avisos.push(av);
   }
-  return { ok: true, texto: ganchos.formatBanco({ ganchos: todos, simulado, avisos }) };
+  return { ok: true, avisos, texto: ganchos.formatBanco({ ganchos: todos, simulado, avisos }) };
 }
 
 if (require.main === module) {

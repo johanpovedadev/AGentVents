@@ -13,6 +13,21 @@ const oficina = require('../services/oficina/oficina');
  * Nunca publica en público: si Lion aprueba el video, queda como borrador en TikTok y Short privado en YouTube
  * (OFICINA_SUBIR, ADR-027); Instagram y Facebook esperan tu ✅ en Jarvis.
  */
+/**
+ * El estudio de los lunes busca primero (mismo banco de ganchos, gratis). Guarda hasta 15 virales por fuente: el
+ * estudio pide mínimo 10. Sin búsquedas en el .env usa las del nicho.
+ */
+function buscarParaEstudio(env = process.env, banco = require('./bancoGanchos').main) {
+  return async ({ tenantId }) => {
+    const args = ['--tenant', String(tenantId), '--top', '15'];
+    if (!String(env.VIRALES_BUSCAR || '').trim()) args.push('--buscar', BUSQUEDAS_NICHO);
+    const r = await banco(args);
+    return { avisos: r.ok ? r.avisos : [r.texto] };
+  };
+}
+
+const BUSQUEDAS_NICHO = 'agendar citas whatsapp,automatizar whatsapp con ia,ideas para negocio de uñas,marketing para estudio de pilates';
+
 function depsReales(env = process.env, propioId = null) {
   const db = require('../services/social/db');
   const { estudioVirales, formatEstudio } = require('../services/social/estudioVirales');
@@ -29,7 +44,7 @@ function depsReales(env = process.env, propioId = null) {
       return r;
     }, { resumen, esperaAprobacion, revision: (r) => (r && r.revisionLion) || null });
   return {
-    estudio: anotar('estudio', ({ tenantId }) => estudioVirales({ tenantId }, { db }), formatEstudio),
+    estudio: anotar('estudio', ({ tenantId }) => estudioVirales({ tenantId }, { db, buscar: buscarParaEstudio(env) }), formatEstudio),
     video: anotar('video', ({ tenantId }) => videoDelDia({ tenantId, ...oficina.opcionesVideo(env) }, { videoDeps: { db } }),
       formatVideoDelDia, (r) => Boolean(r.data && r.data.video && r.data.video.archivo)),
     analista: anotar('analista', ({ tenantId }) => analisisSemanal({ tenantId }, {
@@ -91,4 +106,4 @@ if (require.main === module) {
     .finally(() => require('../services/social/db').close());
 }
 
-module.exports = { main, depsReales, avisar };
+module.exports = { main, depsReales, avisar, buscarParaEstudio };

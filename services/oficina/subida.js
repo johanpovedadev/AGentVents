@@ -36,10 +36,10 @@ function hashtagsDe(env) {
 
 async function subirA(red, pieza, d) {
   if (red === 'tiktok') {
-    if (d.tiktok.mode(d.env) === 'apagado') return { success: false, error: d.tiktok.disabledReason(d.env) };
+    if (d.tiktok.mode(d.env) === 'apagado') return { success: false, sinConectar: true, error: d.tiktok.disabledReason(d.env) };
     return d.tiktok.subirBorrador({ archivo: pieza.archivo }, { env: d.env });
   }
-  if (d.youtube.mode(d.env) === 'apagado') return { success: false, error: d.youtube.disabledReason(d.env) };
+  if (d.youtube.mode(d.env) === 'apagado') return { success: false, sinConectar: true, error: d.youtube.disabledReason(d.env) };
   return d.youtube.subirShort({ archivo: pieza.archivo, titular: pieza.titular, texto: pieza.texto, privacidad: 'private' }, { env: d.env });
 }
 
@@ -85,7 +85,7 @@ async function subirBorradores(resultado, deps = {}) {
     } catch (error) {
       r = { success: false, error: error.message };
     }
-    subidas.push({ red, ok: Boolean(r && r.success), id: idDe(red, r), error: r && !r.success ? r.error : null, simulado: Boolean(r && r.data && r.data.simulado) });
+    subidas.push({ red, ok: Boolean(r && r.success), sinConectar: Boolean(r && r.sinConectar), id: idDe(red, r), error: r && !r.success ? r.error : null, simulado: Boolean(r && r.data && r.data.simulado) });
   }
 
   const ok = subidas.filter((s) => s.ok);
@@ -108,15 +108,19 @@ async function subirBorradores(resultado, deps = {}) {
   return { success: subidas.every((s) => s.ok), data: { subidas, avisos } };
 }
 
+const NOMBRE_RED = { tiktok: 'TikTok', youtube: 'YouTube' };
 const DONDE = { tiktok: 'borrador en tu TikTok', youtube: 'Short privado en YouTube' };
 
 /** Líneas para el resumen de Jarvis. */
 function formatSubida(s) {
   if (!s) return '';
   const data = s.data || { subidas: [], avisos: [] };
-  const lineas = data.subidas.map((x) => (x.ok
+  // Red sin conectar no es una falla del día: Johan sube los videos a mano (24 dic 2026). Una sola línea, sin variables.
+  const sinConectar = data.subidas.filter((x) => x.sinConectar).map((x) => NOMBRE_RED[x.red]);
+  const lineas = data.subidas.filter((x) => !x.sinConectar).map((x) => (x.ok
     ? `📤 Quedó como ${DONDE[x.red]}${x.simulado ? ' (simulado)' : ''}.`
     : `⚠️ No subió a ${x.red}: ${x.error}`));
+  if (sinConectar.length) lineas.push(`✋ Este lo subes tú a mano: ${sinConectar.join(' y ')} sin conectar.`);
   if (!s.success && s.error) lineas.push(`⚠️ ${s.error}`);
   lineas.push(...data.avisos.map((a) => `⚠️ ${a}`));
   return lineas.join('\n');

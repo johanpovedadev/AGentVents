@@ -56,14 +56,18 @@ else
 fi
 # Llaves que solo están en el servidor (las agregaste allá y no en el .env del PC): antes se perdían en cada
 # actualización porque el .env nuevo reemplazaba al anterior. Ahora se conservan; si la llave está en los dos, gana
-# la del PC. Solo se cuentan, nunca se muestran.
+# la del PC (si tiene valor). Solo se cuentan, nunca se muestran.
 if [ -f "$DEST/.env" ]; then
   conservadas=0
   while IFS= read -r linea; do
     k=${linea%%=*}
     case "$k" in ''|\#*) continue ;; esac
     [[ "$k" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
-    if ! grep -qE "^$k=" "$NUEVO/.env"; then
+    [ -n "$(printf '%s' "${linea#*=}" | tr -d '[:space:]')" ] || continue
+    # Una línea vacía en el PC ("YOUTUBE_API_KEY=") no es una llave: el 28 dic 2026 se vio que borraba la buena de aquí.
+    if ! grep -qE "^$k=[[:space:]]*[^[:space:]]" "$NUEVO/.env"; then
+      grep -v -E "^$k=" "$NUEVO/.env" > "$NUEVO/.env.tmp" || true
+      mv "$NUEVO/.env.tmp" "$NUEVO/.env"
       printf '%s\n' "$linea" >> "$NUEVO/.env"
       conservadas=$((conservadas + 1))
     fi

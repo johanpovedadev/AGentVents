@@ -207,10 +207,12 @@ const NOMBRE_TAREA = { estudio: 'Estudio de virales', video: 'Video del día', a
 function formatJornada(result) {
   if (!result.data) return `🏢 Jornada de la oficina: ${result.error}`;
   const { dia, pasos } = result.data;
-  const bien = pasos.filter((p) => p.ok).length;
+  // Un trabajo que Lion devolvió no cuenta como bien hecho: el 28 dic 2026 decía "2 de 2" con un estudio de 0 virales.
+  const devuelto = (p) => Boolean(p.revision && p.revision.veredicto === 'devuelto');
+  const bien = pasos.filter((p) => p.ok && !devuelto(p)).length;
   const lineas = [`🏢 Jornada del ${dia}: ${bien} de ${pasos.length} ${pasos.length === 1 ? 'tarea salió' : 'tareas salieron'} bien. Nada se publicó sin tu ✅.`];
   for (const p of pasos) {
-    lineas.push('', `${p.ok ? '✅' : '❌'} ${NOMBRE_TAREA[p.tarea]}`, p.texto);
+    lineas.push('', `${p.ok ? (devuelto(p) ? '🟡' : '✅') : '❌'} ${NOMBRE_TAREA[p.tarea]}`, p.texto);
     if (p.revision) lineas.push(lion.lineaLion(p.revision));
     if (p.subida) lineas.push(require('./subida').formatSubida(p.subida));
   }

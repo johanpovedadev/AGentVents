@@ -1052,3 +1052,20 @@ cuadros antes de gastar el render. Sirve para tomas 3D sueltas (un gancho de 3 a
 subtítulos y mezcla 2D se sigue con `historia/` (ADR-045, ADR-058).
 
 **Para recordarlo:** "una tabla, una hoja, un render".
+
+## ADR-060: el investigador busca antes de estudiar y las llaves del servidor ya no se borran (28 dic 2026)
+
+**Contexto.** El resumen del lunes decía "2 de 2 tareas salieron bien" con un estudio de 0 virales. Había tres causas:
+1. El `.env` del PC tenía `YOUTUBE_API_KEY=` vacía y el instalador le daba la razón al PC: en cada actualización borraba
+   la llave buena que estaba en el servidor.
+2. Ninguna tarea del servidor corría `pnpm ganchos`, así que nadie llenaba el banco que el estudio lee los lunes.
+3. El resumen contaba como "bien" un trabajo que Lion había devuelto.
+
+**Decisión.**
+- `instalar_agentvents.sh`: del PC solo gana una llave con valor. Una línea vacía conserva la del servidor.
+- El estudio del lunes busca primero (`buscarParaEstudio`, hasta 15 virales por fuente). Si la búsqueda falla, dice por qué.
+- Lo devuelto por Lion sale en 🟡 y no cuenta como bien hecho.
+- TikTok y YouTube sin conectar salen en una sola línea ("Este lo subes tú a mano"), porque hoy Johan los sube él.
+- `scripts/windows/poner_llave_youtube.bat` guarda la llave sin mostrarla, sube al servidor y corre el estudio.
+
+**Para recordarlo:** "una casilla vacía no es una respuesta".
