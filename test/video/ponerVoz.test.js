@@ -544,3 +544,23 @@ test('el reel "Sip, ahí estaré" (ADR-054, serie IA para tu negocio de citas): 
   assert.equal(leer('redes').trim(), 'instagram,tiktok,youtube');
   assert.equal(leer('prueba').trim(), 'MANUAL');
 });
+
+test('el reel "Mami, ¿jugamos?" (profe de pilates, cap. 1): cabe a 4 sílabas por segundo, sin IA ni precio, con gancho de 2 palabras y la marca', () => {
+  const base = path.join(__dirname, '..', '..', 'contenido', 'voz', 'lion-jugamos');
+  const leer = (ext) => fs.readFileSync(`${base}.${ext}`, 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  const { frasesVoz, silabas, DUR } = require('../../tools/jugamos/guion');
+  assert.deepEqual(lineas, frasesVoz(), 'la voz dice lo mismo que los subtítulos del dibujo');
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => l.voz.split(/\s+/).reduce((a, w) => a + silabas(w), 0) / 4), DUR);
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  const voz = lineas.map((l) => l.voz).join(' ');
+  assert.doesNotMatch([voz, leer('gancho')].join(' '), /\bIA\b|agente|chatbot|automatiza/i, 'el avatar pide "ayudante", no "agente"');
+  assert.doesNotMatch([voz, leer('gancho'), leer('txt')].join(' '), /\$|precio|gratis|oferta|descuento/i, 'sin precio ni oferta');
+  assert.match(leer('gancho'), /^Mami, ¿jugamos\?/, 'el gancho del primer cuadro: 2 palabras');
+  assert.match(voz, /Él cuida tu agenda\. Tú, a los tuyos\./, 'la marca emocional');
+  assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
+  assert.doesNotMatch([voz, leer('txt')].join(' '), /\bBri\b|Brigitte|noventa y seis/i, 'personajes inventados: sin nombres ni cifras del estudio real');
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+  assert.deepEqual(leer('redes').trim().split(','), ['instagram', 'tiktok', 'youtube']);
+});

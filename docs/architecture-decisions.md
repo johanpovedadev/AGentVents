@@ -971,3 +971,28 @@ agenda: el primer cuadro es Mila pintando, el celular vibrando con "¿Cupo hoy?"
 51,2 s. `lion-a-mano.version` pasa a 2 para que la fila de voz lo rehaga y Jarvis lo mande con la descripción y los
 hashtags nuevos.
 Llega al servidor igual que el ADR-056: con `mudar_agentvents_oracle.bat` desde el PC en `develop`.
+
+## ADR-057: "Mami, ¿jugamos?", capítulo 1 de la serie de la profe de pilates (28 dic 2026)
+
+**Contexto.** Del perfil de Simón Pulgarín salió que lo que más se ve son personajes que vuelven, como una serie de
+familia. Johan pidió llevarlo "a lo real": una profe de pilates que tiene una hija pequeña, y animarlo "con gancho y
+branding emocional".
+
+**Decisión.**
+1. `tools/jugamos/`: 43,6 s, 12 escenas, con el motor 2D de `tools/dia1` (Node y `@napi-rs/canvas`). Personajes nuevos:
+   Caro (coneja, profe de pilates) y la niña (conejita en pijama). Son inventados: no se parecen a la clienta real ni a su
+   hija, y la alumna del chat ("Laura") también es inventada. La niña es menor: nada de nombre, cara o voz reales.
+2. Gancho (regla 1 del kit): el primer cuadro ya se mueve, dice dos palabras ("Mami, ¿jugamos?") y Lion sale grande abajo.
+3. Marca emocional: la espera se pone gris y fría (`gris()`, piano solo); con el ayudante vuelven el color y la música;
+   cierra con un abrazo, "Él cuida tu agenda. Tú, a los tuyos." y la frase del avatar "Agenda llena sin vivir pegada al
+   celular". La voz dice "ayudante", no "agente" ni "IA" (avatar-citas).
+4. Lo que hace el ayudante en pantalla es lo que hace el agente de citas del estudio de pilates: revisar las clases que le
+   quedan a la alumna y el cupo antes de mover la clase, y confirmarla.
+5. Sin precio ni oferta. Cierra con "Comenta GUÍA y te mando los 3 mensajes" y anuncia la parte 2 (la alumna que cancela
+   una hora antes). Va a `contenido/voz` con `.prueba` MANUAL: lo publica Johan.
+
+**Ojo.** Antes de publicarlo, Johan le pide permiso a la clienta si va a decir que está inspirado en su estudio.
+
+**Costo.** Un minuto de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "la niña pregunta, el ayudante contesta, Caro juega".
