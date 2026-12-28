@@ -44,6 +44,7 @@ Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La 
 | "¿Qué le dijo a tu cliente?" | Nuestro, del reel de Meta | Sin original | Hecho: `reel-meta-lion` versión 2 |
 | "Mami, ¿jugamos?" | Nuestro, de la serie de familia de Simón Pulgarín | Sin original | Hecho: `lion-jugamos` (ADR-057) |
 | "¿Cuántos dejaste en visto?" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `lion3d-en-visto` |
+| "Tu negocio cambia cuando entiendes esto" | Formato del reel de las decisiones de Johan (24 ago 2025, 1,26 millones en Meta): escena real, texto fijo arriba, palabra para comentar | 1,26 millones (el de Johan) | Hecho: `la-escena`, prueba de comentarios con fondos dibujados (28 dic) |
 | "No hagas esto mientras espera" | @thezeinakhoury | 7,7 millones | Libre |
 | "Mi familia cuando no contesto" | "What my family thinks when I don't answer the phone" | 18 millones | Libre |
 | "Un día en mi salón" | @stardustbyallie | 5,4 millones | Libre |
