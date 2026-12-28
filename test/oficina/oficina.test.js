@@ -204,3 +204,23 @@ test('jornada: con Lion aprobado sube sola como borrador; devuelto o sin revisor
   assert.match(o.formatJornada(explota), /⚠️ se cayó internet/);
   assert.match(o.videoDeLaJornada(explota).nota, /Si te gusta, súbelo como borrador/);
 });
+
+test('jornada: lo que Lion devolvió no cuenta como bien hecho', () => {
+  const t = o.formatJornada({ data: { dia: 'lunes', pasos: [
+    { tarea: 'estudio', ok: true, texto: 'x', revision: { veredicto: 'devuelto', motivos: ['solo hay 0 virales'], notas: [] } },
+    { tarea: 'video', ok: true, texto: 'y', revision: { veredicto: 'aprobado', motivos: [], notas: [] } }
+  ] } });
+  assert.match(t, /1 de 2 tareas salieron bien/);
+  assert.match(t, /🟡 Estudio de virales/);
+});
+
+test('el estudio del lunes usa las búsquedas del nicho si el .env no trae ninguna', async () => {
+  const { buscarParaEstudio } = require('../../scripts/oficina');
+  let args;
+  const banco = async (a) => { args = a; return { ok: true, avisos: ['a'] }; };
+  assert.deepEqual(await buscarParaEstudio({}, banco)({ tenantId: 7 }), { avisos: ['a'] });
+  assert.ok(args.includes('--buscar') && args.includes('15') && args.includes('7'));
+  await buscarParaEstudio({ VIRALES_BUSCAR: 'uñas' }, banco)({ tenantId: 7 });
+  assert.equal(args.includes('--buscar'), false, 'manda la del .env');
+  assert.deepEqual(await buscarParaEstudio({}, async () => ({ ok: false, texto: 'sin licencia' }))({ tenantId: 7 }), { avisos: ['sin licencia'] });
+});

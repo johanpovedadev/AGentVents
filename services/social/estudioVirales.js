@@ -139,8 +139,19 @@ async function estudioVirales({ tenantId, dias = DIAS_DEFECTO } = {}, deps = {})
   const db = d.db || require('./db');
   const ahora = d.now();
   const desde = new Date(ahora.getTime() - dias * DIA_MS);
+  // El estudio sale solo los lunes y nadie llenaba antes el banco (28 dic 2026: "0 virales"). Si se le da buscador,
+  // sale a buscar primero; si la búsqueda falla, el estudio sigue con lo que haya y dice por qué falló.
+  let avisosBusqueda = [];
+  if (d.buscar) {
+    try {
+      const b = await d.buscar({ tenantId });
+      avisosBusqueda = (b && b.avisos) || [];
+    } catch (error) {
+      avisosBusqueda = [error.message];
+    }
+  }
   const filas = await db.query(SQL_VIRALES, [tenantId, desde.toISOString()]);
-  return { success: true, data: { ...analizar(filas.map(normalizar)), dias, fecha: ahora.toISOString().slice(0, 10) } };
+  return { success: true, data: { ...analizar(filas.map(normalizar)), avisosBusqueda, dias, fecha: ahora.toISOString().slice(0, 10) } };
 }
 
 function lineaGrupo(g) {
@@ -155,7 +166,8 @@ const TITULOS = [
 function formatEstudio(result) {
   if (!result.success) return `🔬 Estudio de virales: ${result.error}`;
   const e = result.data;
-  if (e.total === 0) return `🔬 Estudio de virales (${e.dias} días): no hay virales guardados todavía. Corre pnpm ganchos o pnpm virales y vuelve a intentar.`;
+  const busqueda = (e.avisosBusqueda || []).map((a) => `⚠️ No pude buscar en ${a}`);
+  if (e.total === 0) return [`🔬 Estudio de virales (${e.dias} días): no hay virales guardados todavía.`, ...busqueda].join('\n');
   const lineas = [`🔬 Estudio de virales de los últimos ${e.dias} días: ${e.total} virales.`];
   for (const [k, titulo] of TITULOS) {
     const m = mejor(e.tablas[k]);
@@ -167,6 +179,7 @@ function formatEstudio(result) {
   }
   lineas.push('Adapta la idea con la voz de Lion; nunca republiques el video de otro (Instagram lo castiga desde el 30 abr 2026).');
   for (const a of e.avisos) lineas.push(`⚠️ ${a}`);
+  lineas.push(...busqueda);
   return lineas.join('\n');
 }
 

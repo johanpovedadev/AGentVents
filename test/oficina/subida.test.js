@@ -65,7 +65,7 @@ test('subir: red sin conectar o que falla se cuenta y no frena la otra', async (
   assert.equal(f.llamadas.registrar.length, 0, 'sin ninguna subida no se anota nada');
   const t = formatSubida(r);
   assert.match(t, /⚠️ No subió a tiktok: TikTok respondió 500/);
-  assert.match(t, /⚠️ No subió a youtube: YouTube no está conectado para subir/);
+  assert.match(t, /✋ Este lo subes tú a mano: YouTube sin conectar\./);
 });
 
 test('subir: sin voz no sube; apagada no hace nada; sin archivo avisa', async () => {

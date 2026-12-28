@@ -126,3 +126,16 @@ test('script: guarda el estudio en data/estudios y avisa la ruta; --sin-archivo 
   assert.equal(malo.ok, false);
   assert.equal(malo.archivo, null);
 });
+
+test('estudio: con buscador sale a buscar antes de contar; si la búsqueda falla sigue y dice por qué', async () => {
+  const orden = [];
+  const db = createFakeDb([[/viral_video/, () => { orden.push('contar'); return []; }]]);
+  const r = await e.estudioVirales({ tenantId: 1 }, {
+    db, requireProduct: licensed, now, buscar: async ({ tenantId }) => { orden.push(`buscar ${tenantId}`); return { avisos: ['youtube (competencia): llave rechazada'] }; }
+  });
+  assert.equal(orden[0], 'buscar 1');
+  assert.match(e.formatEstudio(r), /no hay virales guardados todavía\.\n⚠️ No pude buscar en youtube \(competencia\): llave rechazada/);
+  const roto = await e.estudioVirales({ tenantId: 1 }, { db: createFakeDb([[/viral_video/, filas]]), requireProduct: licensed, now, buscar: async () => { throw new Error('sin red'); } });
+  assert.equal(roto.success, true);
+  assert.match(e.formatEstudio(roto), /⚠️ No pude buscar en sin red/);
+});

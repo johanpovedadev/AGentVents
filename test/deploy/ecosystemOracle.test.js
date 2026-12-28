@@ -96,6 +96,20 @@ test('el instalador conserva las llaves que solo están en el servidor, sin most
   const i = sh.indexOf('done < "$DEST/.env"');
   assert.ok(i > 0, 'lee el .env que ya está en el servidor');
   assert.ok(i < sh.indexOf('mv "$NUEVO" "$DEST"'), 'antes de cambiar de versión');
-  assert.match(sh, /grep -qE "\^\$k=" "\$NUEVO\/\.env"/, 'si la llave ya viene del PC, gana la del PC');
   assert.doesNotMatch(sh, /echo[^\n]*\$linea/, 'nunca muestra una llave');
+});
+
+test('instalador: una línea vacía en el PC no borra la llave del servidor; con valor gana la del PC', () => {
+  const { execFileSync } = require('node:child_process');
+  const os = require('node:os');
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  const bloque = sh.slice(sh.indexOf('if [ -f "$DEST/.env" ]; then'), sh.indexOf('chmod 600 "$NUEVO/.env"'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-'));
+  for (const d of ['nuevo', 'dest']) fs.mkdirSync(path.join(dir, d));
+  fs.writeFileSync(path.join(dir, 'nuevo', '.env'), 'YOUTUBE_API_KEY=\nLION_EMAIL=pc\n');
+  fs.writeFileSync(path.join(dir, 'dest', '.env'), '# nota\nYOUTUBE_API_KEY=servidor\nLION_EMAIL=viejo\nFB_PAGE_ID=1\nVACIA=\n');
+  const salida = execFileSync('bash', ['-c', `set -euo pipefail\nNUEVO=${dir}/nuevo\nDEST=${dir}/dest\n${bloque}`], { encoding: 'utf8' });
+  assert.equal(fs.readFileSync(path.join(dir, 'nuevo', '.env'), 'utf8'), 'LION_EMAIL=pc\nYOUTUBE_API_KEY=servidor\nFB_PAGE_ID=1\n');
+  assert.match(salida, /se conservan: 2/);
+  assert.doesNotMatch(salida, /servidor$|=servidor/);
 });
