@@ -935,3 +935,12 @@ y una frase larga. Los datos del 27 dic (73,3 % de salto en 3 s) dicen que así 
 
 **Para que llegue.** El servidor toma `contenido/voz` del paquete del PC: hace falta `mudar_agentvents_oracle.bat` con la
 carpeta del PC en `develop`.
+
+## ADR-051, versión 2: "A mano vs con ayudante" con el gancho del kit (28 dic 2026)
+
+Johan pidió un gancho mejor. Siguiendo el kit (ADR-055), el video ya no abre con título y
+agenda: el primer cuadro es Mila pintando, el celular vibrando con "¿Cupo hoy?" y Lion grande que sube asustado, con
+"Mientras pintabas," (2 palabras). Lo demás se corre 0,88 s (función `en()` de `tools/amano/escenas.js`); queda en
+51,2 s. `lion-a-mano.version` pasa a 2 para que la fila de voz lo rehaga y Jarvis lo mande con la descripción y los
+hashtags nuevos.
+Llega al servidor igual que el ADR-056: con `mudar_agentvents_oracle.bat` desde el PC en `develop`.

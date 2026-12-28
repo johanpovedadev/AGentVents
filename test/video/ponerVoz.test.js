@@ -472,6 +472,9 @@ test('el reel "A mano vs con ayudante" (ADR-051): cabe a 4 sílabas por segundo,
   assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho')].join(' '), /\bIA\b|agente|chatbot|automatiza/i);
   assert.doesNotMatch(todo, /\$|precio|gratis|oferta|descuento|cupo/i, 'sin precio ni oferta');
   assert.match(lineas.map((l) => l.voz).join(' '), /noventa y seis mensajes en una semana/, 'el único número es el del informe del estudio (pruebaSocial)');
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+  assert.equal(leer('version').trim(), '2', 'la versión 2 (gancho nuevo) se vuelve a mandar aunque la 1 ya esté en hechos.json');
+  assert.match(lineas[0].voz, /^Mientras pintabas/, 'abre con el gancho del kit: máximo 4 palabras en el primer cuadro');
   assert.match(leer('txt'), /Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita/);
 });
 
