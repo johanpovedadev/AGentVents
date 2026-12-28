@@ -903,6 +903,33 @@ generación de video de pago".
 
 **Para recordarlo:** "una línea, siempre en movimiento, y la prueba con su fuente".
 
+## ADR-054: serie "IA para tu negocio de citas", episodio 1 "Sip, ahí estaré" (28 dic 2026)
+
+**Contexto.** Del podcast The BIG #057 salió la idea de contenido de nicho: IA "bajada al suelo" para una profesión,
+contada por quien ya tocó el barro. Johan pidió armar una serie de Lion, un problema real por video (los 7 episodios están
+en un Claude Doc), y luego armar el primero.
+
+**Decisión.**
+1. `tools/sip-ahi-estare/`: 43,4 s, nueve escenas, con el motor de `tools/oveja/` (ADR-052) y los dibujos de
+   `tools/dos-horas/hilo.py` (Copito, burbujas, sellos). Estilo del ADR-053: una línea de subtítulo, zoom lento por escena
+   y una prueba real con su `fuente()`.
+2. El primer segundo ya es el problema: el chat con "sip, ahí estaré" y, a los 3 s, el bot que contesta "No entendí.
+   Escribe 1 para confirmar". El último reel perdió al 73 % en los primeros 3 segundos.
+3. La serie sí dice "IA" porque ese es su tema, pero el avatar del cliente de citas (agente-redes/avatar-citas.md) pide
+   que la palabra salga al final: aquí aparece hasta el segundo 21, y una prueba lo revisa.
+4. La prueba real es el caso del agente de citas del estudio de pilates, sin nombres. La regla de Johan "no más parches, la
+   IA debe entender" es el mensaje: "No le pusimos otro botón. Le enseñamos a la IA a entender".
+5. Sin precio ni oferta. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+
+**Costo.** Unos 1,5 minutos de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "la gente escribe sip: la IA entiende, el botón no".
+
+**Versión con el gancho del kit (28 dic 2026).** Antes de mandarlo a la voz, Johan pidió pasarlo "con los mejores
+ganchos". Siguiendo la regla 1 del kit (ADR-055): la voz abre con "Tu clienta dijo sí…" (4 palabras, una contradicción
+que se resuelve en 2 s con "y tu bot no entendió"), Lion sale grande desde el cuadro 0 y el mensaje "sip, ahí estaré" ya
+está en el celular con un visto verde que se vuelve una X roja. El resto del reel no cambia (43,4 s).
+
 ## ADR-055: el kit de videos aprobado y los reels que esperan turno (28 dic 2026)
 
 **Contexto.** Johan aprobó probar con las herramientas, los ganchos y los guiones del 24 dic, y pidió dejarlos guardados
@@ -945,6 +972,31 @@ agenda: el primer cuadro es Mila pintando, el celular vibrando con "¿Cupo hoy?"
 hashtags nuevos.
 Llega al servidor igual que el ADR-056: con `mudar_agentvents_oracle.bat` desde el PC en `develop`.
 
+## ADR-057: "Mami, ¿jugamos?", capítulo 1 de la serie de la profe de pilates (28 dic 2026)
+
+**Contexto.** Del perfil de Simón Pulgarín salió que lo que más se ve son personajes que vuelven, como una serie de
+familia. Johan pidió llevarlo "a lo real": una profe de pilates que tiene una hija pequeña, y animarlo "con gancho y
+branding emocional".
+
+**Decisión.**
+1. `tools/jugamos/`: 43,6 s, 12 escenas, con el motor 2D de `tools/dia1` (Node y `@napi-rs/canvas`). Personajes nuevos:
+   Caro (coneja, profe de pilates) y la niña (conejita en pijama). Son inventados: no se parecen a la clienta real ni a su
+   hija, y la alumna del chat ("Laura") también es inventada. La niña es menor: nada de nombre, cara o voz reales.
+2. Gancho (regla 1 del kit): el primer cuadro ya se mueve, dice dos palabras ("Mami, ¿jugamos?") y Lion sale grande abajo.
+3. Marca emocional: la espera se pone gris y fría (`gris()`, piano solo); con el ayudante vuelven el color y la música;
+   cierra con un abrazo, "Él cuida tu agenda. Tú, a los tuyos." y la frase del avatar "Agenda llena sin vivir pegada al
+   celular". La voz dice "ayudante", no "agente" ni "IA" (avatar-citas).
+4. Lo que hace el ayudante en pantalla es lo que hace el agente de citas del estudio de pilates: revisar las clases que le
+   quedan a la alumna y el cupo antes de mover la clase, y confirmarla.
+5. Sin precio ni oferta. Cierra con "Comenta GUÍA y te mando los 3 mensajes" y anuncia la parte 2 (la alumna que cancela
+   una hora antes). Va a `contenido/voz` con `.prueba` MANUAL: lo publica Johan.
+
+**Ojo.** Antes de publicarlo, Johan le pide permiso a la clienta si va a decir que está inspirado en su estudio.
+
+**Costo.** Un minuto de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "la niña pregunta, el ayudante contesta, Caro juega".
+
 ## ADR-058: reels que mezclan 3D y 2D: "¿Cuántos dejaste en visto?" (28 dic 2026)
 
 **Contexto.** A Johan le gustó el estilo de "La silla vacía" (ADR-045), pero todo en 3D tarda más de una hora. Escogió la
@@ -957,8 +1009,8 @@ mezcla, con los ganchos nuevos del 28 dic.
    segundo. Así no cambia de cara entre escenas.
 3. **Motor compartido.** `historia/tomas.py` expone `correr(tomas)`; cada historia nueva es una carpeta con su guion, sus
    tomas y su `sonido_*.py`.
-4. **Plan.** El guion acepta `estilo`, `titular`, `ritmo`, `leer` y `baja` (corre el subtítulo para no tapar algo). La regla de 3,2 s sigue: solo la toma marcada para
-   leer llega a 3,8 s.
+4. **Plan.** El guion acepta `estilo`, `titular`, `ritmo`, `leer` y `baja` (corre el subtítulo para no
+   tapar algo). La regla de 3,2 s sigue: solo la toma marcada para leer llega a 3,8 s.
 
 **El truco que enseña.** Mantener presionado el chat y ponerlo en una lista llamada "Por responder". WhatsApp Business está
 pasando las etiquetas a "listas" poco a poco: la descripción avisa que en algunos celulares todavía dice "Etiqueta".

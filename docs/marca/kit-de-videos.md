@@ -42,6 +42,7 @@ Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La 
 | "Nosotros te confirmamos" | @the_lavishco | 3,3 millones | Hecho: `tiza-nosotros` |
 | "¿Otra vez plantada?" | Nuestro | Sin original | Hecho: `tiza-plantada` |
 | "¿Qué le dijo a tu cliente?" | Nuestro, del reel de Meta | Sin original | Hecho: `reel-meta-lion` versión 2 |
+| "Mami, ¿jugamos?" | Nuestro, de la serie de familia de Simón Pulgarín | Sin original | Hecho: `lion-jugamos` (ADR-057) |
 | "¿Cuántos dejaste en visto?" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `lion3d-en-visto` |
 | "No hagas esto mientras espera" | @thezeinakhoury | 7,7 millones | Libre |
 | "Mi familia cuando no contesto" | "What my family thinks when I don't answer the phone" | 18 millones | Libre |
