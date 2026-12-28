@@ -1,0 +1,9 @@
+[
+  {"inicio": 0.1, "fin": 4.4, "voz": "Una clienta te escribió a las nueve y cuarenta de la noche."},
+  {"inicio": 4.6, "fin": 6.0, "voz": "No le contestaste."},
+  {"inicio": 6.2, "fin": 8.0, "voz": "Ya tomó la decisión."},
+  {"inicio": 8.2, "fin": 10.5, "voz": "Se fue con el que sí respondió."},
+  {"inicio": 10.7, "fin": 12.6, "voz": "No perdiste por precio."},
+  {"inicio": 12.8, "fin": 14.8, "voz": "Perdiste por silencio."},
+  {"inicio": 15.0, "fin": 20.4, "voz": "Comenta GUÍA y te mando los tres mensajes para que no te pase."}
+]
