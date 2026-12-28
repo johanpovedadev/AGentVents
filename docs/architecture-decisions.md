@@ -903,7 +903,7 @@ generación de video de pago".
 
 **Para recordarlo:** "una línea, siempre en movimiento, y la prueba con su fuente".
 
-## ADR-054: el kit de videos aprobado y los reels que esperan turno (28 dic 2026)
+## ADR-055: el kit de videos aprobado y los reels que esperan turno (28 dic 2026)
 
 **Contexto.** Johan aprobó probar con las herramientas, los ganchos y los guiones del 24 dic, y pidió dejarlos guardados
 para los próximos videos. Estaban en una carpeta de trabajo que los agentes del repo no leen.
