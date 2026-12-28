@@ -1,0 +1,9 @@
+[
+  {"inicio": 0.1, "fin": 3.1, "voz": "Te escribió a las 9:47."},
+  {"inicio": 3.35, "fin": 6.1, "voz": "Estabas cerrando… y no contestaste."},
+  {"inicio": 6.4, "fin": 9.6, "voz": "A las siete ya tenía cita en otro lado."},
+  {"inicio": 9.9, "fin": 13.2, "voz": "Truco: deja lista una respuesta para la noche."},
+  {"inicio": 13.4, "fin": 17.75, "voz": "Ya te leí. Mañana a las 8 te paso los horarios."},
+  {"inicio": 18.05, "fin": 20.3, "voz": "Así no se va mientras duermes."},
+  {"inicio": 20.6, "fin": 24.0, "voz": "Comenta GUÍA y te mando el paso a paso."}
+]

@@ -462,3 +462,25 @@ test('el reel "¿A qué hora te queda bien?" (ADR-052): cabe a 4 sílabas por se
   assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho'), leer('txt')].join(' '), /\bIA\b|agente|chatbot|automatiza|\$|precio|oferta/i);
   assert.equal(leer('prueba').trim(), 'MANUAL');
 });
+
+test('el reel "Te escribió a las 9:47" (28 dic): cabe en su tramo, la voz dice lo del dibujo y enseña sin vender', () => {
+  const raiz = path.join(__dirname, '..', '..');
+  const leer = (ext) => fs.readFileSync(path.join(raiz, 'contenido', 'voz', `lion-9-47.${ext}`), 'utf8');
+  const lineas = pv.leerLineas(leer('voz.json'));
+  // La voz lee "9:47" y "8" en palabras: se cuentan así.
+  const silabas = (t) => (t.toLowerCase().replace(/9:47/g, 'nueve cuarenta y siete').replace(/\b8\b/g, 'ocho')
+    .replace(/whatsapp/g, 'guasap').replace(/([gq])u(?=[eiéí])/g, '$1').match(/[aeiouáéíóú]+/g) || []).length;
+  const guion = fs.readFileSync(path.join(raiz, 'tools', 'nueve-47', 'guion.py'), 'utf8');
+  const dur = Number(guion.match(/^DUR = ([\d.]+)/m)[1]);
+  const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), dur);
+  assert.equal(pasaDelFinal, 0);
+  for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+  const dibujo = [...guion.matchAll(/^\s+\([\d.]+, [\d.]+, "(.+)"\),$/gm)].map((m) => m[1]);
+  assert.deepEqual(lineas.map((l) => l.voz), dibujo);
+  assert.match(lineas[0].voz, /^Te escribió a las 9:47/, 'el gancho es lo primero que se oye');
+  assert.match(leer('txt'), /Respuestas rápidas/);
+  assert.match(leer('txt'), /Comenta GUÍA/);
+  assert.doesNotMatch([...lineas.map((l) => l.voz), leer('gancho'), leer('txt')].join(' '), /\$|precio|oferta|cupos/i);
+  assert.equal(leer('prueba').trim(), 'MANUAL');
+  assert.equal(leer('redes').trim(), 'instagram,tiktok,youtube');
+});
