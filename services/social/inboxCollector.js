@@ -1,4 +1,5 @@
 const licenseService = require('../licenseService');
+const { tenantPropio } = require('../negocioPropio');
 
 /**
  * Escucha de mensajes de redes (Instagram Direct y Messenger).
@@ -16,6 +17,7 @@ const licenseService = require('../licenseService');
  */
 
 const MAX_CRM_MESSAGES = 40;
+const NO_TENANT = 'No sé de qué tenant es la cuenta conectada: define SOCIAL_INBOX_TENANT_ID o SOCIAL_TENANT_ID.';
 const SOURCES = { instagram: 'INSTAGRAM', facebook: 'FACEBOOK' };
 const TAG_PREFIX = { instagram: 'ig', facebook: 'fb' };
 
@@ -24,21 +26,35 @@ function defaultDeps() {
     db: require('./db'),
     inbox: require('./connectors/metaInbox'),
     loadLicenses: licenseService.loadLicenses,
-    crm: require('../lionPlatformClient')
+    crm: require('../lionPlatformClient'),
+    negocio: tenantPropio
   };
 }
 
 /**
- * Tenant dueño de la cuenta conectada: SOCIAL_INBOX_TENANT_ID si está, si no el
- * de la cuenta propia de Instagram registrada en social.account.
+ * Tenant dueño de la cuenta conectada (de quién son los mensajes que llegan a la página de Meta).
+ *
+ * En fácil: antes la escucha solo sabía de quién eran los mensajes si se lo decían con SOCIAL_INBOX_TENANT_ID o si
+ * había UNA sola cuenta propia de Instagram anotada. Desde el 20 dic (ADR-029) los demás agentes trabajan para tu
+ * negocio "Lion" y no para el 1; si quedan cuentas en dos negocios, la escucha ya no sabía cuál era y terminaba con
+ * código 1 cada 2 horas. Ahora busca igual que los demás.
+ *
+ * Técnico, en orden: SOCIAL_INBOX_TENANT_ID → SOCIAL_TENANT_ID → la única cuenta propia de Instagram en social.account
+ * → el negocio propio por slug (services/negocioPropio.js, SOCIAL_TENANT_SLUG, por defecto "lion").
+ * Para recordarlo: "primero lo que dice el .env, después lo que dice la base, al final el nombre".
  */
-async function resolveTenant(db, env = process.env) {
-  if (env.SOCIAL_INBOX_TENANT_ID) return String(env.SOCIAL_INBOX_TENANT_ID);
+async function resolveTenant(db, env = process.env, negocio = null) {
+  for (const key of ['SOCIAL_INBOX_TENANT_ID', 'SOCIAL_TENANT_ID']) {
+    const value = String(env[key] || '').trim();
+    if (value) return value;
+  }
   const rows = await db.query(
     "SELECT DISTINCT tenant_id FROM social.account WHERE active AND NOT is_competitor AND platform = 'instagram' ORDER BY tenant_id"
   );
   if (rows.length === 1) return String(rows[0].tenant_id);
-  return null;
+  if (!negocio) return null;
+  const propio = await negocio({ env });
+  return propio && propio.success ? String(propio.id) : null;
 }
 
 function contactTag(platform, contactId) {
@@ -111,7 +127,7 @@ async function loadProspectsByTag(crm) {
 }
 
 async function collectMessages(deps = {}, env = process.env) {
-  const { db, inbox, loadLicenses, crm } = { ...defaultDeps(), ...deps };
+  const { db, inbox, loadLicenses, crm, negocio } = { ...defaultDeps(), ...deps };
   const [run] = await db.query("INSERT INTO social.job_run (job) VALUES ('inbox') RETURNING id");
   const result = {
     conversaciones: 0,
@@ -130,9 +146,9 @@ async function collectMessages(deps = {}, env = process.env) {
     await finish('FAILED');
     return { success: false, error: licenses.error, result };
   }
-  const tenantId = await resolveTenant(db, env);
+  const tenantId = await resolveTenant(db, env, negocio);
   if (!tenantId) {
-    const error = 'No sé de qué tenant es la cuenta conectada: define SOCIAL_INBOX_TENANT_ID.';
+    const error = NO_TENANT;
     result.errores.push(error);
     await finish('FAILED');
     return { success: false, error, result };
@@ -223,4 +239,14 @@ function shouldNotify(outcome, now = new Date(), morningHour = Number(process.en
   return failed && hourBogota(now) === morningHour;
 }
 
-module.exports = { collectMessages, formatSummary, shouldNotify, realErrors, hourBogota, resolveTenant, contactTag, saveConversation, NOT_CONFIGURED };
+/**
+ * Código de salida para PM2. El vigía de Jarvis avisa "falló en su última corrida" cuando no es 0, así que
+ * "todavía no sé de quién es la cuenta" sale con 0 (Johan, 27 nov 2026: sin redes conectadas, nada) y una falla de
+ * verdad sigue saliendo con 1 (por ejemplo, Lion Platform no responde a las licencias: eso nunca se calla).
+ */
+function exitCode(outcome) {
+  if (outcome.success) return 0;
+  return outcome.error === NO_TENANT ? 0 : 1;
+}
+
+module.exports = { collectMessages, formatSummary, shouldNotify, realErrors, hourBogota, resolveTenant, contactTag, saveConversation, exitCode, NOT_CONFIGURED };
