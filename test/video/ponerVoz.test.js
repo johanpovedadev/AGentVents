@@ -365,8 +365,18 @@ test('recortar silencio: la voz simulada no se toca y si FFmpeg falla queda el a
 test('los videos corregidos el 25 dic tienen versión nueva para que Jarvis los rehaga y te los mande', () => {
   const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
   const version = (n) => fs.readFileSync(path.join(dir, `${n}.version`), 'utf8').trim();
-  for (const n of ['navidad-24-movimiento', 'tres-trucos-whatsapp', 'tiza-llego-tarde', 'lion3d-mensaje-ausencia', 'ano-nuevo-31', 'citas-9pm', 'pedidos-hora-pico']) assert.equal(version(n), '2', n);
+  for (const n of ['navidad-24-movimiento', 'tres-trucos-whatsapp', 'tiza-llego-tarde', 'lion3d-mensaje-ausencia', 'citas-9pm', 'pedidos-hora-pico']) assert.equal(version(n), '2', n);
   assert.equal(version('lion3d-silla-vacia'), '3');
+});
+
+test('Año Nuevo aprobado (28 dic): versión 3 para que Jarvis te lo mande con voz y con el texto del regalo', () => {
+  const dir = path.join(__dirname, '..', '..', 'contenido', 'voz');
+  assert.equal(fs.readFileSync(path.join(dir, 'ano-nuevo-31.version'), 'utf8').trim(), '3');
+  const texto = fs.readFileSync(path.join(dir, 'ano-nuevo-31.txt'), 'utf8');
+  assert.match(texto, /Comenta GUÍA y te mando los 3 mensajes/);
+  assert.doesNotMatch(texto, /\$\s?\d|precio|descuento|oferta/i);
+  const redes = fs.readFileSync(path.join(dir, 'ano-nuevo-31.redes'), 'utf8').trim().split(',');
+  assert.deepEqual(redes, ['instagram', 'tiktok', 'youtube'], 'sin Facebook: allá sale en público');
 });
 
 test('el reel de la oveja (ADR-047): hablado a 4 sílabas por segundo no se monta, dice de dónde sale el dato y lo sube Johan', () => {
