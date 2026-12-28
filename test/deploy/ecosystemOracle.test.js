@@ -99,3 +99,11 @@ test('el instalador conserva las llaves que solo están en el servidor, sin most
   assert.match(sh, /grep -qE "\^\$k=" "\$NUEVO\/\.env"/, 'si la llave ya viene del PC, gana la del PC');
   assert.doesNotMatch(sh, /echo[^\n]*\$linea/, 'nunca muestra una llave');
 });
+
+test('el instalador reinicia Caddy después de cambiar la carpeta, para que los videos no den 404 (28 dic 2026)', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  const reinicio = sh.indexOf('docker restart lion-stack-caddy-1');
+  assert.ok(reinicio > sh.indexOf('mv "$NUEVO" "$DEST"'), 'después del cambio de carpeta');
+  assert.ok(reinicio < sh.indexOf('== 6. Tareas en PM2'), 'antes de arrancar las tareas');
+  assert.match(sh, /sudo -n docker restart lion-stack-caddy-1[^\n]*\|\| echo "AVISO/, 'si falla, avisa y sigue');
+});
