@@ -20,6 +20,17 @@ Casos que cubren el multi-tenant y las licencias:
 - `test/social/accountService.test.js`: no se registran cuentas sin licencia.
 - `test/social/socialReportService.test.js`: sin licencia no se consulta la base.
 
+## Pruebas del receptor en Python (ADR-062)
+
+```bash
+pip install -r receptor/requirements-dev.txt
+export RECEPTOR_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/postgres RECEPTOR_TEST_REDIS_URL=redis://127.0.0.1:6390/0
+pytest --cov=receptor
+```
+
+Sin esas dos variables, las pruebas que necesitan Postgres o Redis de verdad se saltan. En CI (job `receptor`) corren
+siempre. Ninguna llama a la red ni a una IA: el destino es un transporte falso de `httpx`.
+
 ## Prueba contra Postgres real (antes de subir cambios de SQL)
 
 ```bash

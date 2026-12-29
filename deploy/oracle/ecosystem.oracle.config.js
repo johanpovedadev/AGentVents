@@ -65,5 +65,13 @@ const servicios = [
   { name: 'agentvents-webhooks', script: 'scripts/socialWebhooks.js', autorestart: true },
 ];
 
+// Receptor de avisos en Python (29 dic 2026, ADR-062): apagado hasta instalarlo una vez con
+// deploy/oracle/instalar_receptor.sh, que crea su entorno de Python en ~/.venvs/receptor. Sin ese entorno no se registra.
+// Sale con 78 si falta configuración o el puerto 8110 está ocupado, y PM2 no lo reinicia (stop_exit_codes).
+const RECEPTOR_PYTHON = process.env.RECEPTOR_PYTHON || require('path').join(require('os').homedir(), '.venvs', 'receptor', 'bin', 'python');
+if (require('fs').existsSync(RECEPTOR_PYTHON)) {
+  servicios.push({ name: 'agentvents-receptor', script: RECEPTOR_PYTHON, args: '-m receptor', interpreter: 'none', autorestart: true });
+}
+
 // El env de cada tarea se suma al de base (NODE_ENV y TZ siempre quedan).
 module.exports = { apps: [...tareas, ...servicios].map(({ job, ...t }) => ({ ...base, ...t, env: { ...base.env, ...(t.env || {}) } })), tareas, servicios };

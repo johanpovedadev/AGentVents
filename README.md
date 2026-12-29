@@ -1,9 +1,11 @@
 # Agente de redes y ventas — Lion Platform
 
-Agente en Node.js que trabaja para Lion Platform en dos frentes:
+Agente en Node.js (con un receptor de avisos en Python) que trabaja para Lion Platform en dos frentes:
 
 - **Redes:** sigue cuentas propias y de la competencia (Instagram y YouTube), guarda una foto diaria de sus métricas y detecta qué publicaciones funcionan comparando cada una contra la mediana de su propia cuenta.
 - **Ventas:** lee el embudo de prospectos de Lion Platform y genera el resumen de canales, las acciones de mejora del embudo y un diagnóstico de ventas con Gemini. También crea prospectos y publica en Facebook e Instagram.
+
+- **Avisos de WhatsApp sin perder ninguno:** el [receptor en Python](receptor/README.md) (FastAPI + PostgreSQL + Redis) guarda cada aviso antes de contestar, lo encola y lo entrega con reintentos y bandeja de fallidos, para que un video viral no haga perder mensajes (ADR-062).
 
 Es **multi-tenant**: cada servicio se entrega solo a los tenants que tienen la licencia correspondiente en Lion Platform (`SOCIAL` para redes, `CRM` para ventas). Lion Platform es la única fuente de verdad de licencias; si no responde, el agente no entrega servicio a nadie (falla cerrado).
 
