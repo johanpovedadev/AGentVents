@@ -55,6 +55,16 @@ Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La 
 Para buscar más: [hoja con 99 ganchos, vistas y enlace](https://docs.google.com/spreadsheets/d/1f7GFnRGTAUlUtryLnn2oJ_wAHhrhfZjnHYjTmeTpm_U/edit?gid=1840097507)
 y [Reuter Labs](https://www.reuterlabs.com/viral-hooks) (90 gratis con vistas).
 
+## Lo que no se vuelve a hacer (29 dic 2026)
+Los 6 reels de prueba del salón quedaron en 0 vistas y "Llegó 30" fue el mejor (385 visualizaciones, 8,36 s de
+promedio, 3 guardados). Por eso no se hace más:
+- Arrancar con pantalla negra y solo texto, o con el título quieto tapando la escena.
+- Pasar de 30 s, o dejar una escena más de 3,5 s.
+- Publicar varias versiones casi iguales (mismo texto, audio y tema) el mismo día: Instagram las toma como repetidas.
+  Una versión por día.
+
+Los videos apartados están en `contenido/descartados/` con su razón.
+
 ## Guardados para los próximos
 `contenido/proximos/` tiene reels terminados que **todavía no** están en la fila de voz. Para mandar uno, se mueven sus
 seis archivos a `contenido/voz/`. Nada se publica sin el ✅ de Johan.
