@@ -11,14 +11,15 @@ const LLENO = {
   PUBLIC_MEDIA_BASE_URL: 'https://media', BRANDING_FICHA: 'ficha.json'
 };
 
-test('tablero: los 9 agentes, solo el clon descartado; con todo puesto los 8 quedan listos y nunca muestra valores', () => {
+test('tablero: los 10 agentes (con el juez ciego), solo el clon descartado; con todo puesto los 9 quedan listos y nunca muestra valores', () => {
   const e = o.estadoOficina({ env: LLENO });
-  assert.equal(e.length, 9);
-  assert.deepEqual(e.map((a) => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(e.length, 10);
+  assert.deepEqual(e.map((a) => a.n), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(e.filter((a) => a.estado === 'descartado').map((a) => a.id), ['clon']);
   assert.ok(e.filter((a) => a.estado !== 'descartado').every((a) => a.estado === 'listo'));
   const t = o.formatEstado(e);
-  assert.match(t, /8 de 8 agentes listos/);
+  assert.match(t, /9 de 9 agentes listos/);
+  assert.match(t, /Juez ciego: 4 versiones por video; juzga con reglas fijas, sin gastar IA/);
   assert.match(t, /Jefe \(Lion\): revisa con reglas fijas/);
   assert.match(t, /Analista: mide Instagram y TikTok/);
   assert.match(t, /busca en YouTube Shorts, Instagram, TikTok \(Apify, de pago\)/);
@@ -30,7 +31,7 @@ test('tablero: los 9 agentes, solo el clon descartado; con todo puesto los 8 que
 
 test('tablero vacío: dice en palabras qué le falta a cada uno', () => {
   const t = o.formatEstado(o.estadoOficina({ env: {} }));
-  assert.match(t, /4 de 8 agentes listos/);
+  assert.match(t, /5 de 9 agentes listos/);
   assert.match(t, /faltan DATABASE_URL, LION_PLATFORM_BASE_URL/);
   assert.match(t, /sale sin voz/);
   assert.match(t, /no tiene de dónde buscar/);
@@ -39,6 +40,14 @@ test('tablero vacío: dice en palabras qué le falta a cada uno', () => {
   assert.match(t, /con la ficha base de Lion/);
   assert.match(t, /✅ 8\. Jefe \(Lion\)/);
   assert.match(t, /🚫 9\. Clonación de cara/);
+  assert.match(t, /✅ 10\. Juez ciego/);
+});
+
+test('tablero: el juez ciego se apaga con GUION_VERSIONES=1 y dice cuando juzga con IA', () => {
+  const apagado = o.estadoOficina({ env: { GUION_VERSIONES: '1' } }).find((a) => a.id === 'juez');
+  assert.equal(apagado.estado, 'apagado');
+  const ia = o.estadoOficina({ env: { JUEZ_IA: '1', ALLOW_REAL_AI: '1', GEMINI_API_KEY: 'g', GUION_VERSIONES: '3' } }).find((a) => a.id === 'juez');
+  assert.match(ia.motivo, /3 versiones por video; juzga con reglas \+ IA \(Gemini\)/);
 });
 
 test('tablero: casos intermedios de voz, analista sin TikTok e Instagram por token de página', () => {

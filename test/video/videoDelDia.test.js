@@ -212,3 +212,32 @@ test('videoDelDia: sigue el embudo (tutorial si no hubo uno en los últimos 3) y
   assert.deepEqual(await temasRecientes(4, { db: { query: async () => { throw new Error('caída'); } } }), []);
   if (antes === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = antes;
 });
+
+test('videoDelDia: por defecto escribe varias versiones y el juez ciego escoge; si ninguna pasa, lo avisa', async () => {
+  const r = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { ganadores: [ganador] } }),
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4',
+    cargarGanchos: async () => [],
+    cargarTemas: async () => ['agenda y citas', 'tutorial práctico']
+  });
+  assert.equal(r.success, true);
+  assert.ok(r.data.guion.juez.total >= 3);
+  assert.equal(r.data.video.opts.titular, r.data.guion.titular, 'se anima la ganadora');
+  assert.match(formatVideoDelDia(r), /⚖️ Juez ciego \(reglas, sin IA\): ganó la versión/);
+  const malo = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { ganadores: [] } }),
+    escribirGuion: async () => ({ titular: 'Vivía amarrado', texto: 'Comenta CITAS.', juez: { aprobado: false, puntaje: 40, tabla: [{ motivos: ['el gancho habla en primera persona'] }] } }),
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4',
+    cargarGanchos: async () => [],
+    cargarTemas: async () => []
+  });
+  assert.ok(malo.data.avisos.some((a) => /Ningún guion pasó al juez ciego: el gancho habla en primera persona/.test(a)));
+  const bajo = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { ganadores: [] } }),
+    escribirGuion: async () => ({ titular: 'Hola', texto: 'Comenta CITAS.', juez: { aprobado: false, puntaje: 40, tabla: [{ motivos: [] }] } }),
+    produceVideo: okVideo(), enviarABandeja: () => 'x.mp4', cargarGanchos: async () => [], cargarTemas: async () => []
+  });
+  assert.ok(bajo.data.avisos.some((a) => /la mejor sacó 40\/100/.test(a)));
+});

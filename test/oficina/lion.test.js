@@ -55,3 +55,11 @@ test('jornada con Lion: si devuelve el video no te llega el archivo, sí el moti
   assert.equal(o.videoDeLaJornada(bien).archivo, 'v.mp4');
   assert.match(o.formatJornada(bien), /🦁 Lion aprobó\./);
 });
+
+test('video: Lion lo devuelve si el juez ciego no aprobó ningún guion', () => {
+  const con = (juez) => lion.revisarVideo({ success: true, data: { guion: { descripcion: 'CITAS', juez }, video: { archivo: 'a', duracionS: 20 } } });
+  assert.match(con({ aprobado: false, puntaje: 40, tabla: [{ motivos: ['dura unos 30 s y el tope es 25 s'] }] }).motivos[0], /ningún guion pasó el juez ciego \(dura unos 30 s/);
+  assert.match(con({ aprobado: false, puntaje: 40, tabla: [{ motivos: [] }] }).motivos[0], /la mejor sacó 40\/100/);
+  assert.match(con({ aprobado: false, puntaje: 40 }).motivos[0], /la mejor sacó 40\/100/);
+  assert.equal(con({ aprobado: true, puntaje: 90, tabla: [] }).veredicto, 'aprobado');
+});

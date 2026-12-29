@@ -13,7 +13,7 @@ const AGENTES = [
   { job: 'collect', nombre: 'Recolector de métricas', rol: 'trae las vistas de tus videos de Instagram, YouTube y TikTok', haciendo: 'midiendo las vistas de tus videos', pm2: 'agentvents-redes-metricas' },
   { job: 'inbox', nombre: 'Escucha de mensajes', rol: 'lee los mensajes de Instagram y Messenger, como los que dicen GUÍA', haciendo: 'leyendo tus mensajes nuevos', pm2: 'agentvents-redes-mensajes' },
   { job: 'estudio', nombre: 'Investigador de virales', rol: 'estudia qué duración, hora y gancho rinden más', haciendo: 'estudiando los virales de la semana', pm2: 'agentvents-oficina', cron: '0 9 * * 1' },
-  { job: 'video', nombre: 'Editor del video del día', rol: 'arma el video con Lion: guion, descripción con GUÍA y voz', haciendo: 'armando el video del día con Lion', pm2: 'agentvents-oficina' },
+  { job: 'video', nombre: 'Editor del video del día', rol: 'arma el video con Lion: el mejor de 4 guiones según el juez ciego, descripción con CITAS y voz', haciendo: 'armando el video del día con Lion', pm2: 'agentvents-oficina' },
   { job: 'analista', nombre: 'Analista semanal', rol: 'mide qué video trajo chats con GUÍA y propone la semana', haciendo: 'midiendo qué video trajo chats con GUÍA', pm2: 'agentvents-analista' },
   // Los demás agentes que ya corren en el servidor (20 dic 2026, ADR-026): anotan sus corridas con scripts/conRegistro.js.
   { job: 'referentes', nombre: 'Espía de referentes', rol: 'mira qué publican Dan Martell, Alex Hormozi y el nicho', haciendo: 'revisando las cuentas de referentes', pm2: 'agentvents-referentes' },
