@@ -53,9 +53,6 @@ de sus reels de prueba en Instagram (captura del 29 dic). Antes de armar un reel
 retención de "Llegó 30". Es la mejor pista que tenemos, no una ley: si un reel nuevo rompe una regla y le va mejor, se
 cambia la regla con sus números.
 
-**En fácil:** es la lista de "eso ya lo probamos y no sirvió". **Técnico:** un registro de *anti-patrones*. Truco: *anti*
-es "contra" y *patrón* es "molde": el molde que no se repite.
-
 ## Reglas
 1. Primer cuadro: una escena que ya se mueve, máximo 4 palabras y Lion grande.
 2. Escena nueva cada 2,5 a 3 s. La del mensaje para copiar puede durar más, porque hay que leerla.

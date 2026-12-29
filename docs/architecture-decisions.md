@@ -1078,8 +1078,6 @@ subirlos en días distintos y comparar cuántos siguen en el segundo 3.
 
 **Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin tokens de IA.
 
-**Para recordarlo:** "si se queda quieto, se va".
-
 ## ADR-061: comentarios sin perder cuando un video se vuelve viral (29 dic 2026)
 
 **Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder". Al
@@ -1150,5 +1148,3 @@ adelante". Hasta hoy el cierre era "Comenta GUÍA".
 3. **Reels sin publicar.** Los 5 educativos en tiza se rehicieron con el cierre nuevo y versión 2 (Jarvis los rehace y
    los vuelve a mandar con voz). En `contenido/proximos/`, `tiza-nosotros` y `tiza-plantada` también. Los demás reels
    de la fila tienen GUÍA dibujado o en 3D y no se tocaron.
-
-**Para recordarlo:** "seguir para aprender, CITAS para recibir".
