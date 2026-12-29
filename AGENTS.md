@@ -59,7 +59,7 @@ services/
     horarios.js          mejores horarios para publicar según TUS videos frente a lo normal de tu cuenta (ADR-036)
     collector.js         recolector diario
     commentAgent.js      agente de comentarios (respuesta, reintentos y bandeja de fallidos en social.comment_reply)
-    filaComentarios.js   fila del timbre de Meta: apunta primero, 2 a la vez, barrido de reintentos (ADR-060)
+    filaComentarios.js   fila del timbre de Meta: apunta primero, 2 a la vez, barrido de reintentos (ADR-061)
     inboxCollector.js    escucha de mensajes (Instagram Direct y Messenger) → social.message y Lion Platform
     connectors/metaInbox.js  conversaciones de la página vía Graph API
     accountService.js    registrar cuentas

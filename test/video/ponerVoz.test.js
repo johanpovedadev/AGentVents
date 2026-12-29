@@ -425,7 +425,7 @@ test('lo que Jarvis manda para pegar nunca empieza con 🎙 ni 🎬, ni trae not
 test('los reels de citas cierran regalando los 3 mensajes, y el regalo existe listo para mandar', () => {
   const dir = path.join(__dirname, '..', '..', 'contenido');
   const CIERRE = 'te mando los 3 mensajes que uso para que no te dejen plantado en una cita';
-  for (const n of ['citas-9pm', 'ano-nuevo-31', 'tiza-llego-tarde', 'lion-oveja-tres-segundos']) {
+  for (const n of ['citas-9pm', 'ano-nuevo-31', 'tiza-llego-tarde', 'lion-oveja-tres-segundos', 'tiza-en-visto', 'tiza-once-noche', 'tiza-pausa', 'tiza-por-escrito', 'tiza-diez-minutos']) {
     assert.ok(fs.readFileSync(path.join(dir, 'voz', `${n}.txt`), 'utf8').includes(CIERRE), `${n}: cierre con el regalo`);
   }
   const regalo = fs.readFileSync(path.join(dir, 'regalos', 'tres-mensajes-citas.txt'), 'utf8');
@@ -563,4 +563,32 @@ test('el reel "Mami, ¿jugamos?" (profe de pilates, cap. 1): cabe a 4 sílabas p
   assert.doesNotMatch([voz, leer('txt')].join(' '), /\bBri\b|Brigitte|noventa y seis/i, 'personajes inventados: sin nombres ni cifras del estudio real');
   assert.equal(leer('prueba').trim(), 'MANUAL');
   assert.deepEqual(leer('redes').trim().split(','), ['instagram', 'tiktok', 'youtube']);
+});
+
+test('los 5 educativos en tiza (29 dic): formato de "Llegó 30", menos de 25 s, la voz cabe y el gancho es lo primero que se oye', () => {
+  const raiz = path.join(__dirname, '..', '..');
+  const silabas = (t) => (t.toLowerCase().replace(/whatsapp/g, 'guasap').replace(/([gq])u(?=[eiéí])/g, '$1').match(/[aeiouáéíóú]+/g) || []).length;
+  const reels = { 'en-visto': 'en_visto', 'once-noche': 'once_noche', pausa: 'pausa', 'por-escrito': 'por_escrito', 'diez-minutos': 'diez_minutos' };
+  const kit = fs.readFileSync(path.join(raiz, 'docs', 'marca', 'kit-de-videos.md'), 'utf8');
+  assert.match(kit, /## Lo que no se vuelve a hacer/, 'el kit guarda lo que no funcionó');
+  for (const [reel, historia] of Object.entries(reels)) {
+    const n = `tiza-${reel}`;
+    const leer = (ext) => fs.readFileSync(path.join(raiz, 'contenido', 'voz', `${n}.${ext}`), 'utf8');
+    const guion = fs.readFileSync(path.join(raiz, 'tools', 'tiza', 'historias', `${historia}.py`), 'utf8');
+    // Duración del video = suma de LARGOS de su historia. Regla del kit (29 dic): los de más de 25 s no funcionaron.
+    const dur = guion.match(/^LARGOS = \[([\d., ]+)\]/m)[1].split(',').reduce((a, b) => a + Number(b), 0);
+    assert.ok(dur >= 18 && dur <= 25, `${n}: dura ${dur} s`);
+    const lineas = pv.leerLineas(leer('voz.json'));
+    const { plan, pasaDelFinal } = pv.programarFrases(lineas, lineas.map((l) => silabas(l.voz) / 4), dur);
+    assert.equal(pasaDelFinal, 0, `${n}: la voz no se pasa del final`);
+    for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `${n}: la frase ${i + 1} no cabe: ${lineas[i].voz}`);
+    const gancho = leer('gancho').trim().toLowerCase().replace(/11/, 'once').replace(/[¿?.]/g, '');
+    assert.ok(lineas[0].voz.toLowerCase().replace(/[¿?.]/g, '').startsWith(gancho.slice(0, 12)), `${n}: la voz abre con el gancho`);
+    assert.match(lineas.at(-1).voz, /Guárdalo y mándaselo a tu socia\. Comenta GUÍA\./);
+    assert.match(guion, /TEXTO_FIN/, `${n}: cierra con Lion y "Comenta GUÍA"`);
+    assert.match(guion, /leon\(/, `${n}: Lion sale en el video, no solo al final`);
+    assert.ok(kit.includes(`\`${n}\``), `${n}: está en la tabla de ganchos del kit`);
+    assert.equal(leer('prueba').trim(), 'MANUAL');
+    assert.equal(leer('redes').trim(), 'instagram,tiktok,youtube');
+  }
 });
