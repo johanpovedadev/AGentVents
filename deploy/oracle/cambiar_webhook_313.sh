@@ -5,7 +5,7 @@
 #   receptor  → Evolution le avisa al receptor (8110), que anota, pone en fila y le entrega a la escucha (8099).
 #   directo   → como antes: Evolution le avisa directo a la escucha. Es la vuelta atrás si algo sale mal.
 #
-# En fácil: es cambiar el acceso directo. Truco: "receptor para la avalancha, directo para volver atrás".
+# En fácil: es cambiar el acceso directo.
 # Ojo: deploy/oracle/escucha_313.sh de saas-bot vuelve a poner "directo" cada vez que se corre. Después de correrlo,
 # corre otra vez este script con "receptor".
 #

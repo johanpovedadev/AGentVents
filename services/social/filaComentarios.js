@@ -9,8 +9,7 @@
  *   3. Cada minuto un barrido revisa la base: reintenta los que fallaron (cuando les toca) y retoma los que quedaron a
  *      medias por un reinicio.
  *
- * Técnico: productor/consumidor con concurrencia limitada (worker pool) sobre una cola en Postgres. Truco para recordar:
- * "apunto, atiendo de a poquitos, barro lo que quedó".
+ * Técnico: productor/consumidor con concurrencia limitada (worker pool) sobre una cola en Postgres.
  */
 
 const { handleBatch } = require('./commentAgent');

@@ -162,7 +162,7 @@ async function decide(comment, { ai, turn = 0 } = {}) {
 
 /**
  * Reintentos con espera que crece (backoff): 1 min y luego 5 min. Al tercer fallo el comentario pasa a la bandeja de
- * fallidos (DEAD, en inglés "dead-letter queue") y se le avisa a Johan. Truco: "uno, cinco, a la bandeja".
+ * fallidos (DEAD, en inglés "dead-letter queue") y se le avisa a Johan.
  */
 const MAX_INTENTOS = 3;
 const ESPERAS_MS = [60 * 1000, 5 * 60 * 1000];

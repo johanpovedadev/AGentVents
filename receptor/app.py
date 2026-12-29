@@ -2,8 +2,7 @@
 
 En fácil: Evolution (el que mantiene vinculado el WhatsApp) le avisa al portero cada mensaje que llega. El portero
 revisa la llave, lo anota en la libreta (Postgres), le pasa el número a la fila (Redis) y contesta "recibido" en
-milisegundos. El mensajero (entregador.py) se encarga del resto. Truco: "el portero anota, la fila espera, el agente
-atiende".
+milisegundos. El mensajero (entregador.py) se encarga del resto.
 
 Técnico: webhook receiver con persistencia previa (inbox), idempotencia por clave del mensaje y respuesta rápida
 (acknowledge first, process later). Las rutas de administración piden Bearer token y nunca muestran el texto de los

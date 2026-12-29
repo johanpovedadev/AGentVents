@@ -2,7 +2,7 @@
 
 En fácil: si la escucha del 313 se está reiniciando (pasa en cada actualización de develop), antes el mensaje de WhatsApp
 se perdía. Ahora el mensajero lo intenta otra vez con espera, y si a la quinta no pudo, lo deja en la bandeja de
-fallidos para revisarlo. Truco: "apunto, entrego, y si no abren, vuelvo más tarde".
+fallidos para revisarlo.
 
 Técnico: consumidor (worker) con concurrencia limitada (asyncio.Semaphore), reintentos con backoff exponencial y
 dead-letter. Dos caminos llegan al mismo `procesar`: la fila de Redis (rápida) y el barrido de Postgres (por si Redis

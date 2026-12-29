@@ -1,7 +1,7 @@
 """La libreta del portero: social.evento_entrante en Postgres (migración 011, ADR-062).
 
 En fácil: todo lo que llega se anota aquí antes de entregarlo. Si el programa se reinicia, la libreta sigue ahí y el
-mensajero retoma donde iba. Truco: "lo que no está anotado, no pasó".
+mensajero retoma donde iba.
 
 Técnico:
     - Bandeja de entrada durable (inbox pattern): guardar() antes de responder 200.
@@ -18,7 +18,7 @@ from datetime import datetime
 from typing import Any, Protocol
 
 MAX_INTENTOS = 5
-# Espera antes de cada reintento, en segundos: 2 s, 10 s, 1 min, 5 min. Truco: "dos, diez, uno, cinco, a la bandeja".
+# Espera antes de cada reintento, en segundos: 2 s, 10 s, 1 min, 5 min.
 ESPERAS_S = (2, 10, 60, 300)
 # Un ENTREGANDO que nadie tocó en este tiempo es de un mensajero que se cayó.
 COLGADO_S = 120

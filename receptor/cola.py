@@ -2,7 +2,7 @@
 
 En fácil: el portero anota en la libreta (Postgres) y además le pasa un papelito con el número del aviso al mensajero
 por una fila rápida (Redis). Si la fila se cae, no se pierde nada: el mensajero igual revisa la libreta cada rato
-(barrido). Redis es la velocidad; Postgres es la verdad. Truco: "Redis corre, Postgres recuerda".
+(barrido). Redis es la velocidad; Postgres es la verdad.
 
 Técnico:
     - XADD publica el id del evento (nunca el texto del cliente) en el stream `lion:receptor:eventos`.

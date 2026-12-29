@@ -14,8 +14,6 @@ Piensa en la portería de un edificio un día de mudanza masiva:
 4. **El mensajero** (`entregador.py`) lleva cada paquete a su apartamento (la escucha del 313). Si nadie abre, vuelve
    más tarde; si a la quinta no abren, lo deja en la bandeja de fallidos y avisa a Johan.
 
-Truco: **"el portero anota, la fila espera, el agente atiende"**.
-
 ```mermaid
 flowchart LR
     EVO[Evolution API<br/>WhatsApp] -->|POST aviso| R[Receptor FastAPI<br/>:8110]
@@ -28,7 +26,7 @@ flowchart LR
     E -->|5 fallos| DLQ[Bandeja de fallidos<br/>+ aviso por Jarvis]
 ```
 
-## Términos técnicos (para entrevistas)
+## Conceptos y dónde están
 
 | En fácil | Término | Dónde |
 |---|---|---|

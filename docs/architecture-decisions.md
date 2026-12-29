@@ -1109,13 +1109,10 @@ registro. Una sola tabla evita que la cola y el registro se contradigan. Redis e
 **Límite conocido.** Si Meta publica la respuesta pero la llamada se corta antes de contestarnos, el reintento la
 publica otra vez. Es raro y se prefiere a dejar a alguien sin respuesta.
 
-**Para recordarlo:** "apunto, atiendo de a poquitos, barro lo que quedó; uno, cinco, a la bandeja".
-
 ## ADR-062: receptor de avisos en Python con PostgreSQL y Redis (29 dic 2026)
 
 **Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder", y
-pidió meter de una vez lo que piden en las entrevistas (PostgreSQL, colas con Redis, FastAPI, Swagger, pruebas con
-cobertura). Los comentarios de Meta ya no se pierden (ADR-061). Faltaba WhatsApp: Evolution le avisa directo a la
+pidió dejar listo de una vez PostgreSQL, colas con Redis, FastAPI, Swagger y pruebas con cobertura. Los comentarios de Meta ya no se pierden (ADR-061). Faltaba WhatsApp: Evolution le avisa directo a la
 escucha del 313 (saas-bot), y si la escucha se está reiniciando (cada actualización de develop) o se atasca, el aviso se
 pierde, porque Evolution no lo guarda. Johan eligió AGentVents para el receptor (público, ordenado, con CI al 80 %).
 
@@ -1132,10 +1129,8 @@ pierde, porque Evolution no lo guarda. Johan eligió AGentVents para el receptor
 7. **Apagado por defecto:** `instalar_receptor.sh` lo monta una vez y `cambiar_webhook_313.sh receptor|directo` cambia
    la ruta de Evolution. Sin esos dos pasos, nada cambia en producción. Puertos registrados en saas-bot: 8110 y 6380.
 
-**Por qué no en Node como el resto.** Johan busca trabajo como desarrollador Python y las vacantes piden FastAPI. El
+**Por qué no en Node como el resto.** FastAPI da validación, documentación OpenAPI y async sin esfuerzo. El
 receptor es pequeño, aislado y se habla por HTTP: buen lugar para Python sin mezclar lenguajes en un mismo proceso.
 
 **Límites conocidos.** El orden se respeta salvo en reintentos (un mensaje que falló puede llegar después del
 siguiente). `escucha_313.sh` de saas-bot vuelve a poner la ruta directa cada vez que se corre.
-
-**Para recordarlo:** "el portero anota, la fila espera, el agente atiende; Redis corre, Postgres recuerda".
