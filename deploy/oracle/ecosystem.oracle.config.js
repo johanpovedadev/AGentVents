@@ -57,6 +57,9 @@ const tareas = [
   // al que tenga su .voz.json le pone la voz y lo deja en /publicar. Solo prende la voz (ALLOW_REAL_TTS), no Gemini.
   { name: 'agentvents-poner-voz', script: 'scripts/ponerVoz.js', args: '--telegram', cron_restart: '*/15 7-22 * * *',
     env: { VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' } },
+  // Carruseles (29 dic 2026, ADR-062): 12:30 p. m., uno por día, solo los que tienen aprobado.txt (el sí de Johan a ese
+  // carrusel). Las vueltas de 1:30, 2:30 y 3:30 solo sirven para reintentar; si ya salió el de hoy no hacen nada.
+  conRegistro('carruseles', { name: 'agentvents-carruseles', script: 'scripts/carruselDelDia.js', args: '--telegram', cron_restart: '30 12-15 * * *' }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 

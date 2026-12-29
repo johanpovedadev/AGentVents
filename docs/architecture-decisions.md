@@ -1110,3 +1110,24 @@ registro. Una sola tabla evita que la cola y el registro se contradigan. Redis e
 publica otra vez. Es raro y se prefiere a dejar a alguien sin respuesta.
 
 **Para recordarlo:** "apunto, atiendo de a poquitos, barro lo que quedó; uno, cinco, a la bandeja".
+
+## ADR-062: un carrusel por día, solo (29 dic 2026)
+
+**Contexto.** Hay 3 carruseles de Lion listos desde el 24 de diciembre. Johan: "ponlos para que se suban automáticos uno
+por día por favor". `metaPublisher` ya sabía subir un carrusel a Instagram, pero la bandeja (`queue.js`) maneja un archivo
+por pieza y nada lo subía a una hora.
+
+**Decisión.**
+1. **Una carpeta por carrusel** en `contenido/carruseles/` y una tarea de PM2, `agentvents-carruseles`, a las 12:30 p. m.
+2. **El sí va por carrusel:** solo sale la carpeta que tiene `aprobado.txt`. Es la regla 6 de AGENTS.md: publicar pide
+   aprobación. Un carrusel nuevo no sale por el solo hecho de estar en la fila.
+3. **Uno por día y sin repetir:** el estado queda en `data/carruseles/estado.json`, que sobrevive a las actualizaciones.
+   El día se anota antes de publicar y cada red se marca apenas sale (idempotencia por red).
+4. **Reintentos solo cuando es seguro:** si Meta falla al preparar las láminas, se intenta a la 1:30, 2:30 y 3:30. Si falla
+   justo al publicar, no se sabe si salió: se frena y Jarvis avisa.
+5. **Facebook** recibe las fotos en una sola publicación (`attached_media`). **TikTok no:** su API de fotos exige verificar
+   el dominio de donde baja las imágenes, así que esos se suben a mano.
+
+**Costo.** Cero tokens de IA.
+
+**Para recordarlo:** "calendario de adviento: una ventanita por día, y solo si tiene tu firma".
