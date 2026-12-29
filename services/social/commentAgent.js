@@ -160,41 +160,114 @@ async function decide(comment, { ai, turn = 0 } = {}) {
   return { action: 'REPLY', publicText: pick(SAFE_FALLBACKS, turn), privateText: null, reason: `respaldo (IA ${parsed ? bad : 'sin respuesta válida'})` };
 }
 
-/** Guarda en social.comment_reply. ON CONFLICT: si dos timbres llegan a la vez, solo uno queda. */
+/**
+ * Reintentos con espera que crece (backoff): 1 min y luego 5 min. Al tercer fallo el comentario pasa a la bandeja de
+ * fallidos (DEAD, en inglés "dead-letter queue") y se le avisa a Johan. Truco: "uno, cinco, a la bandeja".
+ */
+const MAX_INTENTOS = 3;
+const ESPERAS_MS = [60 * 1000, 5 * 60 * 1000];
+/** Un PENDING que nadie tocó en este tiempo es de un proceso que se cayó: se vuelve a tomar. */
+const PENDIENTE_HUERFANO_MIN = 5;
+
+function esperaReintento(intento) {
+  return ESPERAS_MS[Math.min(Math.max(intento - 1, 0), ESPERAS_MS.length - 1)];
+}
+
+/**
+ * La tabla social.comment_reply es a la vez el registro y la fila de trabajo (cola en Postgres):
+ *   apuntar(lista) → anota los comentarios como PENDING apenas llegan, ANTES de pensar la respuesta. Si el programa se
+ *                    cae, siguen anotados y el barrido (pendientes) los retoma. Es "persistir primero".
+ *   tomar(c)       → reclama un comentario de forma atómica (un solo INSERT ... ON CONFLICT DO UPDATE ... WHERE): si dos
+ *                    avisos del mismo comentario llegan a la vez, solo uno gana. Devuelve el número de intento o null.
+ *   record(c, r)   → deja el resultado (REPLIED, SKIPPED, FAILED con next_try_at, DEAD).
+ *   soltar(c)      → en modo prueba, borra el PENDING para que una corrida real sí conteste.
+ *   pendientes(n)  → lo que toca reintentar ya: FAILED vencidos y PENDING huérfanos (de Instagram y Facebook).
+ */
 function dbStore(db) {
+  const cols = '(platform, comment_id, post_id, author, comment_text, action, attempts, updated_at)';
   return {
     async seen(platform, commentId) {
-      const rows = await db.query('SELECT 1 FROM social.comment_reply WHERE platform = $1 AND comment_id = $2', [platform, commentId]);
+      const rows = await db.query("SELECT 1 FROM social.comment_reply WHERE platform = $1 AND comment_id = $2 AND action IN ('REPLIED', 'SKIPPED', 'DEAD')", [platform, commentId]);
       return rows.length > 0;
+    },
+    async apuntar(list) {
+      for (const c of list) {
+        await db.query(
+          `INSERT INTO social.comment_reply ${cols} VALUES ($1,$2,$3,$4,$5,'PENDING',0,now()) ON CONFLICT (platform, comment_id) DO NOTHING`,
+          [c.platform, c.commentId, c.postId || null, c.author || null, c.text || null]
+        );
+      }
+    },
+    async tomar(c) {
+      const rows = await db.query(
+        `INSERT INTO social.comment_reply ${cols} VALUES ($1,$2,$3,$4,$5,'PENDING',1,now())
+         ON CONFLICT (platform, comment_id) DO UPDATE SET action = 'PENDING', attempts = social.comment_reply.attempts + 1, updated_at = now()
+         WHERE (social.comment_reply.action = 'PENDING' AND social.comment_reply.attempts = 0)
+            OR (social.comment_reply.action = 'FAILED' AND social.comment_reply.next_try_at <= now())
+            OR (social.comment_reply.action = 'PENDING' AND social.comment_reply.updated_at < now() - make_interval(mins => $6))
+         RETURNING attempts`,
+        [c.platform, c.commentId, c.postId || null, c.author || null, c.text || null, PENDIENTE_HUERFANO_MIN]
+      );
+      return rows.length ? Number(rows[0].attempts) : null;
     },
     async record(c, r) {
       await db.query(
-        `INSERT INTO social.comment_reply (platform, comment_id, post_id, author, comment_text, action, keyword, reply_text, private_sent, reason)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (platform, comment_id) DO NOTHING`,
-        [c.platform, c.commentId, c.postId || null, c.author || null, c.text || null, r.action, r.keyword || null, r.replyText || null, !!r.privateSent, r.reason || null]
+        `INSERT INTO social.comment_reply (platform, comment_id, post_id, author, comment_text, action, keyword, reply_text, private_sent, reason, next_try_at, attempts, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,1,now())
+         ON CONFLICT (platform, comment_id) DO UPDATE SET action = EXCLUDED.action, keyword = EXCLUDED.keyword,
+           reply_text = EXCLUDED.reply_text, private_sent = EXCLUDED.private_sent, reason = EXCLUDED.reason,
+           next_try_at = EXCLUDED.next_try_at, updated_at = now()`,
+        [c.platform, c.commentId, c.postId || null, c.author || null, c.text || null, r.action, r.keyword || null, r.replyText || null, !!r.privateSent, r.reason || null, r.nextTryAt || null]
       );
+    },
+    async soltar(c) {
+      await db.query("DELETE FROM social.comment_reply WHERE platform = $1 AND comment_id = $2 AND action = 'PENDING'", [c.platform, c.commentId]);
+    },
+    async pendientes(limit = 20) {
+      const rows = await db.query(
+        `SELECT platform, comment_id, post_id, author, comment_text FROM social.comment_reply
+         WHERE platform IN ('instagram', 'facebook')
+           AND ((action = 'FAILED' AND next_try_at <= now())
+             OR (action = 'PENDING' AND attempts = 0 AND updated_at < now() - interval '1 minute')
+             OR (action = 'PENDING' AND updated_at < now() - make_interval(mins => $2)))
+         ORDER BY created_at LIMIT $1`,
+        [limit, PENDIENTE_HUERFANO_MIN]
+      );
+      return rows.map((r) => ({ platform: r.platform, commentId: r.comment_id, postId: r.post_id, postText: '', author: r.author || '', text: r.comment_text || '' }));
     }
   };
 }
 
 /**
- * Atiende un comentario de punta a punta: revisa si ya se atendió, decide, responde y lo anota.
- * deps: { store, ai, api: { replyPublic, replyPrivate }, turn, dryRun }
+ * Atiende un comentario de punta a punta: lo reclama (si otro ya lo tiene o ya se atendió, no hace nada), decide,
+ * responde y lo anota. Si la respuesta pública falla, programa el reintento; al tercer fallo va a la bandeja de fallidos.
+ * deps: { store, ai, api: { replyPublic, replyPrivate }, turn, dryRun, now }
  */
 async function handleComment(comment, deps) {
   const { store, api } = deps;
-  if (await store.seen(comment.platform, comment.commentId)) return { status: 'ya-atendido' };
+  const now = deps.now || (() => Date.now());
+  const intento = await store.tomar(comment);
+  if (intento == null) return { status: 'ya-atendido' };
   const d = await decide(comment, deps);
   if (d.action === 'SKIP') {
     await store.record(comment, { action: 'SKIPPED', reason: d.reason });
     return { status: 'saltado', reason: d.reason };
   }
-  if (deps.dryRun) return { status: 'prueba', ...d };
+  if (deps.dryRun) {
+    if (store.soltar) await store.soltar(comment);
+    return { status: 'prueba', ...d };
+  }
   try {
     await api.replyPublic(comment, d.publicText);
   } catch (e) {
-    await store.record(comment, { action: 'FAILED', keyword: d.keyword, replyText: d.publicText, reason: String(e.message).slice(0, 300) });
-    return { status: 'error', reason: e.message };
+    const reason = String(e.message).slice(0, 300);
+    if (intento >= MAX_INTENTOS) {
+      await store.record(comment, { action: 'DEAD', keyword: d.keyword, replyText: d.publicText, reason });
+      return { status: 'perdido', keyword: d.keyword || null, intento, reason: e.message };
+    }
+    const nextTryAt = new Date(now() + esperaReintento(intento));
+    await store.record(comment, { action: 'FAILED', keyword: d.keyword, replyText: d.publicText, reason, nextTryAt });
+    return { status: 'reintento', keyword: d.keyword || null, intento, nextTryAt, reason: e.message };
   }
   let privateSent = false;
   let reason = d.reason || null;
@@ -205,13 +278,18 @@ async function handleComment(comment, deps) {
   return { status: 'respondido', keyword: d.keyword || null, privateSent, publicText: d.publicText, reason };
 }
 
-/** Atiende una lista (la revisión de YouTube), con tope por corrida. */
-async function handleBatch(comments, deps, { max = 20 } = {}) {
+/**
+ * Atiende una lista en orden. `max` es un tope de respuestas por corrida (la revisión de YouTube lo usa: lo que sobra se
+ * ve en la siguiente vuelta). `pausaMs` deja un respiro entre respuestas para no pasarse del límite de Meta.
+ */
+async function handleBatch(comments, deps, { max = 20, pausaMs = 0, dormir = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   const results = [];
   let turn = deps.turn || 0;
   for (const c of comments) {
     if (results.filter((r) => r.status === 'respondido').length >= max) break;
-    results.push({ comment: c, ...(await handleComment(c, { ...deps, turn: turn++ })) });
+    const r = { comment: c, ...(await handleComment(c, { ...deps, turn: turn++ })) };
+    results.push(r);
+    if (pausaMs > 0 && r.status === 'respondido') await dormir(pausaMs);
   }
   return results;
 }
@@ -221,11 +299,13 @@ function summarize(results) {
   const replied = results.filter((r) => r.status === 'respondido');
   const leads = replied.filter((r) => r.keyword);
   const errors = results.filter((r) => r.status === 'error');
-  if (!replied.length && !errors.length) return null;
+  const lost = results.filter((r) => r.status === 'perdido');
+  if (!replied.length && !errors.length && !lost.length) return null;
   const lines = [`💬 Comentarios: ${replied.length} respondidos`];
   for (const l of leads) lines.push(`🔔 ${l.comment.platform}: ${l.comment.author || 'alguien'} pidió ${l.keyword}${l.privateSent ? ' (privado enviado)' : ''}`);
   for (const e of errors) lines.push(`❌ ${e.comment.platform}: ${String(e.reason).slice(0, 120)}`);
+  for (const p of lost) lines.push(`⚠️ ${p.comment.platform}: no pude responderle a ${p.comment.author || 'alguien'}${p.keyword ? ` (pidió ${p.keyword})` : ''} después de ${MAX_INTENTOS} intentos: ${String(p.reason).slice(0, 120)}. Respóndele tú.`);
   return lines.join('\n');
 }
 
-module.exports = { TEXTOS_TIKTOK_GUIA, decide, handleComment, handleBatch, summarize, dbStore, detectKeyword, skipReason, invalidReply, keywordReply, buildPrompt, firstName };
+module.exports = { TEXTOS_TIKTOK_GUIA, MAX_INTENTOS, esperaReintento, decide, handleComment, handleBatch, summarize, dbStore, detectKeyword, skipReason, invalidReply, keywordReply, buildPrompt, firstName };

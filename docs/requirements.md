@@ -92,6 +92,7 @@ Los de Lion Platform: `SUPER_ADMIN` (dueño de la plataforma), `TENANT_ADMIN` (d
 | SOC-RNF-12 | Mantenibilidad | Un conector por red con la misma interfaz. | ✅ |
 | SOC-RNF-13 | Mantenibilidad | Migraciones versionadas; nunca editar una aplicada. | ✅ |
 | SOC-RNF-14 | Calidad | Gitflow con PR; pruebas con 80 % de cobertura mínima en CI. | ✅ |
+| SOC-RNF-15 | Confiabilidad | Ningún comentario se pierde en un pico (video viral): se apunta en la base al llegar, lo atienden pocos a la vez, se reintenta con espera y a los 3 fallos va a la bandeja de fallidos con aviso (ADR-060). | ✅ simulacro de 1.000 comentarios; SQL verificado contra Postgres 16 |
 
 ## Fuera de alcance por ahora
 
