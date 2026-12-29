@@ -3,7 +3,7 @@ require('dotenv').config();
 const { subirElDeHoy } = require('../services/publisher/carruseles');
 
 /**
- * Sube el carrusel que toca hoy (ADR-062). Uso:
+ * Sube el carrusel que toca hoy (ADR-064). Uso:
  *   node scripts/carruselDelDia.js [--telegram]   sube el siguiente aprobado y avisa en Jarvis
  *   node scripts/carruselDelDia.js --simular      solo dice cuál tocaría; no publica nada
  * Pausa: CARRUSELES_AUTO=0 en el .env, o borrar el aprobado.txt de su carpeta.

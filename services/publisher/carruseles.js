@@ -1,10 +1,9 @@
 /**
- * Un carrusel por día, solo (29 dic 2026, ADR-062). Johan: "ponlos para que se suban automáticos uno por día".
+ * Un carrusel por día, solo (29 dic 2026, ADR-064). Johan: "ponlos para que se suban automáticos uno por día".
  *
- * En fácil: es un calendario de adviento. En contenido/carruseles hay una carpeta por carrusel, con sus láminas
- * numeradas (01.jpg, 02.jpg...), su texto.txt y sus redes. Cada día, a la hora fijada, el agente abre la siguiente
- * ventanita: sube ese carrusel y lo anota para no repetirlo. Solo toca los que tienen aprobado.txt, que es el sí de
- * Johan a ESE carrusel; una carpeta sin aprobado.txt se queda quieta.
+ * En contenido/carruseles hay una carpeta por carrusel, con sus láminas numeradas (01.jpg, 02.jpg...), su texto.txt y
+ * sus redes. Cada día, a la hora fijada, sube el siguiente y lo anota para no repetirlo. Solo toca los que tienen
+ * aprobado.txt, la aprobación de ESE carrusel; una carpeta sin aprobado.txt se queda quieta.
  *
  * Técnico: cola en archivos ordenada por nombre de carpeta, con estado en data/carruseles/estado.json (data/ sobrevive
  * a las actualizaciones). Es idempotente por red: lo que ya salió en Instagram no se vuelve a subir porque falle

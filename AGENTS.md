@@ -20,6 +20,12 @@ Agente Node.js (CommonJS, Node 22) de Lion Platform para redes sociales y ventas
 8. **Secretos**: solo en `.env` local o GitHub Secrets. Nunca en el código ni en los commits.
 9. **Puertos libres antes de arrancar (regla del 17 oct 2026, todos los proyectos).** Todo servicio que escuche en un puerto, como el webhook o panel de redes en el 3100, primero se registra en el registro único `config/ports.json` del repo saas-bot y se valida con `node scripts/check-ports.js --new <puerto>`. Nunca se deja corriendo en PM2 a mano desde una rama de trabajo: va en el `ecosystem.config.js` de saas-bot (límite de reinicios) y se arranca con `npm run start:safe -- <app>`. Origen: `agentes-redes` apuntaba a `scripts/runRedes.js` de la rama `feature/agente-redes-sociales`. Al cambiar de rama el archivo desapareció, PM2 lo reinició unos 3,5 millones de veces y terminó tumbando a todos los bots.
 
+## Receptor de avisos (Python, ADR-062)
+
+`receptor/` es el único código Python de servidor de este repo: FastAPI + PostgreSQL (`social.evento_entrante`) +
+Redis Streams. Pruebas con `pytest --cov=receptor` (80 % mínimo, `.coveragerc`), contra Postgres y Redis reales con
+`RECEPTOR_TEST_DATABASE_URL` y `RECEPTOR_TEST_REDIS_URL` (en CI, job `receptor`). Detalle en `receptor/README.md`.
+
 ## Gitflow
 
 - `main`: lo que está en producción. Solo recibe PR desde `develop` (o `hotfix/*`).
@@ -42,7 +48,7 @@ services/
   publisher/
     queue.js             bandeja de Jarvis (pendientes, .redes, .job, .prueba, .hecho)
     publishQueued.js     reparto del video maestro con tu ✅: TikTok borrador, Instagram, YouTube privado, Facebook (ADR-017)
-    carruseles.js        un carrusel aprobado por día a Instagram y Facebook, desde contenido/carruseles (ADR-062)
+    carruseles.js        un carrusel aprobado por día a Instagram y Facebook, desde contenido/carruseles (ADR-064)
     tiktokPublisher.js   TikTok Content Posting API "Upload" (borrador en tu bandeja)
     youtubePublisher.js  YouTube videos.insert (Short privado)
     reelsDePrueba.js     versiones con otro gancho del video ganador, como reels de prueba

@@ -22,7 +22,8 @@ const FICHA_BASE = Object.freeze({
   saludo: 'Hola, soy Lion.',
   firma: 'Tu negocio sigue atendiendo, estés donde estés.',
   // 26 dic 2026 (aprobado por Johan): el cierre promete un regalo concreto, los 3 mensajes de contenido/regalos.
-  cta: 'Comenta GUÍA y te mando los 3 mensajes que uso para que no te dejen plantado en una cita.',
+  // 29 dic 2026, Johan: en todos los videos, que nos sigan para aprender más y que comenten CITAS.
+  cta: 'Síguenos para aprender más y comenta CITAS: te mando los 3 mensajes que uso para que no te dejen plantado en una cita.',
 
   historia: [
     'Lion es la versión en caricatura de Johan: un león bogotano y viajero, con años en tecnología.',
@@ -44,7 +45,7 @@ const FICHA_BASE = Object.freeze({
     'frases cortas, español de Colombia neutro, sin jerga ni palabras técnicas',
     'le habla a un solo tipo de cliente por video y nombra su problema con sus palabras antes de hablar del bot',
     'humor suave sobre sí mismo, nunca sobre el cliente',
-    'cierra siempre invitando a escribir GUÍA'
+    'cierra siempre invitando a seguir la cuenta para aprender más y a comentar CITAS'
   ],
 
   frases: [
@@ -172,7 +173,7 @@ function validarFicha(ficha) {
     }
   }
   for (const n of ficha.nunca) new RegExp(n.patron, 'i');
-  if (!/GUÍA/.test(ficha.cta)) throw new Error('el cierre (cta) debe invitar a escribir GUÍA');
+  if (!/\bCITAS\b/.test(ficha.cta) || !/s[ií]gue/i.test(ficha.cta)) throw new Error('el cierre (cta) debe invitar a seguir la cuenta y a comentar CITAS');
   return ficha;
 }
 

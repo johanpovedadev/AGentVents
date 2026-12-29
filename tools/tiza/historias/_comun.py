@@ -17,4 +17,5 @@ def fin(u):
     for i in range(6):
         a = math.radians(i * 60 + u * 25); s.append(T([(540 + 390 * math.cos(a), 1010 + 390 * math.sin(a)), (540 + 440 * math.cos(a), 1010 + 440 * math.sin(a))], AMAR, 10))
     return s
-TEXTO_FIN = [("Guárdalo", 260, 170, AMAR, 0.3, 0.4, 1), ("y mándaselo a tu socia", 420, 96, BLANCO, 0.7, 0.6, 1), ("Comenta GUÍA", 1655, 104, NAR, 1.2, 0.4, 1)]
+# Cierre de todos los videos desde el 29 dic 2026 (Johan): que nos sigan para aprender más y que comenten CITAS.
+TEXTO_FIN = [("Síguenos", 250, 170, AMAR, 0.3, 0.4, 1), ("para aprender más", 410, 110, BLANCO, 0.7, 0.5, 1), ("Comenta CITAS", 1655, 110, NAR, 1.3, 0.4, 1)]

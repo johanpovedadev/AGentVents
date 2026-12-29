@@ -1,6 +1,6 @@
 # Carruseles: uno por día
 
-El servidor sube un carrusel por día a las 12:30 p. m., en el orden del nombre de la carpeta (ADR-062).
+El servidor sube un carrusel por día a las 12:30 p. m., en el orden del nombre de la carpeta (ADR-064).
 
 Cada carpeta lleva:
 

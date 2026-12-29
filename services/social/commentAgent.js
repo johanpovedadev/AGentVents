@@ -4,7 +4,9 @@
  *
  * En fácil: le llega un comentario (por el "timbre" de Meta o revisando YouTube) y decide:
  *   1. ¿Ya lo respondimos? → no hace nada (idempotencia: apretar el ascensor 5 veces lo llama una vez).
- *   2. ¿Trae palabra clave (GUÍA, MAC, FUNDADOR)? → plantilla fija: respuesta pública + privado con el WhatsApp 313.
+ *   2. ¿Trae palabra clave (GUÍA o CITAS, MAC, FUNDADOR)? → plantilla fija: respuesta pública + privado con el WhatsApp 313.
+ *      CITAS es el cierre de los videos desde el 29 dic 2026 ("síguenos para aprender más y comenta CITAS") y sigue el
+ *      mismo camino que GUÍA: el privado lleva al 313 con el texto GUÍA, así el agente de prospectos no cambia.
  *   3. ¿Es spam, link, insulto o tema delicado? → no responde y lo anota.
  *   4. Lo demás → la IA escribe 1–2 frases relacionadas con lo que dijo, cerrando con una pregunta abierta.
  *      Las reglas de la IA son "guardarraíles": sin precios, sin links, sin inventar. Si la IA falla o se sale de las
@@ -47,10 +49,22 @@ function firstName(author) {
   return word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : '';
 }
 
+/**
+ * "citas" es una palabra común ("manejo mis citas en papel"), así que solo cuenta como pedido cuando el comentario es
+ * casi solo esa palabra ("Citas", "citas 🙌", "CITAS!!") o cuando viene escrita en MAYÚSCULAS dentro de una frase.
+ */
+function pideCitas(text) {
+  const t = String(text || '');
+  const solo = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/);
+  if (solo.length && solo.every((w) => w === 'citas' || w === 'cita')) return true;
+  return /(^|[^A-Za-z0-9])CITAS?([^A-Za-z0-9]|$)/.test(t);
+}
+
 function detectKeyword(text) {
   const t = String(text || '');
   const hit = KEYWORDS.find((k) => k.re.test(t));
-  return hit ? hit.key : null;
+  if (hit) return hit.key;
+  return pideCitas(t) ? 'GUIA' : null;
 }
 
 /** Comentarios que el agente no toca: vacíos, con links o con pinta de spam. (Los temas delicados los filtra la IA.) */
@@ -162,7 +176,7 @@ async function decide(comment, { ai, turn = 0 } = {}) {
 
 /**
  * Reintentos con espera que crece (backoff): 1 min y luego 5 min. Al tercer fallo el comentario pasa a la bandeja de
- * fallidos (DEAD, en inglés "dead-letter queue") y se le avisa a Johan. Truco: "uno, cinco, a la bandeja".
+ * fallidos (DEAD, en inglés "dead-letter queue") y se le avisa a Johan.
  */
 const MAX_INTENTOS = 3;
 const ESPERAS_MS = [60 * 1000, 5 * 60 * 1000];

@@ -9,7 +9,7 @@ const { FICHA_BASE } = require('../../services/branding/ficha');
 test('vocesDeMuestra: la de la ficha primero y luego las alternativas; sin vozTTS, la de siempre', () => {
   assert.deepEqual(m.vocesDeMuestra(FICHA_BASE), ['es-US-Chirp3-HD-Orus', 'es-US-Chirp3-HD-Sadaltager', 'es-US-Chirp3-HD-Alnilam', 'es-US-Chirp3-HD-Charon']);
   assert.deepEqual(m.vocesDeMuestra({ ...FICHA_BASE, vozTTS: undefined }), ['es-US-Chirp3-HD-Orus']);
-  assert.match(m.TEXTO, /GUÍA/);
+  assert.match(m.TEXTO, /CITAS/);
   assert.doesNotMatch(m.TEXTO, /\d/);
 });
 

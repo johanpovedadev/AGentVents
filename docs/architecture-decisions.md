@@ -1078,8 +1078,6 @@ subirlos en días distintos y comparar cuántos siguen en el segundo 3.
 
 **Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin tokens de IA.
 
-**Para recordarlo:** "si se queda quieto, se va".
-
 ## ADR-061: comentarios sin perder cuando un video se vuelve viral (29 dic 2026)
 
 **Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder". Al
@@ -1109,9 +1107,51 @@ registro. Una sola tabla evita que la cola y el registro se contradigan. Redis e
 **Límite conocido.** Si Meta publica la respuesta pero la llamada se corta antes de contestarnos, el reintento la
 publica otra vez. Es raro y se prefiere a dejar a alguien sin respuesta.
 
+## ADR-062: receptor de avisos en Python con PostgreSQL y Redis (29 dic 2026)
+
+**Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder", y
+pidió dejar listo de una vez PostgreSQL, colas con Redis, FastAPI, Swagger y pruebas con cobertura. Los comentarios de Meta ya no se pierden (ADR-061). Faltaba WhatsApp: Evolution le avisa directo a la
+escucha del 313 (saas-bot), y si la escucha se está reiniciando (cada actualización de develop) o se atasca, el aviso se
+pierde, porque Evolution no lo guarda. Johan eligió AGentVents para el receptor (público, ordenado, con CI al 80 %).
+
+**Decisión.** `receptor/`, un servicio FastAPI en Python, entre Evolution y la escucha:
+1. **Persistir primero:** cada aviso se guarda en `social.evento_entrante` (Neon, migración 011) antes de contestar 200.
+   Si Postgres no responde, contesta 503 para que Evolution reintente.
+2. **Idempotencia:** clave = id del mensaje de WhatsApp (o la huella del aviso). El mismo aviso dos veces cuenta una.
+3. **Cola en Redis Streams** (`lion:receptor:eventos`, grupo `entregadores`): solo el id, nunca el texto.
+4. **Entregador** con 4 a la vez, reclamo atómico en Postgres, reintentos 2 s, 10 s, 1 min y 5 min, y al quinto fallo
+   **bandeja de fallidos** con aviso por el cartero.
+5. **Redis es la velocidad, Postgres la verdad:** si Redis se cae, un barrido cada 15 s entrega desde la libreta.
+6. **Regla 18:** al entregar se borra el texto; los entregados se borran a los 3 días y a los fallidos se les borra el
+   texto a los 7. `/fallidos` nunca muestra lo que escribió el cliente.
+7. **Apagado por defecto:** `instalar_receptor.sh` lo monta una vez y `cambiar_webhook_313.sh receptor|directo` cambia
+   la ruta de Evolution. Sin esos dos pasos, nada cambia en producción. Puertos registrados en saas-bot: 8110 y 6380.
+
+**Por qué no en Node como el resto.** FastAPI da validación, documentación OpenAPI y async sin esfuerzo. El
+receptor es pequeño, aislado y se habla por HTTP: buen lugar para Python sin mezclar lenguajes en un mismo proceso.
+
+**Límites conocidos.** El orden se respeta salvo en reintentos (un mensaje que falló puede llegar después del
+siguiente). `escucha_313.sh` de saas-bot vuelve a poner la ruta directa cada vez que se corre.
+
+## ADR-063: el cierre de todos los videos es "Síguenos para aprender más y comenta CITAS" (29 dic 2026)
+
+**Contexto.** Johan: "En todos los videos, CTA de que nos sigan para aprender más y comenten CITAS, de ahora en
+adelante". Hasta hoy el cierre era "Comenta GUÍA".
+
+**Decisión.**
+1. **Generador del video del día.** `guion.js` cierra con "Síguenos para aprender más y comenta CITAS." y quita un
+   cierre viejo con GUÍA si la IA lo escribe. La ficha de Lion (`ficha.js`), la personalidad, el revisor de marca y
+   Lion (el jefe de la oficina) piden CITAS en vez de GUÍA.
+2. **Agente de comentarios.** CITAS sigue el mismo camino que GUÍA (respuesta pública y privado con el enlace al 313,
+   que manda el texto GUÍA, así el agente de prospectos de saas-bot no cambia). Como "citas" es palabra común, solo
+   cuenta si el comentario es casi solo esa palabra o viene en MAYÚSCULAS. GUÍA sigue funcionando por los videos viejos.
+3. **Reels sin publicar.** Los 5 educativos en tiza se rehicieron con el cierre nuevo y versión 2 (Jarvis los rehace y
+   los vuelve a mandar con voz). En `contenido/proximos/`, `tiza-nosotros` y `tiza-plantada` también. Los demás reels
+   de la fila tienen GUÍA dibujado o en 3D y no se tocaron.
+
 **Para recordarlo:** "apunto, atiendo de a poquitos, barro lo que quedó; uno, cinco, a la bandeja".
 
-## ADR-062: un carrusel por día, solo (29 dic 2026)
+## ADR-064: un carrusel por día, solo (29 dic 2026)
 
 **Contexto.** Hay 3 carruseles de Lion listos desde el 24 de diciembre. Johan: "ponlos para que se suban automáticos uno
 por día por favor". `metaPublisher` ya sabía subir un carrusel a Instagram, pero la bandeja (`queue.js`) maneja un archivo
@@ -1129,5 +1169,3 @@ por pieza y nada lo subía a una hora.
    el dominio de donde baja las imágenes, así que esos se suben a mano.
 
 **Costo.** Cero tokens de IA.
-
-**Para recordarlo:** "calendario de adviento: una ventanita por día, y solo si tiene tu firma".

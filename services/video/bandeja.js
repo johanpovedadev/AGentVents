@@ -21,7 +21,7 @@ function redesDelDia(env = process.env) {
 }
 
 /**
- * El texto del post. Si la marca ya escribió la descripción (titular, firma de Lion y "Escribe GUÍA"), esa es la que
+ * El texto del post. Si la marca ya escribió la descripción (titular, firma de Lion y "Síguenos y comenta CITAS"), esa es la que
  * sale: es la puerta del embudo (OFI-RF-06, docs/requisitos-contenido.md). Sin descripción, como antes: titular y guion.
  * Siempre con los hashtags al final.
  */

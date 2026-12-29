@@ -79,7 +79,7 @@ async function createCarouselItemContainer(igUserId, token, imagenUrl) {
  * Cada imagen se sube primero como contenedor hijo, luego se agrupan en un
  * contenedor padre de tipo CAROUSEL y por último se publica ese contenedor.
  * Con `esperar` (opciones de waitForContainer) espera a que Instagram termine de bajar las imágenes antes de publicar;
- * sin eso a veces responde "Media ID is not available" (ADR-062).
+ * sin eso a veces responde "Media ID is not available" (ADR-064).
  */
 async function publishInstagramCarousel({ imagenes, texto, esperar } = {}) {
   try {
