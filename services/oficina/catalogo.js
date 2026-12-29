@@ -24,6 +24,7 @@ const AGENTES = [
   { job: 'ventas-313', nombre: 'Vendedor del 313', rol: 'manda el plan de ventas por el WhatsApp 313 (solo con VENTAS_ENVIO=1)', haciendo: 'mandando mensajes del plan por el 313', pm2: 'agentvents-ventas-envio' },
   { job: 'informe-ventas', nombre: 'Informe de ventas', rol: 'resume las ventas de la semana a Jarvis', haciendo: 'armando el informe de ventas', pm2: 'agentvents-ventas' },
   { job: 'salon', nombre: 'Salón de pruebas', rol: 'saca tu video en 6 estilos y varios ganchos como reels de prueba y mide cuál gana', haciendo: 'probando estilos y ganchos en Instagram', pm2: 'agentvents-salon' },
+  { job: 'carruseles', nombre: 'Publicador de carruseles', rol: 'sube un carrusel aprobado por día a Instagram y Facebook', haciendo: 'subiendo el carrusel del día', pm2: 'agentvents-carruseles' },
   { job: 'informe-marketing', nombre: 'Informe de marketing', rol: 'resume el marketing de la semana a Jarvis', haciendo: 'armando el informe de marketing', pm2: 'agentvents-marketing' }
 ];
 

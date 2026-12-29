@@ -48,6 +48,7 @@ services/
   publisher/
     queue.js             bandeja de Jarvis (pendientes, .redes, .job, .prueba, .hecho)
     publishQueued.js     reparto del video maestro con tu ✅: TikTok borrador, Instagram, YouTube privado, Facebook (ADR-017)
+    carruseles.js        un carrusel aprobado por día a Instagram y Facebook, desde contenido/carruseles (ADR-064)
     tiktokPublisher.js   TikTok Content Posting API "Upload" (borrador en tu bandeja)
     youtubePublisher.js  YouTube videos.insert (Short privado)
     reelsDePrueba.js     versiones con otro gancho del video ganador, como reels de prueba
@@ -105,6 +106,7 @@ assets/personajes/       poses de los personajes (leon/cerrada.png, leon/abierta
 tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
 assets/fondos/           fondos de la marca para los videos de Lion cuando no están tus fotos (tools/dibujarFondos.py)
 docs/marca/kit-de-videos.md  kit aprobado por Johan (herramientas, ganchos, reglas): leerlo antes de armar un reel nuevo (ADR-055)
+contenido/carruseles/    un carrusel por carpeta; con aprobado.txt sale solo, uno por día (LEEME.md)
 contenido/proximos/      reels terminados que esperan turno; pasar a contenido/voz los manda a la fila de voz
 scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```

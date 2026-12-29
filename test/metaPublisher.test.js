@@ -245,3 +245,44 @@ test('publish rechaza un canal no soportado', async () => {
   assert.equal(result.success, false);
   assert.match(result.error, /Canal no soportado/);
 });
+
+test('publishFacebookCarousel sube las fotos sin publicar y las junta en una sola publicación', () => withEnv(
+  { FB_PAGE_ID: '111', FB_PAGE_ACCESS_TOKEN: 'token-fb' },
+  async () => {
+    const publisher = freshPublisher();
+    const llamadas = [];
+    global.fetch = async (url, options) => {
+      llamadas.push([url, options.body]);
+      return { ok: true, status: 200, json: async () => ({ id: url.endsWith('/feed') ? '111_9' : `f${llamadas.length}` }) };
+    };
+    const r = await publisher.publishFacebookCarousel({ imagenes: ['https://x/1.jpg', 'https://x/2.jpg'], texto: 'Hola' });
+    assert.deepEqual(r, { success: true, data: { id: '111_9' } });
+    assert.equal(llamadas[0][1].get('published'), 'false');
+    assert.equal(llamadas[2][1].get('attached_media[1]'), '{"media_fbid":"f2"}');
+    assert.equal(llamadas[2][1].get('message'), 'Hola');
+    assert.match((await publisher.publishFacebookCarousel({ imagenes: ['https://x/1.jpg'] })).error, /entre 2 y 10/);
+    global.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: { message: 'mala foto' } }) });
+    assert.match((await publisher.publishFacebookCarousel({ imagenes: ['a', 'b'] })).error, /crear foto del carrusel.*mala foto/);
+    global.fetch = async (url) => (url.endsWith('/feed') ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, status: 200, json: async () => ({ id: 'f' }) });
+    assert.match((await publisher.publishFacebookCarousel({ imagenes: ['a', 'b'] })).error, /publicar carrusel/);
+    global.fetch = async () => { throw new Error('sin internet'); };
+    assert.equal((await publisher.publishFacebookCarousel({ imagenes: ['a', 'b'] })).error, 'sin internet');
+  }
+));
+
+test('publishInstagramCarousel con esperar no publica hasta que Instagram termina de procesar', () => withEnv(
+  { IG_BUSINESS_ACCOUNT_ID: '222', FB_PAGE_ACCESS_TOKEN: 'token-fb' },
+  async () => {
+    const publisher = freshPublisher();
+    const correr = async (status) => {
+      const urls = [];
+      global.fetch = async (url) => { urls.push(url); return { ok: true, status: 200, json: async () => (url.includes('status_code') ? { status_code: status } : { id: 'c1' }) }; };
+      return { r: await publisher.publishInstagramCarousel({ imagenes: ['a', 'b'], texto: 't', esperar: { tries: 1, delayMs: 0 } }), urls };
+    };
+    const bien = await correr('FINISHED');
+    assert.equal(bien.r.success, true);
+    const mal = await correr('ERROR');
+    assert.match(mal.r.error, /preparar carrusel/);
+    assert.ok(!mal.urls.some((u) => u.endsWith('/media_publish')));
+  }
+));
