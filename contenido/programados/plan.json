@@ -1,0 +1,14 @@
+{
+  "aprobado": "Johan, 29 dic 2026: 3 reels de prueba por día, solo Instagram, sin los 7 videos del día",
+  "reels": [
+    { "video": "tiza-once-noche", "dia": "2026-12-30", "hora": "07:00" },
+    { "video": "lion3d-silla-vacia", "dia": "2026-12-30", "hora": "13:00" },
+    { "video": "tiza-pausa", "dia": "2026-12-30", "hora": "19:00" },
+    { "video": "tiza-en-visto", "dia": "2026-12-31", "hora": "07:00" },
+    { "video": "tiza-diez-minutos", "dia": "2026-12-31", "hora": "13:00" },
+    { "video": "tiza-por-escrito", "dia": "2026-12-31", "hora": "19:00" },
+    { "video": "lion3d-en-visto", "dia": "2027-01-01", "hora": "07:00" },
+    { "video": "tiza-nosotros", "dia": "2027-01-01", "hora": "13:00" },
+    { "video": "tiza-plantada", "dia": "2027-01-01", "hora": "19:00" }
+  ]
+}
