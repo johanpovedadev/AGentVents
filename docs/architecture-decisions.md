@@ -1169,3 +1169,21 @@ por pieza y nada lo subía a una hora.
    el dominio de donde baja las imágenes, así que esos se suben a mano.
 
 **Costo.** Cero tokens de IA.
+
+## ADR-065: reels de prueba a su hora, 3 por día (29 dic 2026)
+
+**Contexto.** Los 6 reels de prueba del salón salieron juntos (4 minutos) y quedaron en 0 vistas. "Llegó 30" (tiza,
+20 s, se mueve desde el primer cuadro) fue el mejor: 385 visualizaciones. Johan pidió publicar 3 por día de los que
+quedan, como reels de prueba, y aprobó la agenda: 9 videos del 30 dic al 1 ene, a las 7 a. m., 1 p. m. y 7 p. m.
+
+**Decisión.** `contenido/programados/plan.json` es la agenda (video, día, hora de Bogotá). `scripts/reelsProgramados.js`
+corre cada 15 min de 7 a. m. a 8 p. m. (PM2 `agentvents-reels-programados`) y sube a Instagram el que ya cumplió su hora:
+- Solo Instagram y solo si la pieza trae `.prueba`: nunca sale como reel normal.
+- Solo lo de hoy y uno por vuelta: no salen varios juntos ni se recupera solo un día perdido (avisa).
+- Se anota antes de publicar; si Meta falla al crear se reintenta (máx. 4), si falla al publicar se frena y avisa.
+- Pausa: `REELS_PROGRAMADOS_AUTO=0`.
+
+**Por qué no el ✅ de /publicar.** El ✅ publica en todas las redes de la pieza y al momento. Johan ya aprobó la agenda
+completa; la tarea respeta la hora y deja las demás redes para los que mejor funcionen.
+
+En fácil: una agenda de publicaciones. Técnico: cola programada (*scheduler*). Truco: "el cartero tiene horario".

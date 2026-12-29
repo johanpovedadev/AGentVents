@@ -60,6 +60,9 @@ const tareas = [
   // Carruseles (29 dic 2026, ADR-064): 12:30 p. m., uno por día, solo los que tienen aprobado.txt (el sí de Johan a ese
   // carrusel). Las vueltas de 1:30, 2:30 y 3:30 solo sirven para reintentar; si ya salió el de hoy no hacen nada.
   conRegistro('carruseles', { name: 'agentvents-carruseles', script: 'scripts/carruselDelDia.js', args: '--telegram', cron_restart: '30 12-15 * * *' }),
+  // Reels de prueba a su hora (29 dic 2026, ADR-065): cada 15 min de 7 a. m. a 8 p. m. mira contenido/programados/plan.json
+  // y sube a Instagram, SOLO como reel de prueba, el que ya cumplió su hora. Johan aprobó la agenda (3 por día).
+  conRegistro('reels-programados', { name: 'agentvents-reels-programados', script: 'scripts/reelsProgramados.js', args: '--telegram', cron_restart: '*/15 7-20 * * *' }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 
