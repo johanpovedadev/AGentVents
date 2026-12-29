@@ -1,27 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { decide, handleComment, handleBatch, summarize, detectKeyword, skipReason, invalidReply, firstName, dbStore, buildPrompt } = require('../../services/social/commentAgent');
+const { decide, handleComment, handleBatch, summarize, detectKeyword, skipReason, invalidReply, firstName, dbStore, buildPrompt, MAX_INTENTOS, esperaReintento } = require('../../services/social/commentAgent');
 
-// IA simulada: nunca se gastan tokens reales en pruebas.
-const aiSays = (obj) => async () => (typeof obj === 'string' ? obj : JSON.stringify(obj));
-const IG = (text, extra = {}) => ({ platform: 'instagram', commentId: 'c1', postId: 'p1', postText: 'Punch', author: 'isabelcristina', text, ...extra });
-
-function memoryStore() {
-  const rows = new Map();
-  return {
-    rows,
-    async seen(p, id) { return rows.has(`${p}:${id}`); },
-    async record(c, r) { if (!rows.has(`${c.platform}:${c.commentId}`)) rows.set(`${c.platform}:${c.commentId}`, r); }
-  };
-}
-function fakeApi({ failPublic = false, failPrivate = false } = {}) {
-  const calls = { public: [], private: [] };
-  return {
-    calls,
-    async replyPublic(c, t) { if (failPublic) throw new Error('token vencido'); calls.public.push([c.commentId, t]); },
-    async replyPrivate(c, t) { if (failPrivate) throw new Error('fuera de la ventana'); calls.private.push([c.commentId, t]); }
-  };
-}
+const { memoryStore, fakeApi, aiSays, IG } = require('./fakeCommentStore');
 
 test('detecta GUÍA, MAC y FUNDADOR con o sin tilde, y no confunde "macarrones"', () => {
   assert.equal(detectKeyword('Guia'), 'GUIA');
@@ -142,16 +123,60 @@ test('handleComment responde, manda el privado y lo anota; la segunda vez no rep
   assert.equal(api.calls.public.length, 1);
 });
 
-test('handleComment: si falla la respuesta pública lo anota como FAILED; si falla solo el privado, queda respondido', async () => {
+test('handleComment: si falla la respuesta pública queda FAILED con su reintento; si falla solo el privado, queda respondido', async () => {
   const s1 = memoryStore();
-  const r1 = await handleComment(IG('GUIA'), { store: s1, api: fakeApi({ failPublic: true }), ai: aiSays({}) });
-  assert.equal(r1.status, 'error');
+  const r1 = await handleComment(IG('GUIA'), { store: s1, api: fakeApi({ failPublic: true }), ai: aiSays({}), now: () => 1000 });
+  assert.equal(r1.status, 'reintento');
+  assert.equal(r1.intento, 1);
   assert.equal(s1.rows.get('instagram:c1').action, 'FAILED');
+  assert.equal(s1.rows.get('instagram:c1').nextTryAt.getTime(), 1000 + 60 * 1000);
   const s2 = memoryStore();
   const r2 = await handleComment(IG('GUIA'), { store: s2, api: fakeApi({ failPrivate: true }), ai: aiSays({}) });
   assert.equal(r2.status, 'respondido');
   assert.equal(r2.privateSent, false);
   assert.match(r2.reason, /privado falló/);
+});
+
+test('un comentario que falló se reintenta cuando le toca (antes quedaba sin respuesta para siempre)', async () => {
+  let t = 0;
+  const store = memoryStore({ clock: () => t });
+  let falla = true;
+  const calls = [];
+  const api = { async replyPublic(c, x) { if (falla) throw new Error('Meta: demasiadas solicitudes'); calls.push(x); }, async replyPrivate() {} };
+  const deps = { store, api, ai: aiSays({}), now: () => t };
+  assert.equal((await handleComment(IG('GUIA'), deps)).status, 'reintento');
+  // Antes de la hora del reintento: nadie lo toca (ni un aviso repetido de Meta).
+  t = 30 * 1000;
+  assert.equal((await handleComment(IG('GUIA'), deps)).status, 'ya-atendido');
+  assert.equal((await store.pendientes()).length, 0);
+  // Ya le tocó: el barrido lo devuelve y esta vez Meta contesta.
+  t = 61 * 1000;
+  falla = false;
+  assert.equal((await store.pendientes()).length, 1);
+  const r = await handleComment(IG('GUIA'), deps);
+  assert.equal(r.status, 'respondido');
+  assert.equal(calls.length, 1);
+  assert.equal(store.rows.get('instagram:c1').attempts, 2);
+});
+
+test(`después de ${MAX_INTENTOS} fallos el comentario va a la bandeja de fallidos y se avisa`, async () => {
+  let t = 0;
+  const store = memoryStore({ clock: () => t });
+  const deps = { store, api: fakeApi({ failPublic: true }), ai: aiSays({}), now: () => t };
+  const estados = [];
+  for (let i = 0; i < MAX_INTENTOS; i++) {
+    const r = await handleComment(IG('GUIA'), deps);
+    estados.push(r.status);
+    t += 10 * 60 * 1000;
+  }
+  assert.deepEqual(estados, ['reintento', 'reintento', 'perdido']);
+  assert.equal(store.rows.get('instagram:c1').action, 'DEAD');
+  assert.equal((await handleComment(IG('GUIA'), deps)).status, 'ya-atendido');
+  const aviso = summarize([{ comment: IG('GUIA'), status: 'perdido', keyword: 'GUIA', reason: 'token vencido' }]);
+  assert.match(aviso, /no pude responderle a isabelcristina \(pidió GUIA\) después de 3 intentos: token vencido/);
+  assert.equal(esperaReintento(1), 60 * 1000);
+  assert.equal(esperaReintento(2), 5 * 60 * 1000);
+  assert.equal(esperaReintento(9), 5 * 60 * 1000);
 });
 
 test('handleComment: saltados se anotan; en modo prueba no responde nada', async () => {
@@ -163,6 +188,15 @@ test('handleComment: saltados se anotan; en modo prueba no responde nada', async
   const p = await handleComment({ ...IG('GUIA'), commentId: 'c2' }, { store, api, ai: aiSays({}), dryRun: true });
   assert.equal(p.status, 'prueba');
   assert.equal(api.calls.public.length, 0);
+  // En modo prueba no queda apuntado: una corrida real sí le contesta.
+  assert.equal(store.rows.has('instagram:c2'), false);
+});
+
+test('handleBatch deja un respiro entre respuestas (para no pasarse del límite de Meta)', async () => {
+  const pausas = [];
+  const list = [1, 2].map((n) => ({ ...IG('GUIA'), commentId: `c${n}` }));
+  await handleBatch(list, { store: memoryStore(), api: fakeApi(), ai: aiSays({}) }, { pausaMs: 500, dormir: async (ms) => { pausas.push(ms); } });
+  assert.deepEqual(pausas, [500, 500]);
 });
 
 test('handleBatch respeta el tope y turna las preguntas; summarize avisa leads y errores', async () => {
@@ -180,12 +214,43 @@ test('handleBatch respeta el tope y turna las preguntas; summarize avisa leads y
   assert.match(err, /token vencido/);
 });
 
-test('dbStore usa SQL parametrizado e idempotente (ON CONFLICT)', async () => {
+test('dbStore: SQL parametrizado; tomar reclama de forma atómica y record actualiza el resultado', async () => {
   const queries = [];
-  const db = { query: async (sql, params) => { queries.push([sql, params]); return sql.startsWith('SELECT') ? [{}] : []; } };
+  let tomarDevuelve = [{ attempts: 2 }];
+  const db = { query: async (sql, params) => {
+    queries.push([sql, params]);
+    if (sql.includes('RETURNING attempts')) return tomarDevuelve;
+    if (sql.startsWith('SELECT platform')) return [{ platform: 'facebook', comment_id: 'f1', post_id: 'p1', author: 'Ana', comment_text: 'MAC' }];
+    return sql.startsWith('SELECT') ? [{}] : [];
+  } };
   const store = dbStore(db);
   assert.equal(await store.seen('instagram', 'c1'), true);
-  await store.record(IG('GUIA'), { action: 'REPLIED', keyword: 'GUIA', replyText: 'hola', privateSent: true });
-  assert.match(queries[1][0], /ON CONFLICT \(platform, comment_id\) DO NOTHING/);
-  assert.deepEqual(queries[1][1].slice(0, 2), ['instagram', 'c1']);
+  assert.match(queries[0][0], /action IN \('REPLIED', 'SKIPPED', 'DEAD'\)/);
+  await store.apuntar([IG('GUIA')]);
+  assert.match(queries[1][0], /'PENDING',0,now\(\)\) ON CONFLICT \(platform, comment_id\) DO NOTHING/);
+  assert.equal(await store.tomar(IG('GUIA')), 2);
+  assert.match(queries[2][0], /DO UPDATE SET action = 'PENDING', attempts = social.comment_reply.attempts \+ 1/);
+  assert.match(queries[2][0], /next_try_at <= now\(\)/);
+  tomarDevuelve = [];
+  assert.equal(await store.tomar(IG('GUIA')), null);
+  const when = new Date(5000);
+  await store.record(IG('GUIA'), { action: 'FAILED', keyword: 'GUIA', replyText: 'hola', nextTryAt: when });
+  const rec = queries[queries.length - 1];
+  assert.match(rec[0], /ON CONFLICT \(platform, comment_id\) DO UPDATE SET action = EXCLUDED.action/);
+  assert.deepEqual(rec[1].slice(0, 2), ['instagram', 'c1']);
+  assert.equal(rec[1][10], when);
+  await store.soltar(IG('GUIA'));
+  assert.match(queries[queries.length - 1][0], /DELETE FROM social.comment_reply .* action = 'PENDING'/);
+  const pend = await store.pendientes(5);
+  assert.deepEqual(pend, [{ platform: 'facebook', commentId: 'f1', postId: 'p1', postText: '', author: 'Ana', text: 'MAC' }]);
+  assert.deepEqual(queries[queries.length - 1][1], [5, 5]);
+});
+
+
+test('CITAS (cierre de los videos desde el 29 dic) sigue el flujo de GUÍA, pero "citas" dentro de una frase normal no', async () => {
+  for (const t of ['CITAS', 'citas', 'Citas 🙌', 'citas!!', 'Cita', 'Quiero los mensajes CITAS']) assert.equal(detectKeyword(t), 'GUIA', t);
+  for (const t of ['yo manejo mis citas en papel', 'tengo muchas citas hoy', 'excitas', 'citación']) assert.equal(detectKeyword(t), null, t);
+  const d = await decide(IG('CITAS'), { ai: aiSays({}) });
+  assert.match(d.publicText, /Te envié la guía por privado/);
+  assert.match(d.privateText, /wa\.me\/573138777115\?text=GU%C3%8DA/, 'al 313 llega GUÍA: el agente de prospectos no cambia');
 });

@@ -7,7 +7,7 @@ const config = require('../../deploy/oracle/ecosystem.oracle.config.js');
 test('el servidor corre los 3 informes, las tareas de redes y el receptor de webhooks, cada uno a su hora', () => {
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   assert.deepStrictEqual(Object.keys(byName).sort(), [
-    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-poner-voz', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
+    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-carruseles', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-poner-voz', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
     'agentvents-ventas-envio', 'agentvents-webhooks', 'agentvents-youtube-comentarios',
   ]);
   assert.strictEqual(byName['agentvents-ventas-envio'].cron_restart, '35 9 * * 1-5', 'ventas por WhatsApp: lunes a viernes, después del plan');
@@ -24,6 +24,8 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-oficina'].cron_restart, '0 9 * * *', 'oficina de contenido: todos los días 9:00');
   assert.strictEqual(byName['agentvents-oficina'].args, '--telegram', 'el video llega a Telegram: Jarvis no ve la carpeta del servidor');
   assert.strictEqual(byName['agentvents-salon'].cron_restart, '*/15 7-22 * * *', 'salón de pruebas: cada 15 min de día, sube lo aprobado y mide');
+  assert.strictEqual(byName['agentvents-carruseles'].cron_restart, '30 12-15 * * *', 'carruseles: 12:30, y las otras vueltas solo reintentan');
+  assert.strictEqual(byName['agentvents-carruseles'].args, 'carruseles scripts/carruselDelDia.js --telegram');
   assert.strictEqual(byName['agentvents-salon'].args, 'salon scripts/salonPruebas.js --telegram');
   assert.deepStrictEqual(byName['agentvents-oficina'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
     'la oficina sale con la voz de Lion sin prender el resto de la IA');
@@ -98,4 +100,34 @@ test('el instalador conserva las llaves que solo están en el servidor, sin most
   assert.ok(i < sh.indexOf('mv "$NUEVO" "$DEST"'), 'antes de cambiar de versión');
   assert.match(sh, /grep -qE "\^\$k=" "\$NUEVO\/\.env"/, 'si la llave ya viene del PC, gana la del PC');
   assert.doesNotMatch(sh, /echo[^\n]*\$linea/, 'nunca muestra una llave');
+});
+
+test('el instalador reinicia Caddy después de cambiar la carpeta, para que los videos no den 404 (28 dic 2026)', () => {
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  const reinicio = sh.indexOf('docker restart lion-stack-caddy-1');
+  assert.ok(reinicio > sh.indexOf('mv "$NUEVO" "$DEST"'), 'después del cambio de carpeta');
+  assert.ok(reinicio < sh.indexOf('== 6. Tareas en PM2'), 'antes de arrancar las tareas');
+  assert.match(sh, /sudo -n docker restart lion-stack-caddy-1[^\n]*\|\| echo "AVISO/, 'si falla, avisa y sigue');
+});
+
+test('el receptor de Python (ADR-062) solo se registra cuando su entorno está instalado', () => {
+  const ruta = require.resolve('../../deploy/oracle/ecosystem.oracle.config.js');
+  const cargar = (python) => {
+    delete require.cache[ruta];
+    const antes = process.env.RECEPTOR_PYTHON;
+    process.env.RECEPTOR_PYTHON = python;
+    try { return require(ruta); } finally {
+      if (antes === undefined) delete process.env.RECEPTOR_PYTHON; else process.env.RECEPTOR_PYTHON = antes;
+      delete require.cache[ruta];
+    }
+  };
+  const sin = cargar('/no/existe/python');
+  assert.ok(!sin.apps.some((a) => a.name === 'agentvents-receptor'), 'sin entorno de Python no aparece en PM2');
+  const con = cargar(process.execPath);
+  const receptor = con.apps.find((a) => a.name === 'agentvents-receptor');
+  assert.ok(receptor, 'con el entorno instalado queda como servicio');
+  assert.strictEqual(receptor.args, '-m receptor');
+  assert.strictEqual(receptor.interpreter, 'none');
+  assert.strictEqual(receptor.autorestart, true);
+  assert.deepStrictEqual(receptor.stop_exit_codes, [78], 'puerto ocupado o sin configuración: no se reinicia en bucle');
 });

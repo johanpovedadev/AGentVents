@@ -1,7 +1,8 @@
 require('dotenv').config();
 
 const { createWebhookServer } = require('../services/social/webhookServer');
-const { handleBatch, summarize, dbStore } = require('../services/social/commentAgent');
+const { summarize, dbStore } = require('../services/social/commentAgent');
+const { crearFila } = require('../services/social/filaComentarios');
 const comments = require('../services/social/connectors/socialComments');
 const notifier = require('../services/notifier');
 const db = require('../services/social/db');
@@ -31,20 +32,27 @@ function main() {
     api: { replyPublic: comments.replyPublic, replyPrivate: comments.replyPrivate },
     dryRun: process.env.COMMENT_AGENT_DRY_RUN === '1'
   };
-  let turn = 0;
+  // Fila (29 dic 2026): los comentarios se apuntan en la base al llegar y los atienden pocos a la vez, con reintentos.
+  // COMMENT_AGENT_CONCURRENCIA (2) y COMMENT_AGENT_PAUSA_MS (1000) se ajustan en el .env si Meta frena.
+  const fila = crearFila({
+    deps,
+    concurrencia: Number(process.env.COMMENT_AGENT_CONCURRENCIA || 2),
+    pausaMs: Number(process.env.COMMENT_AGENT_PAUSA_MS || 1000),
+    alTerminar: async (results) => {
+      for (const r of results) console.log(`[webhook] ${r.comment.platform} ${r.comment.commentId}: ${r.status}${r.reason ? ` (${r.reason})` : ''}`);
+      const text = summarize(results.filter((r) => r.keyword || r.status === 'error' || r.status === 'perdido'));
+      // Un comentario con GUÍA o MAC es alguien esperando: urgente. Uno que se perdió tras 3 intentos, también.
+      if (text) await notifier.urgente(text).catch(() => {});
+    }
+  });
   const server = createWebhookServer({
     verifyToken: process.env.META_WEBHOOK_VERIFY_TOKEN,
     appSecret: process.env.META_APP_SECRET,
     pageId: process.env.FB_PAGE_ID || '',
     igId: process.env.IG_BUSINESS_ACCOUNT_ID || '',
-    onComments: async (list) => {
-      const results = await handleBatch(list, { ...deps, turn: turn++ }, { max: 10 });
-      for (const r of results) console.log(`[webhook] ${r.comment.platform} ${r.comment.commentId}: ${r.status}${r.reason ? ` (${r.reason})` : ''}`);
-      const text = summarize(results.filter((r) => r.keyword || r.status === 'error'));
-      // Un comentario con GUÍA o MAC es alguien esperando: urgente.
-      if (text) await notifier.urgente(text).catch(() => {});
-    }
+    onComments: (list) => fila.recibir(list)
   });
+  fila.arrancar();
   server.listen(port, '127.0.0.1', () => console.log(`[webhook] escuchando en 127.0.0.1:${port}/hooks/meta`));
 }
 

@@ -1052,3 +1052,120 @@ cuadros antes de gastar el render. Sirve para tomas 3D sueltas (un gancho de 3 a
 subtítulos y mezcla 2D se sigue con `historia/` (ADR-045, ADR-058).
 
 **Para recordarlo:** "una tabla, una hoja, un render".
+
+## ADR-060: los 5 educativos pasan al formato tiza de "Llegó 30" y queda escrito lo que no se repite (29 dic 2026)
+
+**Contexto.** En los reels de prueba de Instagram, "Llegó 30 minutos tarde" (tiza, 21,7 s) sacó 380 vistas. Los de 30 a
+51 s, con título fijo al empezar, Lion quieto o frases abstractas, se quedaron entre 6 y 218. Johan pidió pasar los
+guiones educativos del 28 dic a ese formato y dejar en el repo que "no se vuelven a hacer videos así".
+
+**Decisión.**
+1. **Cinco historias nuevas** en `tools/tiza/historias/`: `en_visto`, `once_noche`, `pausa`, `por_escrito` y
+   `diez_minutos`, de 19,8 a 21,4 s. Mismo molde que `llego_tarde`: el dibujo se transforma sin cortes, dos líneas a mano
+   arriba con una palabra de color, Lion se mueve y sale con el truco, un mensaje para copiar dentro del celular y el
+   cierre "Guárdalo y mándaselo a tu socia. Comenta GUÍA".
+2. **Piezas compartidas** en `historias/_comun.py` (globo de chat, doble check, luna, reloj, cierre con Lion). El guion
+   bajo hace que `tiza.py` no la ofrezca como video. `motor.py` no se tocó.
+3. **"Mientras pintabas" no se repite**: ya lo usa `lion-a-mano`. El de los 10 minutos entre citas abre con "Citas
+   pegadas y el celular sonando".
+4. **Lo que no se repite** queda en `docs/marca/kit-de-videos.md`, sección "Lo que no se vuelve a hacer", con las vistas
+   de cada reel. Una prueba revisa que los 5 duren entre 18 y 25 s, que la voz de Lion quepa a 4 sílabas por segundo sin
+   acelerar más de 1,35x, que abran con el gancho, que Lion salga y que estén en el kit.
+5. **Cierre con regalo que ya existe**: prometen "los 3 mensajes" de `contenido/regalos/`, no una guía que no hay.
+
+**Ojo.** "¿Cuántos dejaste en visto?" queda en dos formatos (`lion3d-en-visto` en 3D y `tiza-en-visto`): conviene
+subirlos en días distintos y comparar cuántos siguen en el segundo 3.
+
+**Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin tokens de IA.
+
+## ADR-061: comentarios sin perder cuando un video se vuelve viral (29 dic 2026)
+
+**Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder". Al
+revisar el agente de comentarios (ADR del 12 dic) salieron tres huecos:
+1. Un comentario cuya respuesta falló (Meta frena, token vencido) quedaba `FAILED` y `seen` lo daba por atendido:
+   **nunca se reintentaba**.
+2. El timbre respondía 200 a Meta y atendía en memoria: si el proceso se reiniciaba a la mitad (cada actualización de
+   develop), esos comentarios se perdían, porque Meta ya no los vuelve a mandar.
+3. Cada aviso arrancaba a contestar por su cuenta y con `max: 10`: 300 comentarios en un minuto eran 300 llamadas a la
+   vez a Gemini y a Meta, y en un aviso con más de 10 comentarios el resto quedaba sin respuesta y sin anotar.
+
+**Decisión.** La tabla `social.comment_reply` pasa a ser también la fila de trabajo (cola en Postgres, migración 010):
+- **Persistir primero:** al llegar el aviso, los comentarios se anotan `PENDING` antes de pensar la respuesta.
+- **Reclamar de forma atómica:** `tomar` es un solo `INSERT ... ON CONFLICT DO UPDATE ... WHERE ... RETURNING`: si dos
+  avisos del mismo comentario llegan juntos, solo uno lo atiende (idempotencia).
+- **Pocos a la vez:** `services/social/filaComentarios.js` atiende con 2 trabajadores y 1 s de respiro entre
+  respuestas (`COMMENT_AGENT_CONCURRENCIA`, `COMMENT_AGENT_PAUSA_MS`). Es un *worker pool* con concurrencia limitada.
+- **Reintentos con espera (backoff):** 1 min y luego 5 min. Al tercer fallo queda `DEAD` (bandeja de fallidos,
+  *dead-letter queue*) y Jarvis avisa "no pude responderle a X, respóndele tú".
+- **Barrido cada minuto:** retoma los `FAILED` vencidos y los `PENDING` huérfanos (de un proceso que se cayó).
+- Los `FAILED` de antes: los de las últimas 24 h se reintentan; los más viejos pasan a `DEAD`.
+
+**Por qué Postgres y no Redis aquí.** Los comentarios ya viven en `social` (Neon) y la cola necesita lo mismo que el
+registro. Una sola tabla evita que la cola y el registro se contradigan. Redis entra en el receptor común de avisos
+(Meta y WhatsApp) que se propuso el mismo día, si Johan lo aprueba.
+
+**Límite conocido.** Si Meta publica la respuesta pero la llamada se corta antes de contestarnos, el reintento la
+publica otra vez. Es raro y se prefiere a dejar a alguien sin respuesta.
+
+## ADR-062: receptor de avisos en Python con PostgreSQL y Redis (29 dic 2026)
+
+**Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder", y
+pidió dejar listo de una vez PostgreSQL, colas con Redis, FastAPI, Swagger y pruebas con cobertura. Los comentarios de Meta ya no se pierden (ADR-061). Faltaba WhatsApp: Evolution le avisa directo a la
+escucha del 313 (saas-bot), y si la escucha se está reiniciando (cada actualización de develop) o se atasca, el aviso se
+pierde, porque Evolution no lo guarda. Johan eligió AGentVents para el receptor (público, ordenado, con CI al 80 %).
+
+**Decisión.** `receptor/`, un servicio FastAPI en Python, entre Evolution y la escucha:
+1. **Persistir primero:** cada aviso se guarda en `social.evento_entrante` (Neon, migración 011) antes de contestar 200.
+   Si Postgres no responde, contesta 503 para que Evolution reintente.
+2. **Idempotencia:** clave = id del mensaje de WhatsApp (o la huella del aviso). El mismo aviso dos veces cuenta una.
+3. **Cola en Redis Streams** (`lion:receptor:eventos`, grupo `entregadores`): solo el id, nunca el texto.
+4. **Entregador** con 4 a la vez, reclamo atómico en Postgres, reintentos 2 s, 10 s, 1 min y 5 min, y al quinto fallo
+   **bandeja de fallidos** con aviso por el cartero.
+5. **Redis es la velocidad, Postgres la verdad:** si Redis se cae, un barrido cada 15 s entrega desde la libreta.
+6. **Regla 18:** al entregar se borra el texto; los entregados se borran a los 3 días y a los fallidos se les borra el
+   texto a los 7. `/fallidos` nunca muestra lo que escribió el cliente.
+7. **Apagado por defecto:** `instalar_receptor.sh` lo monta una vez y `cambiar_webhook_313.sh receptor|directo` cambia
+   la ruta de Evolution. Sin esos dos pasos, nada cambia en producción. Puertos registrados en saas-bot: 8110 y 6380.
+
+**Por qué no en Node como el resto.** FastAPI da validación, documentación OpenAPI y async sin esfuerzo. El
+receptor es pequeño, aislado y se habla por HTTP: buen lugar para Python sin mezclar lenguajes en un mismo proceso.
+
+**Límites conocidos.** El orden se respeta salvo en reintentos (un mensaje que falló puede llegar después del
+siguiente). `escucha_313.sh` de saas-bot vuelve a poner la ruta directa cada vez que se corre.
+
+## ADR-063: el cierre de todos los videos es "Síguenos para aprender más y comenta CITAS" (29 dic 2026)
+
+**Contexto.** Johan: "En todos los videos, CTA de que nos sigan para aprender más y comenten CITAS, de ahora en
+adelante". Hasta hoy el cierre era "Comenta GUÍA".
+
+**Decisión.**
+1. **Generador del video del día.** `guion.js` cierra con "Síguenos para aprender más y comenta CITAS." y quita un
+   cierre viejo con GUÍA si la IA lo escribe. La ficha de Lion (`ficha.js`), la personalidad, el revisor de marca y
+   Lion (el jefe de la oficina) piden CITAS en vez de GUÍA.
+2. **Agente de comentarios.** CITAS sigue el mismo camino que GUÍA (respuesta pública y privado con el enlace al 313,
+   que manda el texto GUÍA, así el agente de prospectos de saas-bot no cambia). Como "citas" es palabra común, solo
+   cuenta si el comentario es casi solo esa palabra o viene en MAYÚSCULAS. GUÍA sigue funcionando por los videos viejos.
+3. **Reels sin publicar.** Los 5 educativos en tiza se rehicieron con el cierre nuevo y versión 2 (Jarvis los rehace y
+   los vuelve a mandar con voz). En `contenido/proximos/`, `tiza-nosotros` y `tiza-plantada` también. Los demás reels
+   de la fila tienen GUÍA dibujado o en 3D y no se tocaron.
+
+**Para recordarlo:** "apunto, atiendo de a poquitos, barro lo que quedó; uno, cinco, a la bandeja".
+
+## ADR-064: un carrusel por día, solo (29 dic 2026)
+
+**Contexto.** Hay 3 carruseles de Lion listos desde el 24 de diciembre. Johan: "ponlos para que se suban automáticos uno
+por día por favor". `metaPublisher` ya sabía subir un carrusel a Instagram, pero la bandeja (`queue.js`) maneja un archivo
+por pieza y nada lo subía a una hora.
+
+**Decisión.**
+1. **Una carpeta por carrusel** en `contenido/carruseles/` y una tarea de PM2, `agentvents-carruseles`, a las 12:30 p. m.
+2. **El sí va por carrusel:** solo sale la carpeta que tiene `aprobado.txt`. Es la regla 6 de AGENTS.md: publicar pide
+   aprobación. Un carrusel nuevo no sale por el solo hecho de estar en la fila.
+3. **Uno por día y sin repetir:** el estado queda en `data/carruseles/estado.json`, que sobrevive a las actualizaciones.
+   El día se anota antes de publicar y cada red se marca apenas sale (idempotencia por red).
+4. **Reintentos solo cuando es seguro:** si Meta falla al preparar las láminas, se intenta a la 1:30, 2:30 y 3:30. Si falla
+   justo al publicar, no se sabe si salió: se frena y Jarvis avisa.
+5. **Facebook** recibe las fotos en una sola publicación (`attached_media`). **TikTok no:** su API de fotos exige verificar
+   el dominio de donde baja las imágenes, así que esos se suben a mano.
+
+**Costo.** Cero tokens de IA.

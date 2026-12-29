@@ -180,7 +180,7 @@ test('avisar: resumen con la nota, luego el video sin pie y luego la descripció
 });
 
 test('jornada: con Lion aprobado sube sola como borrador; devuelto o sin revisor, no sube', async () => {
-  const video = { success: true, data: { guion: { titular: 'Citas', descripcion: 'Lion te cuenta.\nEscribe GUÍA' }, video: { archivo: '/srv/v.mp4', voz: 'google' } } };
+  const video = { success: true, data: { guion: { titular: 'Citas', descripcion: 'Lion te cuenta.\nEscribe CITAS' }, video: { archivo: '/srv/v.mp4', voz: 'google' } } };
   const subidas = [];
   const subir = async (r) => { subidas.push(r); return { success: true, data: { subidas: [{ red: 'tiktok', ok: true, id: 'p1' }, { red: 'youtube', ok: true, id: 'y1' }], avisos: [] } }; };
   const aprobado = { veredicto: 'aprobado', motivos: [], notas: [] };
@@ -191,7 +191,7 @@ test('jornada: con Lion aprobado sube sola como borrador; devuelto o sin revisor
   assert.match(t, /📤 Quedó como Short privado en YouTube\./);
   const v = o.videoDeLaJornada(r);
   assert.match(v.nota, /Ya quedó como borrador en tu TikTok y como Short privado en YouTube\. Ábrelo en la app/);
-  assert.equal(v.texto, 'Lion te cuenta.\nEscribe GUÍA', 'la descripción va sola para pegar (TikTok no deja ponerla por la API)');
+  assert.equal(v.texto, 'Lion te cuenta.\nEscribe CITAS', 'la descripción va sola para pegar (TikTok no deja ponerla por la API)');
   assert.doesNotMatch(v.texto, /🎬|Ya quedó/, 'sin notas para Johan en el texto para pegar');
 
   const devuelto = { veredicto: 'devuelto', motivos: ['dura muy poco'], notas: [] };

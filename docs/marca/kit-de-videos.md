@@ -9,7 +9,7 @@ libro, el libro de jugadas.
 ## Con qué se arma
 | Para qué | Qué usar | Estado |
 |---|---|---|
-| Historia dibujada que se transforma | `tools/tiza` (nuestro) | En uso, un minuto por reel |
+| Historia dibujada que se transforma | `tools/tiza` (nuestro) | **El formato que mejor funciona** (380 vistas, 29 dic). Un minuto por reel |
 | Escena con el personaje, chat y texto | `remotion/` y el motor 2D de `tools/` | En uso |
 | Un video especial en 3D | `tools/lion3d` (Blender) | En uso, más de una hora por reel |
 | **Mezcla 3D y 2D** (la que escogió Johan el 28 dic) | `tools/lion3d/visto`: gancho y dos escenas en 3D, el resto en 2D con el mismo Lion recortado | En uso, unos 40 minutos por reel |
@@ -23,11 +23,44 @@ libro, el libro de jugadas.
 Son código ajeno: antes de instalar uno se revisa y se le dice a Johan qué se instala. No se copia código AGPL-3.0
 (guizang-social-card-skill, ClipForge), porque obliga a publicar el nuestro.
 
+## Lo que no se vuelve a hacer (29 dic 2026)
+Johan pidió dejar escrito que **no se vuelven a hacer videos así**, porque "están muy quietos". Los datos son las vistas
+de sus reels de prueba en Instagram (captura del 29 dic). Antes de armar un reel, revisa que no tenga nada de esta lista.
+
+| Vistas | Reel | Cómo era |
+|---|---|---|
+| **380** | "Llegó 30 minutos tarde" (`tiza-llego-tarde`) | Tiza, 21,7 s, sin cortes: el dibujo se transforma, 2 líneas escritas a mano, Lion sale con la solución |
+| 218 | "Lo que dicen de los bots" (`miedos-bots`) | 34 s |
+| 163 | "Mientras pintabas" (`lion-a-mano`) | 51 s |
+| 119 | "¿Tu agenda depende de que contestes a tiempo?" | Pregunta larga como gancho |
+| 111 | "Te escribió a las 9:47" (`lion-9-47`) | 24,6 s |
+| 58 | "Vivía AMARRADO a mi negocio" (mi historia) | 45 s, Lion quieto, habla en primera persona |
+| 9 | "TU NEGOCIO CAMBIA CUANDO ENTIENDES ESTO" (`la-escena`) | Título fijo arriba, frase abstracta, fondo quieto |
+| 8 | "¿Qué le dijo a tu cliente?" (`reel-meta-lion`) | 30 s, título fijo y caja de texto al empezar |
+| 6 | "Mientras tú cenas el 24" (Navidad) | Fecha especial, sin problema del día a día |
+
+**No se vuelve a hacer:**
+1. **Videos de más de 25 s.** Los de 30 a 51 s se quedaron entre 8 y 218 vistas. Meta: 18 a 22 s.
+2. **Título fijo al empezar** (letrero quieto o caja de subtítulo en el primer cuadro). El primer cuadro ya se mueve.
+3. **Lion quieto o pequeño.** Lion se mueve en cada escena (salta, mira, se asusta) y sale grande con la solución.
+4. **Frases abstractas** como "tu negocio cambia cuando entiendes esto". El gancho es una escena concreta que la dueña
+   reconoce: un retraso, un visto, una cancelación, el celular a las 11 de la noche.
+5. **Gancho en primera persona** ("Vivía amarrado a mi negocio"). Se habla de ella ("¿Cuántos dejaste en visto?").
+6. **Cortes secos entre escenas quietas.** El formato que funciona es uno solo: el dibujo se transforma en el siguiente.
+7. **Fechas especiales sin un problema de citas** (Navidad, Año Nuevo): se quedaron en una cifra.
+
+**Qué tan seguro es esto:** son vistas de reels de prueba de una sola cuenta, en días distintos, y todavía no hay
+retención de "Llegó 30". Es la mejor pista que tenemos, no una ley: si un reel nuevo rompe una regla y le va mejor, se
+cambia la regla con sus números.
+
 ## Reglas
 1. Primer cuadro: una escena que ya se mueve, máximo 4 palabras y Lion grande.
 2. Escena nueva cada 2,5 a 3 s. La del mensaje para copiar puede durar más, porque hay que leerla.
 3. El video enseña algo que sirve aunque nadie compre. El agente, si sale, sale al final.
-4. Cierre: "Comenta GUÍA y te mando los 3 mensajes". Si el video ya muestra uno, promete los otros dos.
+4. **Cierre de todos los videos (Johan, 29 dic 2026): "Síguenos para aprender más y comenta CITAS".** En la voz, en
+   el último dibujo y en el texto de la publicación, que además promete los 3 mensajes (si el video ya muestra uno,
+   los otros dos). GUÍA ya no se usa en videos nuevos; el agente de comentarios sigue respondiendo a GUÍA por los
+   videos viejos y responde igual a CITAS.
 5. Sin precio, sin oferta y sin porcentajes de inasistencia, porque no hay fuente seria.
 6. La voz de Lion va a unas 4 sílabas por segundo: la frase se escribe para que quepa.
 
@@ -43,7 +76,11 @@ Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La 
 | "¿Otra vez plantada?" | Nuestro | Sin original | Hecho: `tiza-plantada` |
 | "¿Qué le dijo a tu cliente?" | Nuestro, del reel de Meta | Sin original | Hecho: `reel-meta-lion` versión 2 |
 | "Mami, ¿jugamos?" | Nuestro, de la serie de familia de Simón Pulgarín | Sin original | Hecho: `lion-jugamos` (ADR-057) |
-| "¿Cuántos dejaste en visto?" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `lion3d-en-visto` |
+| "¿Cuántos dejaste en visto?" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `lion3d-en-visto` (3D) y `tiza-en-visto` (tiza): sirven para comparar formato |
+| "Tu WhatsApp a las 11 de la noche" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `tiza-once-noche` |
+| "Pausa. No contestes todavía" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `tiza-pausa` |
+| "No respondas así" | Nuestro, de los ganchos del 28 dic | Sin original | Hecho: `tiza-por-escrito` |
+| "Citas pegadas y el celular sonando" | Nuestro (reemplaza "Mientras pintabas", que ya usa `lion-a-mano`) | Sin original | Hecho: `tiza-diez-minutos` |
 | "Tu negocio cambia cuando entiendes esto" | Formato del reel de las decisiones de Johan (24 ago 2025, 1,26 millones en Meta): escena real, texto fijo arriba, palabra para comentar | 1,26 millones (el de Johan) | Hecho: `la-escena`, prueba de comentarios con fondos dibujados (28 dic) |
 | "No hagas esto mientras espera" | @thezeinakhoury | 7,7 millones | Libre |
 | "Mi familia cuando no contesto" | "What my family thinks when I don't answer the phone" | 18 millones | Libre |

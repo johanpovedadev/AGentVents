@@ -5,7 +5,7 @@ const { cargarFicha } = require('./ficha');
  *
  * En fácil: es el "director de marca" del león. Antes de que la IA escriba, le explica quién es el león y cómo
  * habla. Cuando el guion vuelve, lo revisa como un corrector: ¿promete cosas que no puede cumplir?, ¿mete afán
- * falso?, ¿habla técnico?, ¿cierra con GUÍA? Y al final le pone la firma del león y el texto para la publicación.
+ * falso?, ¿habla técnico?, ¿cierra con "síguenos y comenta CITAS"? Y al final le pone la firma del león y el texto para la publicación.
  *
  * Técnico: funciones puras sobre la ficha (`promptDeMarca`, `revisarGuion`, `aplicarMarca`) y una fábrica
  * `agenteBranding` que carga la ficha una vez. No llama a ninguna IA ni gasta nada: la IA está en guion.js y solo
@@ -54,7 +54,7 @@ function revisarGuion(guion, ficha) {
     const hallado = todo.match(new RegExp(n.patron, 'i'));
     if (hallado) problemas.push(`${n.regla} ("${hallado[0]}")`);
   }
-  if (!/GUÍA/.test(texto)) problemas.push('no cierra invitando a escribir GUÍA');
+  if (!/\bCITAS\b/.test(texto)) problemas.push('no cierra invitando a comentar CITAS');
   if (!PRIMERA_PERSONA.test(texto)) {
     problemas.push('no habla en primera persona');
   }

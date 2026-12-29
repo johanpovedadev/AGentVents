@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.1,
+  "fin": 2.6,
+  "voz": "Tu WhatsApp a las once de la noche."
+ },
+ {
+  "inicio": 2.9,
+  "fin": 5.6,
+  "voz": "Contestas en pijama por miedo a perderla."
+ },
+ {
+  "inicio": 5.9,
+  "fin": 9.2,
+  "voz": "Truco: pon tu horario en el perfil."
+ },
+ {
+  "inicio": 9.5,
+  "fin": 14.0,
+  "voz": "Perfil de la empresa, toca Horario y escribe a qué hora abres."
+ },
+ {
+  "inicio": 14.3,
+  "fin": 17.4,
+  "voz": "Ella sabe cuándo le respondes, y tú duermes."
+ },
+ {
+  "inicio": 17.7,
+  "fin": 21.1,
+  "voz": "Síguenos para aprender más y comenta CITAS."
+ }
+]

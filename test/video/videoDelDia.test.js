@@ -34,7 +34,7 @@ test('videoDelDia: toma el mejor viral, escribe el guion y arma el video con for
   assert.equal(r.data.video.opts.tema, 'clientes que faltan');
   assert.equal(r.data.video.opts.viralPermalink, ganador.permalink);
   assert.deepEqual(aBandeja, { archivo: 'data/videos/x.mp4', titular: r.data.guion.titular, texto: r.data.guion.texto, descripcion: r.data.guion.descripcion, hashtags: ['pilates'], jobId: 55 });
-  assert.match(aBandeja.descripcion, /GUÍA/, 'el post lleva la descripción de la marca con GUÍA');
+  assert.match(aBandeja.descripcion, /CITAS/, 'el post lleva la descripción de la marca con CITAS');
   assert.equal(r.data.enBandeja, 'x.mp4');
   const msg = formatVideoDelDia(r);
   assert.match(msg, /con el león/);
@@ -82,7 +82,7 @@ test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo av
   assert.deepEqual(apagado.data.avisos, [
     'No se buscaron virales: TikTok está apagado',
     'plantilla',
-    'El guion no sigue del todo la ficha de Lion: no cierra invitando a escribir GUÍA, no habla en primera persona.'
+    'El guion no sigue del todo la ficha de Lion: no cierra invitando a comentar CITAS, no habla en primera persona.'
   ]);
   assert.match(formatVideoDelDia(apagado), /Video del día listo/);
 });
@@ -120,7 +120,7 @@ test('videoDelDia: el agente de branding marca el guion, elige el dibujo del per
   assert.equal(r.data.avisos.some((a) => /ficha/.test(a)), false);
   const msg = formatVideoDelDia(r);
   assert.match(msg, /Personaje: Pacho \(cumple su ficha ✅\)/);
-  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nComenta GUÍA y te mando los 3 mensajes/);
+  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nSíguenos para aprender más y comenta CITAS: te mando los 3 mensajes/);
 
   const avatar = formatVideoDelDia({ ...r, data: { ...r.data, video: { ...r.data.video, formato: 'avatar' } } });
   assert.doesNotMatch(avatar, /Personaje:/, 'el lunes sale Johan, no el león');

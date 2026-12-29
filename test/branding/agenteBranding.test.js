@@ -26,17 +26,17 @@ test('revisarGuion: todas las plantillas cumplen la ficha', async () => {
   }
 });
 
-test('revisarGuion: atrapa promesas, afán falso, miedo, burla, tecnicismos, copias, sin GUÍA y sin primera persona', () => {
+test('revisarGuion: atrapa promesas, afán falso, miedo, burla, tecnicismos, copias, sin CITAS y sin primera persona', () => {
   const casos = [
-    ['Te garantizo más clientes. Escribe GUÍA, yo te explico.', /prometer resultados \("garantiz"\)/],
-    ['Solo hoy te lo instalo. Escribe GUÍA.', /afán falso/],
-    ['Te vas a arrepentir si no me escribes. GUÍA', /miedo o culpa/],
-    ['No seas bruto, yo te ayudo. GUÍA', /burlarse/],
-    ['Los otros bots son basura, yo no. GUÍA', /hablar mal/],
-    ['Mi agente usa una API muy buena. GUÍA', /hablar técnico/],
-    ['Soy como Simba pero yo agendo. GUÍA', /copiar personajes/],
-    ['Yo vivo en un yate. GUÍA', /presumir lujos/],
-    ['Parce, yo te ayudo. GUÍA', /jerga callejera/]
+    ['Te garantizo más clientes. Escribe CITAS, yo te explico.', /prometer resultados \("garantiz"\)/],
+    ['Solo hoy te lo instalo. Escribe CITAS.', /afán falso/],
+    ['Te vas a arrepentir si no me escribes. CITAS', /miedo o culpa/],
+    ['No seas bruto, yo te ayudo. CITAS', /burlarse/],
+    ['Los otros bots son basura, yo no. CITAS', /hablar mal/],
+    ['Mi agente usa una API muy buena. CITAS', /hablar técnico/],
+    ['Soy como Simba pero yo agendo. CITAS', /copiar personajes/],
+    ['Yo vivo en un yate. CITAS', /presumir lujos/],
+    ['Parce, yo te ayudo. CITAS', /jerga callejera/]
   ];
   for (const [texto, esperado] of casos) {
     const r = b.revisarGuion({ titular: 'Hola', texto }, FICHA_BASE);
@@ -44,7 +44,7 @@ test('revisarGuion: atrapa promesas, afán falso, miedo, burla, tecnicismos, cop
     assert.match(r.problemas.join(' | '), esperado);
   }
   const sinNada = b.revisarGuion({ titular: 'Hola', texto: 'El agente contesta solo.' }, FICHA_BASE);
-  assert.deepEqual(sinNada.problemas, ['no cierra invitando a escribir GUÍA', 'no habla en primera persona']);
+  assert.deepEqual(sinNada.problemas, ['no cierra invitando a comentar CITAS', 'no habla en primera persona']);
   assert.equal(b.revisarGuion(null, FICHA_BASE).ok, false);
 });
 
@@ -68,7 +68,7 @@ test('agenteBranding: carga la ficha una vez (dada o desde disco) y expone promp
   const dada = b.agenteBranding({ ficha: { ...FICHA_BASE, nombre: 'Pacho' } });
   assert.equal(dada.fuente, 'dada');
   assert.match(dada.prompt(), /^Eres Pacho/);
-  assert.equal(dada.aplicar({ titular: 'T', texto: 'Yo te ayudo. GUÍA' }).personaje, 'Pacho');
+  assert.equal(dada.aplicar({ titular: 'T', texto: 'Yo te ayudo. CITAS' }).personaje, 'Pacho');
   assert.equal(dada.revisar({ titular: 'T', texto: 'nada' }).ok, false);
 
   const base = b.agenteBranding({ env: { BRANDING_FICHA: '/no/existe.json' } });
@@ -104,5 +104,5 @@ test('avatarDelDia: cada día le habla a un cliente según la rotación (hora de
   const marca = b.agenteBranding({ ficha: FICHA_BASE, date: new Date('2026-12-23T15:00:00Z') });
   assert.equal(marca.avatar.id, 'pedidos');
   assert.match(marca.prompt(), /pedidos por WhatsApp/);
-  assert.equal(marca.aplicar({ titular: 'T', texto: 'Yo te ayudo. GUÍA' }).clienteObjetivo, 'pedidos');
+  assert.equal(marca.aplicar({ titular: 'T', texto: 'Yo te ayudo. CITAS' }).clienteObjetivo, 'pedidos');
 });

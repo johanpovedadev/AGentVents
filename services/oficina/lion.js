@@ -27,7 +27,7 @@ function revisarVideo(r) {
   const notas = [];
   if (!video.archivo) motivos.push('no hay archivo de video');
   if (guion.revision && !guion.revision.ok) motivos.push(`el guion no sigue la ficha de Lion: ${guion.revision.problemas.join(', ')}`);
-  if (!/GUÍA/.test(String(guion.descripcion || ''))) motivos.push('la descripción no invita a escribir GUÍA');
+  if (!/\bCITAS\b/.test(String(guion.descripcion || ''))) motivos.push('la descripción no invita a comentar CITAS');
   const s = Number(video.duracionS);
   if (Number.isFinite(s) && s < MIN_SEGUNDOS) motivos.push(`dura muy poco (${s} s)`);
   if (Number.isFinite(s) && s > MAX_SEGUNDOS) motivos.push(`dura más de ${MAX_SEGUNDOS} s (${Math.round(s)} s)`);

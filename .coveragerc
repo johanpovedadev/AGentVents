@@ -1,0 +1,8 @@
+# Cobertura del receptor en Python (ADR-062): se mide solo el código, no las pruebas. Mínimo 80 % (igual que Node).
+[run]
+source = receptor
+omit = receptor/tests/*
+
+[report]
+fail_under = 80
+show_missing = true

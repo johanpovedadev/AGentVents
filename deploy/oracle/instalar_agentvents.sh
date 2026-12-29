@@ -76,6 +76,10 @@ echo "== 3. Dependencias"
 # La oficina de contenido (agentvents-oficina) arma el video con FFmpeg. No se instala solo: si falta, se avisa.
 command -v ffmpeg >/dev/null 2>&1 || echo "   AVISO: falta FFmpeg en el servidor; la oficina no podrá armar el video. Para instalarlo: sudo apt-get install -y ffmpeg"
 (cd "$NUEVO" && npm ci --omit=dev --no-audit --no-fund >/dev/null)
+# Receptor de avisos en Python (ADR-062): si ya se instaló una vez (instalar_receptor.sh), se ponen al día sus librerías.
+if [ -x "$HOME/.venvs/receptor/bin/pip" ]; then
+  "$HOME/.venvs/receptor/bin/pip" install -q -r "$NUEVO/receptor/requirements.txt" || echo "   AVISO: no pude poner al día las librerías del receptor"
+fi
 
 echo "== 4. Migraciones del esquema social"
 (cd "$NUEVO" && node scripts/migrate.js)
@@ -98,6 +102,11 @@ mv "$NUEVO" "$DEST"
 # de la versión anterior para no perderlo en cada actualización.
 if [ -d ~/agentvents.anterior/data ]; then cp -a ~/agentvents.anterior/data "$DEST/"; fi
 rm -f ~/agentvents_oracle.tgz
+# Caddy (contenedor de lion-stack) sirve los videos de la bandeja desde la carpeta de AGentVents. Al cambiar la carpeta
+# arriba, Caddy se queda apuntando a la vieja (ya borrada) y los videos dan 404, así que Instagram no los puede
+# descargar para publicarlos (28 dic 2026). Se reinicia aquí: la web, el CRM y el timbre de Meta se cortan unos segundos.
+# En fácil: es como cerrar y volver a abrir el Explorador de Windows después de mover una carpeta.
+sudo -n docker restart lion-stack-caddy-1 >/dev/null 2>&1 || echo "AVISO: no pude reiniciar Caddy; los videos de la bandeja pueden dar 404"
 
 echo "== 6. Tareas en PM2"
 cd "$DEST"

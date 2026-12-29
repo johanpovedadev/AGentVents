@@ -35,3 +35,9 @@ tools/oveja/cabezas/
 
 # Toma de prueba de la receta nano-code2video (tools/lion3d/nano/render.sh)
 tools/lion3d/nano/out/
+
+# Receptor en Python (ADR-062)
+.coverage
+__pycache__/
+*.pyc
+.venv/

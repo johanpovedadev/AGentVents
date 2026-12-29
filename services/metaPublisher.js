@@ -78,8 +78,10 @@ async function createCarouselItemContainer(igUserId, token, imagenUrl) {
  * Publica un carrusel de 2 a 10 imágenes en la cuenta de Instagram Business vinculada.
  * Cada imagen se sube primero como contenedor hijo, luego se agrupan en un
  * contenedor padre de tipo CAROUSEL y por último se publica ese contenedor.
+ * Con `esperar` (opciones de waitForContainer) espera a que Instagram termine de bajar las imágenes antes de publicar;
+ * sin eso a veces responde "Media ID is not available" (ADR-064).
  */
-async function publishInstagramCarousel({ imagenes, texto } = {}) {
+async function publishInstagramCarousel({ imagenes, texto, esperar } = {}) {
   try {
     const igUserId = requireConfig('IG_BUSINESS_ACCOUNT_ID');
     const token = requireConfig('FB_PAGE_ACCESS_TOKEN');
@@ -97,6 +99,11 @@ async function publishInstagramCarousel({ imagenes, texto } = {}) {
     const containerBody = await containerResponse.json().catch(() => ({}));
     if (!containerResponse.ok || !containerBody.id) {
       return { success: false, error: `Instagram (crear carrusel) respondió ${containerResponse.status}: ${(containerBody.error && containerBody.error.message) || 'error desconocido'}` };
+    }
+
+    if (esperar) {
+      const status = await waitForContainer(containerBody.id, token, esperar);
+      if (status !== 'FINISHED') return { success: false, error: `Instagram (preparar carrusel) no terminó de procesar las imágenes (${status}).` };
     }
 
     const publishParams = new URLSearchParams({ creation_id: containerBody.id, access_token: token });
@@ -212,6 +219,37 @@ async function publishFacebookMedia({ imagenUrl, videoUrl, texto } = {}) {
   }
 }
 
+/**
+ * Publica varias fotos en UNA sola publicación de la Página de Facebook (como un álbum). Primero sube cada foto sin
+ * publicarla (published=false) y luego crea la publicación con todas pegadas (attached_media).
+ */
+async function publishFacebookCarousel({ imagenes, texto } = {}) {
+  try {
+    const pageId = requireConfig('FB_PAGE_ID');
+    const token = requireConfig('FB_PAGE_ACCESS_TOKEN');
+    if (!Array.isArray(imagenes) || imagenes.length < MIN_CAROUSEL_ITEMS || imagenes.length > MAX_CAROUSEL_ITEMS) {
+      return { success: false, error: `Un carrusel de Facebook necesita entre ${MIN_CAROUSEL_ITEMS} y ${MAX_CAROUSEL_ITEMS} imágenes.` };
+    }
+    const ids = [];
+    for (const url of imagenes) {
+      const r = await fetch(`${GRAPH_BASE_URL}/${pageId}/photos`, { method: 'POST', body: new URLSearchParams({ url, published: 'false', access_token: token }) });
+      const b = await r.json().catch(() => ({}));
+      if (!r.ok || !b.id) return { success: false, error: `Facebook (crear foto del carrusel) respondió ${r.status}: ${(b.error && b.error.message) || 'error desconocido'}` };
+      ids.push(b.id);
+    }
+    const params = new URLSearchParams({ message: texto || '', access_token: token });
+    ids.forEach((id, i) => params.set(`attached_media[${i}]`, JSON.stringify({ media_fbid: id })));
+    const response = await fetch(`${GRAPH_BASE_URL}/${pageId}/feed`, { method: 'POST', body: params });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.id) {
+      return { success: false, error: `Facebook (publicar carrusel) respondió ${response.status}: ${(body.error && body.error.message) || 'error desconocido'}` };
+    }
+    return { success: true, data: { id: body.id } };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
 /** Publica en el canal indicado: 'facebook' o 'instagram'. Un arreglo en datos.imagenes publica un carrusel. */
 async function publish(canal, datos) {
   if (canal === 'facebook') return publishToFacebook(datos);
@@ -221,4 +259,4 @@ async function publish(canal, datos) {
   return { success: false, error: `Canal no soportado: ${canal}. Usa 'facebook' o 'instagram'.` };
 }
 
-module.exports = { publish, publishToFacebook, publishToInstagram, publishInstagramCarousel, publishInstagramReel, publishFacebookMedia, waitForContainer, buscarAudio, GRADUACIONES };
+module.exports = { publish, publishToFacebook, publishToInstagram, publishInstagramCarousel, publishInstagramReel, publishFacebookMedia, publishFacebookCarousel, waitForContainer, buscarAudio, GRADUACIONES };
