@@ -1079,3 +1079,34 @@ subirlos en días distintos y comparar cuántos siguen en el segundo 3.
 **Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin tokens de IA.
 
 **Para recordarlo:** "si se queda quieto, se va".
+
+## ADR-061: comentarios sin perder cuando un video se vuelve viral (29 dic 2026)
+
+**Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder". Al
+revisar el agente de comentarios (ADR del 12 dic) salieron tres huecos:
+1. Un comentario cuya respuesta falló (Meta frena, token vencido) quedaba `FAILED` y `seen` lo daba por atendido:
+   **nunca se reintentaba**.
+2. El timbre respondía 200 a Meta y atendía en memoria: si el proceso se reiniciaba a la mitad (cada actualización de
+   develop), esos comentarios se perdían, porque Meta ya no los vuelve a mandar.
+3. Cada aviso arrancaba a contestar por su cuenta y con `max: 10`: 300 comentarios en un minuto eran 300 llamadas a la
+   vez a Gemini y a Meta, y en un aviso con más de 10 comentarios el resto quedaba sin respuesta y sin anotar.
+
+**Decisión.** La tabla `social.comment_reply` pasa a ser también la fila de trabajo (cola en Postgres, migración 010):
+- **Persistir primero:** al llegar el aviso, los comentarios se anotan `PENDING` antes de pensar la respuesta.
+- **Reclamar de forma atómica:** `tomar` es un solo `INSERT ... ON CONFLICT DO UPDATE ... WHERE ... RETURNING`: si dos
+  avisos del mismo comentario llegan juntos, solo uno lo atiende (idempotencia).
+- **Pocos a la vez:** `services/social/filaComentarios.js` atiende con 2 trabajadores y 1 s de respiro entre
+  respuestas (`COMMENT_AGENT_CONCURRENCIA`, `COMMENT_AGENT_PAUSA_MS`). Es un *worker pool* con concurrencia limitada.
+- **Reintentos con espera (backoff):** 1 min y luego 5 min. Al tercer fallo queda `DEAD` (bandeja de fallidos,
+  *dead-letter queue*) y Jarvis avisa "no pude responderle a X, respóndele tú".
+- **Barrido cada minuto:** retoma los `FAILED` vencidos y los `PENDING` huérfanos (de un proceso que se cayó).
+- Los `FAILED` de antes: los de las últimas 24 h se reintentan; los más viejos pasan a `DEAD`.
+
+**Por qué Postgres y no Redis aquí.** Los comentarios ya viven en `social` (Neon) y la cola necesita lo mismo que el
+registro. Una sola tabla evita que la cola y el registro se contradigan. Redis entra en el receptor común de avisos
+(Meta y WhatsApp) que se propuso el mismo día, si Johan lo aprueba.
+
+**Límite conocido.** Si Meta publica la respuesta pero la llamada se corta antes de contestarnos, el reintento la
+publica otra vez. Es raro y se prefiere a dejar a alguien sin respuesta.
+
+**Para recordarlo:** "apunto, atiendo de a poquitos, barro lo que quedó; uno, cinco, a la bandeja".
