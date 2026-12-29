@@ -28,3 +28,36 @@ jobs:
           pnpm install --frozen-lockfile
       - name: Pruebas con cobertura mínima de 80 %
         run: pnpm test
+
+  # Receptor de avisos en Python (ADR-062): FastAPI + PostgreSQL + Redis. Corre contra un Postgres 16 y un Redis 7 de
+  # verdad (no simulados), con IA en ningún lado, y exige 80 % de cobertura igual que las pruebas de Node.
+  receptor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: pruebas
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      RECEPTOR_TEST_DATABASE_URL: postgresql://postgres:pruebas@127.0.0.1:5432/postgres
+      RECEPTOR_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: receptor/requirements-dev.txt
+      - name: Instalar dependencias
+        run: pip install -r receptor/requirements-dev.txt
+      - name: Pruebas del receptor con cobertura mínima de 80 %
+        run: pytest --cov=receptor --cov-report=term-missing

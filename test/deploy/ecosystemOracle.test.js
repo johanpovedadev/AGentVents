@@ -107,3 +107,25 @@ test('el instalador reinicia Caddy después de cambiar la carpeta, para que los 
   assert.ok(reinicio < sh.indexOf('== 6. Tareas en PM2'), 'antes de arrancar las tareas');
   assert.match(sh, /sudo -n docker restart lion-stack-caddy-1[^\n]*\|\| echo "AVISO/, 'si falla, avisa y sigue');
 });
+
+test('el receptor de Python (ADR-062) solo se registra cuando su entorno está instalado', () => {
+  const ruta = require.resolve('../../deploy/oracle/ecosystem.oracle.config.js');
+  const cargar = (python) => {
+    delete require.cache[ruta];
+    const antes = process.env.RECEPTOR_PYTHON;
+    process.env.RECEPTOR_PYTHON = python;
+    try { return require(ruta); } finally {
+      if (antes === undefined) delete process.env.RECEPTOR_PYTHON; else process.env.RECEPTOR_PYTHON = antes;
+      delete require.cache[ruta];
+    }
+  };
+  const sin = cargar('/no/existe/python');
+  assert.ok(!sin.apps.some((a) => a.name === 'agentvents-receptor'), 'sin entorno de Python no aparece en PM2');
+  const con = cargar(process.execPath);
+  const receptor = con.apps.find((a) => a.name === 'agentvents-receptor');
+  assert.ok(receptor, 'con el entorno instalado queda como servicio');
+  assert.strictEqual(receptor.args, '-m receptor');
+  assert.strictEqual(receptor.interpreter, 'none');
+  assert.strictEqual(receptor.autorestart, true);
+  assert.deepStrictEqual(receptor.stop_exit_codes, [78], 'puerto ocupado o sin configuración: no se reinicia en bucle');
+});
