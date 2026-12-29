@@ -17,7 +17,7 @@ const BASE = [
   'Lleva más de quince años en tecnología, trabaja solo y él mismo instala el agente en cada negocio: no vende cursos.',
   'Le encanta viajar y graba sus viajes; el contenido lo cuenta desde su experiencia, con cariño por el negocio pequeño.',
   'Habla en primera persona, cercano y directo, como un colombiano que le explica a un amigo, sin palabras técnicas.',
-  'Nunca exagera ni promete resultados, no usa cifras inventadas y cierra invitando a escribir GUÍA.'
+  'Nunca exagera ni promete resultados, no usa cifras inventadas y cierra invitando a seguir la cuenta para aprender más y a comentar CITAS.'
 ].join(' ');
 
 const ARCHIVO_DEFECTO = 'data/archivo/personalidad.md';

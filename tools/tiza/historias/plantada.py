@@ -1,4 +1,4 @@
-"""«¿Otra vez plantada?»: el mensaje del día antes, y los otros dos van con GUÍA (28 dic 2026)."""
+"""«¿Otra vez plantada?»: el mensaje del día antes, y los otros dos van con CITAS (28 dic 2026)."""
 from motor import *
 
 def maceta(x, y): return [T([(x - 170, y), (x + 170, y), (x + 158, y + 60), (x - 158, y + 60), (x - 170, y)], NAR, 13), T([(x - 140, y + 60), (x - 105, y + 290), (x + 105, y + 290), (x + 140, y + 60)], NAR, 13)]
@@ -37,7 +37,7 @@ ESCENAS = [
  (e_mensaje, [("El día antes,", 240, 130, BLANCO, 0.25, 0.4, 1), ("manda este:", 380, 140, AMAR, 0.65, 0.4, 1), ("Mañana te espero", 858, 74, BLANCO, 1.5, 0.5, 0), ("a las 3:00 p. m.", 945, 74, BLANCO, 2.05, 0.5, 0), ("¿Te la dejo lista", 1055, 78, AMAR, 2.9, 0.45, 0), ("o prefieres", 1142, 78, AMAR, 3.4, 0.35, 0), ("cambiarla?", 1229, 78, AMAR, 3.8, 0.35, 0)]),
  (e_escoge, [("Ya no es “sí o no”:", 240, 118, BLANCO, 0.25, 0.5, 1), ("es cuál prefiere", 390, 132, AMAR, 0.85, 0.5, 1), ("Lista", 1400, 110, AMAR, 0.5, 0.25, 'i'), ("Cambiarla", 1400, 100, AZUL, 0.75, 0.3, 'd')]),
  (e_tres, [("Son 3 mensajes", 240, 136, BLANCO, 0.25, 0.45, 1), ("y ya tienes uno", 385, 120, AMAR, 0.75, 0.45, 1), ("Al agendar", 775, 104, ROSA, 0.6, 0.3, 1), ("El día antes", 1105, 104, AMAR, 0.9, 0.3, 1), ("Si no llegó", 1435, 104, NAR, 1.2, 0.3, 1)]),
- (e_fin, [("Te mando los otros dos", 240, 104, BLANCO, 0.25, 0.6, 1), ("Comenta GUÍA", 380, 140, NAR, 1.0, 0.45, 1)]),
+ (e_fin, [("Te mando los otros dos", 240, 104, BLANCO, 0.25, 0.6, 1), ("Comenta CITAS", 380, 140, NAR, 1.0, 0.45, 1), ("Síguenos para aprender más", 1775, 84, AMAR, 2.0, 0.6, 1)]),
 ]
-LARGOS = [2.6, 2.6, 5.8, 3.0, 3.2, 3.6]
+LARGOS = [2.6, 2.6, 5.8, 3.0, 3.2, 5.0]
 SONIDOS = [(0, 0.02, 'pop'), (1, .65, 'pop'), (2, 1.45, 'pop'), (3, .5, 'tic'), (3, .75, 'tic'), (4, .6, 'pop'), (4, .9, 'pop'), (4, 1.2, 'pop'), (5, 1.0, 'pop')]

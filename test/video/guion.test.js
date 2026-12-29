@@ -4,12 +4,12 @@ const g = require('../../services/video/guion');
 
 const viral = (tema) => ({ explicacion: { tema, gancho: 'POV: tu clienta te escribe a las 10 pm', formato: 'POV', comoAdaptarlo: 'x' } });
 
-test('guionSimulado: una plantilla por tema, siempre con GUÍA y solo con las cifras del caso real', async () => {
+test('guionSimulado: una plantilla por tema, siempre con CITAS y solo con las cifras del caso real', async () => {
   const permitidos = require('../../services/video/pruebaSocial').numerosPermitidos();
   for (const tema of Object.keys(g.PLANTILLAS)) {
     const r = await g.guionSimulado(viral(tema));
     assert.equal(r.tema, tema);
-    assert.match(r.texto, /GUÍA/);
+    assert.match(r.texto, /CITAS/);
     for (const n of (r.titular + r.texto).match(/\d+/g) || []) assert.ok(permitidos.has(n), `cifra ${n}`);
     assert.doesNotMatch(r.texto, /Bri/, 'el nombre del estudio no sale sin su permiso');
   }
@@ -27,7 +27,9 @@ test('validarGuion: rechaza cifras, vacíos y textos largos; agrega la llamada a
   assert.throws(() => g.validarGuion(null), /sin titular/);
   assert.throws(() => g.validarGuion({ titular: 'Hola', texto: 'palabra '.repeat(60) }), /pasa de 50/);
   assert.equal(g.validarGuion({ titular: 'Hola', texto: 'Mi agente agenda.' }).texto, `Mi agente agenda. ${g.CTA}`);
-  assert.equal(g.validarGuion({ titular: 'Hola', texto: 'Escribe GUÍA ya.' }).texto, 'Escribe GUÍA ya.');
+  assert.equal(g.validarGuion({ titular: 'Hola', texto: 'Comenta CITAS ya.' }).texto, 'Comenta CITAS ya.');
+  // Desde el 29 dic el cierre es CITAS: un "escribe GUÍA" viejo se cambia por el cierre nuevo.
+  assert.equal(g.validarGuion({ titular: 'Hola', texto: 'Yo te ayudo. Escribe GUÍA y te muestro.' }).texto, 'Yo te ayudo. Síguenos para aprender más y comenta CITAS.');
 });
 
 function fakeGemini(respuesta, capturar = {}) {
@@ -46,7 +48,7 @@ test('geminiGuionista (simulado): pide JSON sin cifras y valida la respuesta', a
   const r = await escribir(viral('contestar WhatsApp'));
   assert.equal(r.fuente, 'gemini');
   assert.equal(r.tema, 'contestar WhatsApp');
-  assert.match(r.texto, /GUÍA/);
+  assert.match(r.texto, /CITAS/);
   assert.equal(cap.key, 'k');
   assert.match(cap.prompt, /No pongas otras cifras/);
   assert.match(cap.prompt, /96 mensajes en 15 chats en los últimos 7 días, y 41 mensajes en 10 chats/);
@@ -133,7 +135,7 @@ test('embudo: la etapa "atraer" saca el tutorial práctico y la IA recibe la eta
   const t = await g.guionSimulado(viral('clientes que faltan'), { tipo: 'pov' }, 'atraer');
   assert.equal(t.titular, g.PLANTILLA_TUTORIAL.titular, 'el tutorial no cambia su titular por el gancho');
   assert.deepEqual([t.tema, t.gancho, t.etapa], [lecciones.TEMA_TUTORIAL, null, 'atraer']);
-  assert.match(t.texto, /mensaje de bienvenida.*mensaje de ausencia.*respuestas rápidas.*GUÍA/);
+  assert.match(t.texto, /mensaje de bienvenida.*mensaje de ausencia.*respuestas rápidas.*CITAS/);
   assert.ok(t.texto.split(/\s+/).length <= 50);
   const id = await g.guionSimulado(viral('otro tema'), null, 'identificar');
   assert.deepEqual([id.titular, id.tema], [g.PLANTILLAS['contestar WhatsApp'].titular, 'contestar WhatsApp']);

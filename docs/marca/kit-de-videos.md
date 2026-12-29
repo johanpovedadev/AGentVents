@@ -60,7 +60,10 @@ es "contra" y *patrón* es "molde": el molde que no se repite.
 1. Primer cuadro: una escena que ya se mueve, máximo 4 palabras y Lion grande.
 2. Escena nueva cada 2,5 a 3 s. La del mensaje para copiar puede durar más, porque hay que leerla.
 3. El video enseña algo que sirve aunque nadie compre. El agente, si sale, sale al final.
-4. Cierre: "Comenta GUÍA y te mando los 3 mensajes". Si el video ya muestra uno, promete los otros dos.
+4. **Cierre de todos los videos (Johan, 29 dic 2026): "Síguenos para aprender más y comenta CITAS".** En la voz, en
+   el último dibujo y en el texto de la publicación, que además promete los 3 mensajes (si el video ya muestra uno,
+   los otros dos). GUÍA ya no se usa en videos nuevos; el agente de comentarios sigue respondiendo a GUÍA por los
+   videos viejos y responde igual a CITAS.
 5. Sin precio, sin oferta y sin porcentajes de inasistencia, porque no hay fuente seria.
 6. La voz de Lion va a unas 4 sílabas por segundo: la frase se escribe para que quepa.
 

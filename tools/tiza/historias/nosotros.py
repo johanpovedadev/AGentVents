@@ -40,7 +40,7 @@ ESCENAS = [
  (e_suena, [("Suena el celular", 250, 124, BLANCO, 0.25, 0.45, 1), ("y tienes las manos llenas", 400, 90, AMAR, 0.75, 0.6, 1)]),
  (e_seva, [("Y ella le escribió", 250, 122, BLANCO, 0.25, 0.5, 1), ("a otro salón", 400, 112, NAR, 0.8, 0.5, 1)]),
  (e_mensaje, [("Deja este listo:", 330, 132, BLANCO, 0.25, 0.45, 1), ("¡Hola! Estoy", 880, 78, BLANCO, 1.2, 0.35, 0), ("atendiendo.", 975, 78, BLANCO, 1.6, 0.35, 0), ("Te confirmo", 1090, 84, AMAR, 2.4, 0.4, 0), ("a las 6 p. m.", 1190, 84, AMAR, 2.85, 0.4, 0)]),
- (e_fin, [("¿Tú también", 240, 130, BLANCO, 0.25, 0.4, 1), ("eres “nosotros”?", 385, 128, AMAR, 0.65, 0.5, 1), ("Comenta GUÍA", 1655, 104, NAR, 1.6, 0.4, 1)]),
+ (e_fin, [("Síguenos para", 240, 140, BLANCO, 0.25, 0.4, 1), ("aprender más", 385, 150, AMAR, 0.65, 0.4, 1), ("Comenta CITAS", 1655, 110, NAR, 1.4, 0.4, 1)]),
 ]
 LARGOS = [2.6, 2.6, 2.8, 2.8, 5.0, 4.2]
 SONIDOS = [(0, 0.02, 'pop'), (1, .85, 'pop')] + [(2, .15 + k * .85, 'timbre') for k in range(3)] + [(4, 1.15, 'pop'), (5, .5, 'pop')]

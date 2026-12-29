@@ -52,7 +52,7 @@ test('explicación simulada: gancho, tema y formato por reglas, sin IA', async (
   assert.equal(e.gancho, 'POV: contestas el WhatsApp a las 10 pm');
   assert.equal(e.tema, 'contestar WhatsApp');
   assert.match(e.formato, /POV/);
-  assert.match(e.comoAdaptarlo, /GUÍA/);
+  assert.match(e.comoAdaptarlo, /CITAS/);
   assert.equal(e.fuente, 'simulada');
   const formatos = ['Tutorial de agenda', 'Mi día en el estudio', 'El error que me hacía perder', 'Algo bonito'];
   const r = await Promise.all(formatos.map((caption) => explainSimulated({ caption })));
