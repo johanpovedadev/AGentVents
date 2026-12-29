@@ -584,8 +584,9 @@ test('los 5 educativos en tiza (29 dic): formato de "Llegó 30", menos de 25 s, 
     for (const [i, p] of plan.entries()) assert.ok(!p.rapida && p.corrida <= 0.3, `${n}: la frase ${i + 1} no cabe: ${lineas[i].voz}`);
     const gancho = leer('gancho').trim().toLowerCase().replace(/11/, 'once').replace(/[¿?.]/g, '');
     assert.ok(lineas[0].voz.toLowerCase().replace(/[¿?.]/g, '').startsWith(gancho.slice(0, 12)), `${n}: la voz abre con el gancho`);
-    assert.match(lineas.at(-1).voz, /Guárdalo y mándaselo a tu socia\. Comenta GUÍA\./);
-    assert.match(guion, /TEXTO_FIN/, `${n}: cierra con Lion y "Comenta GUÍA"`);
+    assert.equal(lineas.at(-1).voz, 'Síguenos para aprender más y comenta CITAS.', `${n}: cierre de Johan del 29 dic`);
+    assert.equal(leer('version').trim(), '2', `${n}: versión nueva para que Jarvis lo rehaga con el cierre nuevo`);
+    assert.match(guion, /TEXTO_FIN/, `${n}: cierra con Lion y "Comenta CITAS"`);
     assert.match(guion, /leon\(/, `${n}: Lion sale en el video, no solo al final`);
     assert.ok(kit.includes(`\`${n}\``), `${n}: está en la tabla de ganchos del kit`);
     assert.equal(leer('prueba').trim(), 'MANUAL');

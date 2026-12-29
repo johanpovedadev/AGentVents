@@ -246,3 +246,11 @@ test('dbStore: SQL parametrizado; tomar reclama de forma atómica y record actua
   assert.deepEqual(queries[queries.length - 1][1], [5, 5]);
 });
 
+
+test('CITAS (cierre de los videos desde el 29 dic) sigue el flujo de GUÍA, pero "citas" dentro de una frase normal no', async () => {
+  for (const t of ['CITAS', 'citas', 'Citas 🙌', 'citas!!', 'Cita', 'Quiero los mensajes CITAS']) assert.equal(detectKeyword(t), 'GUIA', t);
+  for (const t of ['yo manejo mis citas en papel', 'tengo muchas citas hoy', 'excitas', 'citación']) assert.equal(detectKeyword(t), null, t);
+  const d = await decide(IG('CITAS'), { ai: aiSays({}) });
+  assert.match(d.publicText, /Te envié la guía por privado/);
+  assert.match(d.privateText, /wa\.me\/573138777115\?text=GU%C3%8DA/, 'al 313 llega GUÍA: el agente de prospectos no cambia');
+});

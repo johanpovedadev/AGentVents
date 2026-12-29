@@ -15,7 +15,7 @@ const voice = require('../video/voice');
  */
 
 const TEXTO = 'Hola, soy Lion. Son las nueve de la noche y tu cliente te escribe para pedir una cita. '
-  + 'Si nadie contesta, se va con otro. Yo contesto por ti y le dejo la cita lista. Escribe GUÍA y te muestro cómo funciona.';
+  + 'Si nadie contesta, se va con otro. Yo contesto por ti y le dejo la cita lista. Síguenos para aprender más y comenta CITAS.';
 
 function vocesDeMuestra(ficha) {
   const v = ficha.vozTTS;

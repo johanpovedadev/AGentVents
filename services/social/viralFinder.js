@@ -144,7 +144,7 @@ async function explainSimulated(video) {
     gancho,
     tema,
     formato,
-    comoAdaptarlo: `Haz un ${formato} sobre "${tema}" con un clip de tus viajes de fondo y termina con "escribe GUÍA".`,
+    comoAdaptarlo: `Haz un ${formato} sobre "${tema}" con un clip de tus viajes de fondo y termina con "síguenos para aprender más y comenta CITAS".`,
     fuente: 'simulada'
   };
 }

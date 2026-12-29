@@ -10,7 +10,7 @@ const lecciones = require('./lecciones');
  *
  * En fácil: el buscador dice "este video pegó porque habla de clientes que faltan, en formato POV". El guionista
  * escribe un video NUEVO sobre ese mismo tema para tu agente de citas, corto (unos 15 a 20 segundos leído) y con
- * el cierre "escribe GUÍA". No copia el video de otro: toma la idea, no las palabras.
+ * el cierre "síguenos para aprender más y comenta CITAS" (regla de Johan desde el 29 dic 2026). No copia el video de otro: toma la idea, no las palabras.
  *
  * Técnico: `guionSimulado` son plantillas por tema (pruebas y modo sin IA). `geminiGuionista` pide JSON a Gemini
  * solo con ALLOW_REAL_AI=1. Regla del ecosistema: la IA no inventa cifras. Los únicos números permitidos son los de
@@ -20,7 +20,8 @@ const lecciones = require('./lecciones');
  * gancho que una lección dijo evitar (la historia en primera persona) y la IA recibe esas lecciones en el prompt.
  */
 
-const CTA = 'Escribe GUÍA y te muestro cómo funciona.';
+// 29 dic 2026, Johan: en todos los videos, que nos sigan para aprender más y que comenten CITAS.
+const CTA = 'Síguenos para aprender más y comenta CITAS.';
 const MAX_PALABRAS = 50;
 
 // Plantillas en la voz de Johan (el león habla como él: cercano, en primera persona, desde su experiencia).
@@ -90,7 +91,9 @@ function validarGuion(g, { permitidos = pruebaSocial.numerosPermitidos() } = {})
   const inventados = (`${titular} ${texto}`.match(/\d+(?:[.,]\d+)*/g) || []).filter((n) => !permitidos.has(n));
   if (inventados.length) throw new Error(`el guion trae cifras que no son del caso real (${inventados.join(', ')}) y la IA no puede inventarlas`);
   if (palabras(texto) > MAX_PALABRAS) throw new Error(`el texto pasa de ${MAX_PALABRAS} palabras`);
-  return { titular, texto: texto.includes('GUÍA') ? texto : `${texto} ${CTA}` };
+  // Un cierre viejo con GUÍA (de la IA o de una plantilla) se quita: el cierre de ahora es CITAS.
+  const sinGuia = texto.replace(/[^.!?]*\bGU[ÍI]A\b[^.!?]*[.!?]?/g, '').replace(/\s+/g, ' ').trim();
+  return { titular, texto: /\bCITAS\b/.test(sinGuia) ? sinGuia : `${sinGuia} ${CTA}`.trim() };
 }
 
 /** Etiqueta del embudo para el guion: { embudo: 'TOFU' | 'MOFU' | 'BOFU' } o nada si no hay etapa. */

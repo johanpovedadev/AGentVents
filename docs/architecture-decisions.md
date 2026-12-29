@@ -1078,8 +1078,6 @@ subirlos en días distintos y comparar cuántos siguen en el segundo 3.
 
 **Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin tokens de IA.
 
-**Para recordarlo:** "si se queda quieto, se va".
-
 ## ADR-061: comentarios sin perder cuando un video se vuelve viral (29 dic 2026)
 
 **Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder". Al
@@ -1134,3 +1132,19 @@ receptor es pequeño, aislado y se habla por HTTP: buen lugar para Python sin me
 
 **Límites conocidos.** El orden se respeta salvo en reintentos (un mensaje que falló puede llegar después del
 siguiente). `escucha_313.sh` de saas-bot vuelve a poner la ruta directa cada vez que se corre.
+
+## ADR-063: el cierre de todos los videos es "Síguenos para aprender más y comenta CITAS" (29 dic 2026)
+
+**Contexto.** Johan: "En todos los videos, CTA de que nos sigan para aprender más y comenten CITAS, de ahora en
+adelante". Hasta hoy el cierre era "Comenta GUÍA".
+
+**Decisión.**
+1. **Generador del video del día.** `guion.js` cierra con "Síguenos para aprender más y comenta CITAS." y quita un
+   cierre viejo con GUÍA si la IA lo escribe. La ficha de Lion (`ficha.js`), la personalidad, el revisor de marca y
+   Lion (el jefe de la oficina) piden CITAS en vez de GUÍA.
+2. **Agente de comentarios.** CITAS sigue el mismo camino que GUÍA (respuesta pública y privado con el enlace al 313,
+   que manda el texto GUÍA, así el agente de prospectos de saas-bot no cambia). Como "citas" es palabra común, solo
+   cuenta si el comentario es casi solo esa palabra o viene en MAYÚSCULAS. GUÍA sigue funcionando por los videos viejos.
+3. **Reels sin publicar.** Los 5 educativos en tiza se rehicieron con el cierre nuevo y versión 2 (Jarvis los rehace y
+   los vuelve a mandar con voz). En `contenido/proximos/`, `tiza-nosotros` y `tiza-plantada` también. Los demás reels
+   de la fila tienen GUÍA dibujado o en 3D y no se tocaron.
