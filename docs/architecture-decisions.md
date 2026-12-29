@@ -1052,3 +1052,30 @@ cuadros antes de gastar el render. Sirve para tomas 3D sueltas (un gancho de 3 a
 subtítulos y mezcla 2D se sigue con `historia/` (ADR-045, ADR-058).
 
 **Para recordarlo:** "una tabla, una hoja, un render".
+
+## ADR-060: los 5 educativos pasan al formato tiza de "Llegó 30" y queda escrito lo que no se repite (29 dic 2026)
+
+**Contexto.** En los reels de prueba de Instagram, "Llegó 30 minutos tarde" (tiza, 21,7 s) sacó 380 vistas. Los de 30 a
+51 s, con título fijo al empezar, Lion quieto o frases abstractas, se quedaron entre 6 y 218. Johan pidió pasar los
+guiones educativos del 28 dic a ese formato y dejar en el repo que "no se vuelven a hacer videos así".
+
+**Decisión.**
+1. **Cinco historias nuevas** en `tools/tiza/historias/`: `en_visto`, `once_noche`, `pausa`, `por_escrito` y
+   `diez_minutos`, de 19,8 a 21,4 s. Mismo molde que `llego_tarde`: el dibujo se transforma sin cortes, dos líneas a mano
+   arriba con una palabra de color, Lion se mueve y sale con el truco, un mensaje para copiar dentro del celular y el
+   cierre "Guárdalo y mándaselo a tu socia. Comenta GUÍA".
+2. **Piezas compartidas** en `historias/_comun.py` (globo de chat, doble check, luna, reloj, cierre con Lion). El guion
+   bajo hace que `tiza.py` no la ofrezca como video. `motor.py` no se tocó.
+3. **"Mientras pintabas" no se repite**: ya lo usa `lion-a-mano`. El de los 10 minutos entre citas abre con "Citas
+   pegadas y el celular sonando".
+4. **Lo que no se repite** queda en `docs/marca/kit-de-videos.md`, sección "Lo que no se vuelve a hacer", con las vistas
+   de cada reel. Una prueba revisa que los 5 duren entre 18 y 25 s, que la voz de Lion quepa a 4 sílabas por segundo sin
+   acelerar más de 1,35x, que abran con el gancho, que Lion salga y que estén en el kit.
+5. **Cierre con regalo que ya existe**: prometen "los 3 mensajes" de `contenido/regalos/`, no una guía que no hay.
+
+**Ojo.** "¿Cuántos dejaste en visto?" queda en dos formatos (`lion3d-en-visto` en 3D y `tiza-en-visto`): conviene
+subirlos en días distintos y comparar cuántos siguen en el segundo 3.
+
+**Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin tokens de IA.
+
+**Para recordarlo:** "si se queda quieto, se va".

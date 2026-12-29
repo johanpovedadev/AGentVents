@@ -1,0 +1,27 @@
+[
+ {
+  "inicio": 0.1,
+  "fin": 3.0,
+  "voz": "Citas pegadas, y el celular sonando."
+ },
+ {
+  "inicio": 3.3,
+  "fin": 6.4,
+  "voz": "Entre una y otra no alcanzas a contestar."
+ },
+ {
+  "inicio": 6.7,
+  "fin": 10.2,
+  "voz": "Truco: deja diez minutos libres entre cita y cita."
+ },
+ {
+  "inicio": 10.5,
+  "fin": 15.7,
+  "voz": "Ahí contestas todo de una. Diez minutos que te traen la próxima clienta."
+ },
+ {
+  "inicio": 16.1,
+  "fin": 19.7,
+  "voz": "Guárdalo y mándaselo a tu socia. Comenta GUÍA."
+ }
+]
