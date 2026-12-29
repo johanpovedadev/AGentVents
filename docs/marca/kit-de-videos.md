@@ -67,6 +67,20 @@ cambia la regla con sus números.
 **Qué tan seguro es esto:** en 12.842 videos de Douyin, más cambios de escena van con más interacción (relación, no
 causa). De la tiza no hay datos independientes: por eso se prueba.
 
+## Juez ciego: 3 o 4 versiones antes de animar (29 dic 2026, ADR-066)
+Antes de animar un reel, escribe **3 o 4 versiones** del guion (otro gancho, otra escena, más corto) y pásalas por el juez.
+Solo la ganadora se anima. El juez no sabe cuál escribió quién: las baraja y las llama A, B, C y D.
+
+```
+pnpm juez -- --archivo versiones.json
+pnpm juez -- --reels tiza-llego-tarde,lion-9-47   (reels ya armados, para comparar)
+```
+
+`versiones.json` es una lista: `[{ "titular": "¿Otra vez te plantaron?", "texto": "...", "tomas": [{ "s": 2.8 }, { "s": 5, "leer": true }] }]`.
+`tomas` es opcional (cada escena con sus segundos; `"mueve": false` si está quieta, `"leer": true` la del mensaje para
+copiar). El juez usa las reglas de este kit: lo que aquí dice "no se vuelve a hacer" descalifica; lo demás resta puntos.
+Si ninguna pasa, se reescribe antes de animar. El video del día ya lo hace solo (4 versiones, `GUION_VERSIONES`).
+
 ## Ganchos
 Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La adaptación es nuestra.
 | Gancho | De dónde sale | Vistas del original | Estado |

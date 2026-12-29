@@ -275,6 +275,20 @@ con dibujo vectorial `\p1`); FFmpeg lo pinta con `subtitles=...:fontsdir=assets/
 cambian `subtitulo()` (una línea, gris suave) y `montaje.py` (zoom lento por escena), y `fuente()` escribe la fuente de una
 prueba real. Sin IA de video de pago.
 
+## Juez ciego de guiones (29 dic 2026, ADR-066)
+
+**En fácil:** el guionista ya no escribe un solo guion: escribe 3 o 4 versiones, y un juez que no sabe cuál es cuál las
+califica con las reglas del kit de videos (duración, gancho corto y de ella, escena concreta, cierre CITAS). Solo la
+ganadora se anima. Si ninguna pasa, Lion devuelve el video con el motivo. Para los reels a mano: `pnpm juez -- --archivo
+versiones.json`. Sin IA por defecto; `JUEZ_IA=1` suma a Gemini. `GUION_VERSIONES=1` lo apaga.
+
+**English:** *Blind script judge.* The scriptwriter now drafts 3–4 versions per video. They are anonymized and shuffled
+(Fisher–Yates) so the judge cannot see authorship or original order (no position or author bias), then scored against
+rules derived from real reel performance (length, short second-person hook, concrete scene, CTA). Only the winner is
+animated; if none passes, the quality gate (Lion) rejects the video. Rule-based by default (zero AI cost); an optional
+Gemini LLM-as-a-judge re-ranks only the rule-passing versions and may suggest a fix that must still pass the rules.
+With AI, all versions come from a single request. CLI: `pnpm juez`.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

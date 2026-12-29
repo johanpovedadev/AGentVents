@@ -3,6 +3,7 @@ const { cargarPersonalidad } = require('./personalidad');
 const { agenteBranding } = require('../branding/agenteBranding');
 const pruebaSocial = require('./pruebaSocial');
 const lecciones = require('./lecciones');
+const juezCiego = require('./juezCiego');
 
 /**
  * Guionista del video del día: convierte un video viral (y su explicación) en el titular y el texto que dice el
@@ -160,4 +161,122 @@ async function escribirGuion(viral, { guionista = defaultGuionista(), gancho = n
   }
 }
 
-module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, PLANTILLA_TUTORIAL, CTA };
+// ---------------------------------------------------------------------------------------------------------------
+// Varias versiones + juez ciego (29 dic 2026, ADR-066).
+//
+// En fácil: antes el guionista escribía UN guion y ese se animaba. Ahora escribe 3 o 4 versiones distintas (otro
+// gancho, o el mismo texto más corto) y el juez ciego escoge la mejor sin saber cuál es cuál. Solo la ganadora pasa a
+// animar y a poner voz, así un guion flojo no gasta horas de animación.
+// Técnico: generación de candidatos + selección (*best-of-n*). Con IA es UNA sola llamada que pide n versiones en JSON
+// (no n llamadas), para no multiplicar el gasto. Truco: "best of n" = "el mejor de n", como el mejor de 3 en fútbol.
+
+// Gancho de escena por tema: máximo 4 palabras, le habla a ella y es una escena que reconoce (kit de videos).
+const ESCENA_POR_TEMA = {
+  'agenda y citas': '¿Te piden cita ahorita?',
+  'contestar WhatsApp': '¿Lo dejaste en visto?',
+  'clientes que faltan': '¿Otra vez te plantaron?',
+  'trabajar solo': '¿Tú atiendes el WhatsApp?',
+  'día a día del negocio': '¿Tu agenda se llena sola?',
+  [lecciones.TEMA_TUTORIAL]: 'Tu WhatsApp Business, hoy'
+};
+const ESCENA_BASE = 'Te escriben de noche';
+
+const VERSIONES_POR_DEFECTO = 4;
+
+function cuantasVersiones(env = process.env) {
+  const n = Number(env.GUION_VERSIONES || VERSIONES_POR_DEFECTO);
+  return Number.isFinite(n) ? Math.max(1, Math.min(juezCiego.MAX_VERSIONES, Math.round(n))) : VERSIONES_POR_DEFECTO;
+}
+
+/** El mismo texto sin la frase de la prueba social: la versión corta cuando la larga pasa del tope de duración. */
+function textoCorto(texto) {
+  const frase = pruebaSocial.frasePruebaSocial();
+  return frase && texto.includes(frase) ? texto.replace(frase, '').replace(/\s+/g, ' ').trim() : null;
+}
+
+/**
+ * Versiones con plantillas (sin IA): cruza titulares (el de escena, el de la plantilla, el del gancho ganador y dos
+ * estructuras de siempre) con el texto corto y el completo. Quita repetidas y deja máximo n. Todas pasan validarGuion.
+ */
+async function versionesSimuladas(viral, gancho = null, etapa = null, n = VERSIONES_POR_DEFECTO) {
+  const base = await guionSimulado(viral, gancho, etapa);
+  const sinGancho = await guionSimulado(viral, null, etapa);
+  // De relleno, dos estructuras de gancho de siempre (error común y POV), para que haya 3 o 4 versiones distintas.
+  const relleno = ['error_comun', 'pov'].filter((t) => lecciones.tipoPermitido(t)).map((t) => TITULAR_POR_TIPO[t]);
+  const titulares = [ESCENA_POR_TEMA[base.tema] || ESCENA_BASE, base.titular, sinGancho.titular, ...relleno];
+  const corto = textoCorto(base.texto);
+  const textos = corto ? [corto, base.texto] : [base.texto];
+  const vistas = new Set();
+  const salida = [];
+  // Primero un titular distinto por versión (con el texto corto si lo hay) y después el texto largo.
+  for (const texto of textos) {
+    for (const titular of titulares) {
+      const clave = `${titular}|${texto}`;
+      if (vistas.has(clave)) continue;
+      vistas.add(clave);
+      try {
+        salida.push({ ...base, ...validarGuion({ titular, texto }) });
+      } catch (_) { /* una combinación que no cumple no entra */ }
+    }
+  }
+  return salida.slice(0, n);
+}
+
+/** Con IA: una sola llamada que devuelve n versiones distintas. Las que no cumplen las reglas se descartan. */
+function geminiVersiones({ apiKey = process.env.GEMINI_API_KEY, Gemini, personalidad = cargarPersonalidad(), marca = agenteBranding() } = {}) {
+  return async function escribirVarias(viral, gancho = null, etapa = null, n = VERSIONES_POR_DEFECTO) {
+    const { GoogleGenerativeAI } = Gemini ? { GoogleGenerativeAI: Gemini } : require('@google/generative-ai');
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: geminiModel(), generationConfig: { responseMimeType: 'application/json' } });
+    const e = (viral && viral.explicacion) || {};
+    const prompt = `${personalidad.texto} ${marca.prompt()} `
+      + `Escribe ${n} versiones DISTINTAS del guion de un video vertical corto para vender el agente de WhatsApp que contesta y agenda citas `
+      + 'a negocios pequeños de Colombia (pilates, uñas, barberías). Cambia en cada una el gancho y la escena; no son la misma con otras palabras. '
+      + 'Cada titular es el primer cuadro: máximo 4 palabras, le habla a la dueña de tú y es una escena que reconoce (un visto, una cancelación, el celular de noche). '
+      + 'Cada texto: máximo 40 palabras, español de Colombia, se lee en unos 20 segundos. No pongas otras cifras ni prometas resultados. '
+      + `Responde SOLO JSON: {"versiones":[{"titular":"...","texto":"..."}]}. ${pruebaSocial.datoParaPrompt()} `
+      + (etapa === 'atraer' ? '' : promptGancho(gancho))
+      + (lecciones.EMBUDO[etapa] ? `${lecciones.EMBUDO[etapa].prompt} ` : '')
+      + lecciones.promptLecciones()
+      + `Idea: ${JSON.stringify({ gancho: e.gancho, tema: e.tema, formato: e.formato, comoAdaptarlo: e.comoAdaptarlo })}`;
+    const result = await model.generateContent(prompt);
+    const json = JSON.parse(result.response.text());
+    const tema = etapa ? lecciones.temaParaEtapa(etapa, e.tema) : (e.tema || null);
+    const extra = { fuente: 'gemini', tema, gancho: etapa !== 'atraer' && gancho && lecciones.tipoPermitido(gancho.tipo) ? gancho.tipo : null, etapa, ...etiqueta(etapa) };
+    const validas = [];
+    for (const v of (json.versiones || []).slice(0, n)) {
+      try {
+        const g = validarGuion(v);
+        if (marca.revisar(g).ok) validas.push({ ...g, ...extra });
+      } catch (_) { /* se descarta la versión que inventa cifras o se pasa de largo */ }
+    }
+    if (!validas.length) throw new Error('ninguna versión de la IA cumplió las reglas');
+    return validas;
+  };
+}
+
+function defaultVersionista(env = process.env) {
+  if (env.ALLOW_REAL_AI === '1' && env.GEMINI_API_KEY) return geminiVersiones({ apiKey: env.GEMINI_API_KEY });
+  return versionesSimuladas;
+}
+
+/**
+ * Escribe n versiones y deja que el juez ciego escoja. Devuelve la ganadora como un guion normal, con `juez` adentro
+ * (la tabla de puntajes) para que Lion y el mensaje de Telegram la muestren. Con n = 1 es el guionista de siempre.
+ */
+async function escribirConJuez(viral, { versionista = defaultVersionista(), juez = juezCiego.defaultJuez(), n = cuantasVersiones(), gancho = null, etapa = null, azar } = {}) {
+  if (n <= 1) return escribirGuion(viral, { gancho, etapa });
+  let versiones;
+  let aviso = null;
+  try {
+    versiones = await versionista(viral, gancho, etapa, n);
+  } catch (error) {
+    versiones = await versionesSimuladas(viral, gancho, etapa, n);
+    aviso = `La IA no sirvió para las versiones (${error.message}); usé las plantillas.`;
+  }
+  const veredicto = await juezCiego.juzgarCiego(versiones, { juez, azar });
+  const avisos = [aviso, veredicto.aviso].filter(Boolean);
+  return { ...veredicto.ganador, juez: { ...veredicto, ganador: undefined }, ...(avisos.length ? { aviso: avisos.join(' ') } : {}) };
+}
+
+module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, PLANTILLA_TUTORIAL, CTA,
+  escribirConJuez, versionesSimuladas, geminiVersiones, defaultVersionista, cuantasVersiones, textoCorto, ESCENA_POR_TEMA, ESCENA_BASE };

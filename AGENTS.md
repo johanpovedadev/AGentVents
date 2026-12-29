@@ -76,7 +76,8 @@ services/
     archive.js           lista y elige clips del archivo de viajes
     plan.js              tomas, tiempos y subtítulos
     formato.js           avatar un día por semana, el león los demás
-    guion.js             guion propio a partir de un viral (sin cifras inventadas)
+    guion.js             guion propio a partir de un viral (sin cifras inventadas); escribe 3 o 4 versiones (escribirConJuez)
+    juezCiego.js         juez ciego: califica las versiones sin saber cuál es cuál y solo la mejor pasa a animar (ADR-066)
     personalidad.js      el león habla como Johan (base o data/archivo/personalidad.md)
     videoDelDia.js       virales → guion → video → bandeja de Jarvis, para tu ✅
     pruebaSocial.js      números reales del agente en el estudio de pilates (los únicos que puede decir un guion)
@@ -108,7 +109,7 @@ assets/fondos/           fondos de la marca para los videos de Lion cuando no es
 docs/marca/kit-de-videos.md  kit aprobado por Johan (herramientas, ganchos, reglas): leerlo antes de armar un reel nuevo (ADR-055)
 contenido/carruseles/    un carrusel por carpeta; con aprobado.txt sale solo, uno por día (LEEME.md)
 contenido/proximos/      reels terminados que esperan turno; pasar a contenido/voz los manda a la fila de voz
-scripts/                 CLI: runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
+scripts/                 CLI: juezCiego (pnpm juez), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```
 
 ## Agregar una red nueva

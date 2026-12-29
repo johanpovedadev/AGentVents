@@ -1,6 +1,7 @@
 const viralFinder = require('../social/viralFinder');
 const producer = require('./producer');
-const { escribirGuion } = require('./guion');
+const { escribirConJuez } = require('./guion');
+const { lineaJuez } = require('./juezCiego');
 const { agenteBranding } = require('../branding/agenteBranding');
 const { enviarABandeja } = require('./bandeja');
 const ganchos = require('../social/ganchos');
@@ -40,14 +41,15 @@ async function temasRecientes(tenantId, { db = require('../social/db') } = {}) {
  *
  * Técnico: orquestador con dependencias inyectadas (buscador, guionista, productor) para probar sin TikTok, sin
  * IA y sin FFmpeg. Si no hay virales (o TikTok está apagado), sigue con un guion base y lo avisa: el video del
- * día no se cae por eso. Al final lo deja en la bandeja de Jarvis (/publicar) para tu ✅; con --sin-bandeja no.
+ * día no se cae por eso. El guion sale del mejor de 3 o 4 versiones, escogido por el juez ciego (ADR-066). Al final lo deja en la bandeja de Jarvis (/publicar) para tu ✅; con --sin-bandeja no.
  */
 
 async function videoDelDia(opts = {}, deps = {}) {
   const d = {
     findVirals: viralFinder.findVirals,
     produceVideo: producer.produceVideo,
-    escribirGuion,
+    // Desde el 29 dic 2026 (ADR-066): 3 o 4 versiones y el juez ciego escoge la que se anima.
+    escribirGuion: escribirConJuez,
     enviarABandeja,
     cargarGanchos: ganchosDelBanco,
     cargarTemas: temasRecientes,
@@ -80,6 +82,7 @@ async function videoDelDia(opts = {}, deps = {}) {
   const etapa = opts.etapa || lecciones.etapaSiguiente(await d.cargarTemas(tenantId));
   const guion = marca.aplicar(await d.escribirGuion(viral, { gancho, etapa }));
   if (guion.aviso) avisos.push(guion.aviso);
+  if (guion.juez && !guion.juez.aprobado) avisos.push(`Ningún guion pasó al juez ciego: ${guion.juez.tabla[0].motivos.join(', ') || `la mejor sacó ${guion.juez.puntaje}/100`}.`);
   if (!guion.revision.ok) avisos.push(`El guion no sigue del todo la ficha de ${guion.personaje}: ${guion.revision.problemas.join(', ')}.`);
 
   const video = await d.produceVideo({
@@ -124,6 +127,7 @@ function formatVideoDelDia(result) {
   }
   if (result.data.etapa && lecciones.EMBUDO[result.data.etapa]) lineas.push(`Etapa del embudo: ${lecciones.EMBUDO[result.data.etapa].nombre}`);
   lineas.push(`Titular: ${guion.titular}`, `Texto: ${guion.texto}`, `Archivo: ${video.archivo}`);
+  if (guion.juez) lineas.push(lineaJuez(guion.juez));
   if (result.data.gancho) lineas.push(`Gancho: ${result.data.gancho.descripcion} (gana en ${result.data.gancho.creadores} ${result.data.gancho.creadores === 1 ? 'creador' : 'creadores'})`);
   if (guion.personaje) {
     if (video.formato === 'personaje') lineas.push(`Personaje: ${guion.personaje}${guion.revision && guion.revision.ok ? ' (cumple su ficha ✅)' : ''}`);

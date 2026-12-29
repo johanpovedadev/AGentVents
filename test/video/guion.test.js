@@ -172,3 +172,81 @@ test('embudo: la etapa "atraer" saca el tutorial práctico y la IA recibe la eta
   const caida = await g.escribirGuion(null, { guionista: async () => { throw new Error('x'); }, etapa: 'atraer' });
   assert.equal(caida.titular, g.PLANTILLA_TUTORIAL.titular);
 });
+
+// ---- Varias versiones + juez ciego (ADR-066) ----
+const juezCiego = require('../../services/video/juezCiego');
+
+test('versionesSimuladas: 4 versiones distintas que cumplen las reglas, con el gancho de escena primero', async () => {
+  for (const tema of Object.keys(g.PLANTILLAS)) {
+    const vs = await g.versionesSimuladas(viral(tema), null, null, 4);
+    assert.equal(vs.length, 4, tema);
+    assert.equal(new Set(vs.map((v) => `${v.titular}|${v.texto}`)).size, 4, 'no hay repetidas');
+    assert.equal(vs[0].titular, g.ESCENA_POR_TEMA[tema]);
+    for (const v of vs) assert.match(v.texto, /CITAS/);
+  }
+  assert.equal((await g.versionesSimuladas(null, null, null, 3)).length, 3);
+  assert.equal((await g.versionesSimuladas(null))[0].titular, g.ESCENA_BASE);
+  const tut = await g.versionesSimuladas(null, null, 'atraer', 4);
+  assert.equal(tut[0].titular, g.ESCENA_POR_TEMA['tutorial práctico']);
+  assert.ok(tut.length >= 3);
+});
+
+test('textoCorto: quita la frase de la prueba social; sin ella no hay versión corta', () => {
+  const frase = require('../../services/video/pruebaSocial').frasePruebaSocial();
+  assert.equal(g.textoCorto(`Hola. ${frase} Chao.`), 'Hola. Chao.');
+  assert.equal(g.textoCorto('Hola.'), null);
+});
+
+test('cuantasVersiones: 4 por defecto, entre 1 y 4', () => {
+  assert.equal(g.cuantasVersiones({}), 4);
+  assert.equal(g.cuantasVersiones({ GUION_VERSIONES: '3' }), 3);
+  assert.equal(g.cuantasVersiones({ GUION_VERSIONES: '9' }), 4);
+  assert.equal(g.cuantasVersiones({ GUION_VERSIONES: '0' }), 1);
+  assert.equal(g.cuantasVersiones({ GUION_VERSIONES: 'x' }), 4);
+});
+
+test('escribirConJuez: el juez escoge entre las versiones y deja la tabla en el guion', async () => {
+  const r = await g.escribirConJuez(viral('agenda y citas'), { versionista: g.versionesSimuladas, juez: juezCiego.juezReglas, n: 4 });
+  assert.equal(r.titular, g.ESCENA_POR_TEMA['agenda y citas']);
+  assert.equal(r.juez.total, 4);
+  assert.equal(r.juez.aprobado, true);
+  assert.equal(r.juez.ganador, undefined, 'la tabla no repite el guion');
+  assert.equal(r.tema, 'agenda y citas');
+  assert.equal(r.aviso, undefined);
+  // Con n = 1 es el guionista de siempre (sin juez).
+  const uno = await g.escribirConJuez(viral('agenda y citas'), { n: 1, juez: juezCiego.juezReglas });
+  assert.equal(uno.juez, undefined);
+  // Si la IA falla, plantillas y aviso.
+  const caida = await g.escribirConJuez(null, { versionista: async () => { throw new Error('cuota'); }, juez: juezCiego.juezReglas, n: 3 });
+  assert.match(caida.aviso, /no sirvió para las versiones \(cuota\)/);
+  assert.equal(caida.juez.total, 3);
+  assert.equal(g.defaultVersionista({}), g.versionesSimuladas);
+  assert.notEqual(g.defaultVersionista({ ALLOW_REAL_AI: '1', GEMINI_API_KEY: 'g' }), g.versionesSimuladas);
+});
+
+test('geminiVersiones (IA simulada): una sola llamada; se quedan solo las versiones que cumplen', async () => {
+  let llamadas = 0;
+  const cap = {};
+  const respuesta = JSON.stringify({ versiones: [
+    { titular: '¿Lo dejaste en visto?', texto: 'Tu clienta escribió de noche. Mi agente contesta y agenda.' },
+    { titular: 'Pierdes 7 citas', texto: 'Inventado.' },
+    { titular: '¿Otra vez te plantaron?', texto: 'Mi agente recuerda la cita el día antes.' }
+  ] });
+  const Gemini = class {
+    constructor(k) { cap.key = k; }
+    getGenerativeModel() { return { generateContent: async (p) => { llamadas += 1; cap.prompt = p; return { response: { text: () => respuesta } }; } }; }
+  };
+  const marca = { prompt: () => 'MARCA', revisar: () => ({ ok: true }) };
+  const escribir = g.geminiVersiones({ apiKey: 'k', Gemini, personalidad: { texto: 'YO' }, marca });
+  const vs = await escribir(viral('contestar WhatsApp'), { tipo: 'pov', descripcion: 'POV', ejemplos: [] }, null, 3);
+  assert.equal(llamadas, 1, 'una llamada para todas las versiones');
+  assert.match(cap.prompt, /Escribe 3 versiones DISTINTAS/);
+  assert.equal(vs.length, 2, 'la de la cifra inventada se descarta');
+  assert.ok(vs.every((v) => v.fuente === 'gemini' && /CITAS/.test(v.texto) && v.gancho === 'pov'));
+  const tut = await escribir(viral('x'), { tipo: 'pov', descripcion: 'POV' }, 'atraer', 3);
+  assert.equal(tut[0].gancho, null);
+  const ninguna = g.geminiVersiones({ apiKey: 'k', Gemini, personalidad: { texto: 'YO' }, marca: { prompt: () => '', revisar: () => ({ ok: false }) } });
+  await assert.rejects(ninguna(null), /ninguna versión de la IA cumplió/);
+  const vacia = g.geminiVersiones({ apiKey: 'k', Gemini: class { getGenerativeModel() { return { generateContent: async () => ({ response: { text: () => '{}' } }) }; } }, personalidad: { texto: '' }, marca });
+  await assert.rejects(vacia(null), /ninguna versión/);
+});

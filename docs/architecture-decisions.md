@@ -1187,3 +1187,31 @@ corre cada 15 min de 7 a. m. a 8 p. m. (PM2 `agentvents-reels-programados`) y su
 completa; la tarea respeta la hora y deja las demás redes para los que mejor funcionen.
 
 En fácil: una agenda de publicaciones. Técnico: cola programada (*scheduler*). Truco: "el cartero tiene horario".
+
+## ADR-066: juez ciego para los guiones, el mejor de 3 o 4 versiones (29 dic 2026)
+
+**Contexto.** De los reels de prueba del 29 dic, solo "Llegó 30" rindió (380 vistas). Los flojos arrancaban con pantalla
+negra o título quieto, pasaban de 25 s, usaban frases abstractas o fechas especiales. Se veían flojos solo después de
+animarlos, cuando ya se había gastado el tiempo. Johan pidió copiar el "juez ciego" de la oficina de Melisa Escobar
+(página pública): el guionista escribe 3 o 4 versiones y un juez escoge la mejor antes de producir.
+
+**Decisión.** `services/video/juezCiego.js`:
+- Las versiones se anonimizan (solo letra, titular, texto, tomas y duración; sin fuente ni autor) y se barajan
+  (Fisher–Yates) antes de llegar al juez, para quitar el sesgo de posición y de autor.
+- El juez por defecto son reglas fijas sacadas de `docs/marca/kit-de-videos.md`: duración 18 a 22 s (tope 25 s), gancho
+  de ella y no en primera persona, escena concreta y no frase abstracta, máximo 4 palabras en el primer cuadro, cierre
+  CITAS, sin precio ni oferta, fecha especial solo con un problema de citas y, si trae tomas, primer cuadro en movimiento y
+  ninguna escena de más de 3,5 s. Algunas reglas descalifican (veto); las demás restan puntos.
+- Con `JUEZ_IA=1` (y `ALLOW_REAL_AI=1` + `GEMINI_API_KEY`) Gemini ordena las que pasaron las reglas y puede corregir la
+  ganadora; la corrección solo entra si las reglas le dan igual o más puntaje. Apagado por defecto: no gasta.
+- En el video del día, `escribirConJuez` (guion.js) pide `GUION_VERSIONES` versiones (4 por defecto, 1 apaga el juez).
+  Con IA es UNA llamada que devuelve las 4 en JSON, no 4 llamadas. Solo la ganadora se anima.
+- Si ninguna pasa (o la mejor saca menos de 60/100), Lion devuelve el video con el motivo y no se sube.
+- `pnpm juez` juzga guiones escritos a mano (los reels de tiza) o reels ya armados (`--reels nombre1,nombre2`).
+
+**Calibración.** Con los reels reales (`--reels tiza-llego-tarde,lion-9-47,la-escena,navidad-24-gorro`) el juez los
+ordena igual que sus vistas: "Llegó 30" (380) gana, "9:47" (111) segundo, y "la escena" (9) y Navidad (6) quedan fuera. Es
+una muestra de una sola cuenta: si un reel castigado rinde mejor, se cambia el criterio con sus números.
+
+En fácil: un concurso con el jurado de espaldas. Técnico: *best-of-n* con evaluación a ciegas (*blind evaluation*) y
+*LLM-as-a-judge* opcional. Truco: "cata a ciegas": el juez prueba el vino sin ver la etiqueta.
