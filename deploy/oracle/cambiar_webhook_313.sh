@@ -6,8 +6,8 @@
 #   directo   → como antes: Evolution le avisa directo a la escucha. Es la vuelta atrás si algo sale mal.
 #
 # En fácil: es cambiar el acceso directo.
-# Ojo: deploy/oracle/escucha_313.sh de saas-bot vuelve a poner "directo" cada vez que se corre. Después de correrlo,
-# corre otra vez este script con "receptor".
+# Normalmente lo llama vigilar_receptor.sh según deploy/oracle/receptor.conf (ADR-069). Si escucha_313.sh de saas-bot
+# lo devuelve a "directo", el vigilante lo vuelve a poner en su siguiente vuelta.
 #
 # Uso (en el servidor):  bash ~/agentvents/deploy/oracle/cambiar_webhook_313.sh receptor|directo
 # =====================================================================================================================

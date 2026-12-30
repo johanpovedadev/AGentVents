@@ -72,9 +72,14 @@ entregados, ninguno perdido, ninguno doble.
 
 ## En Oracle
 
-1. Una sola vez: `bash ~/agentvents/deploy/oracle/instalar_receptor.sh` (entorno de Python, Redis `lion-redis` en
-   127.0.0.1:6380 con 128 MB, llaves en el `.env`, PM2 `agentvents-receptor` en 127.0.0.1:8110).
-2. Cuando quieras que WhatsApp pase por el receptor: `bash ~/agentvents/deploy/oracle/cambiar_webhook_313.sh receptor`.
-   Para volver atrás: `... directo`.
+Se maneja desde el repo, sin entrar al servidor (ADR-069). El interruptor es `deploy/oracle/receptor.conf`:
 
-Después se actualiza solo con AGentVents desde `develop`.
+| `RECEPTOR_MODO` | Qué hace el servidor en su revisión de cada 10 minutos |
+|---|---|
+| `apagado` (por defecto) | Nada. Si WhatsApp pasaba por el receptor, lo devuelve directo a la escucha y detiene el receptor. |
+| `instalado` | Instala y prende el receptor (entorno de Python, Redis `lion-redis` en 127.0.0.1:6380, llaves en el `.env`, PM2 `agentvents-receptor` en 127.0.0.1:8110). WhatsApp sigue directo. |
+| `prendido` | Además pasa el WhatsApp del 313 por el receptor. Si `/salud` no contesta 2 revisiones seguidas, lo devuelve a directo, reinicia el receptor y avisa por Jarvis; cuando vuelve, lo pasa otra vez. |
+
+Lo hace `deploy/oracle/vigilar_receptor.sh`, que llama `auto_actualizar.sh` de saas-bot. A mano siguen sirviendo
+`instalar_receptor.sh` y `cambiar_webhook_313.sh receptor|directo`, pero el vigilante deja todo como diga el
+interruptor en la siguiente vuelta.

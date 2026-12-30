@@ -1272,3 +1272,34 @@ deje pendiente hasta que Johan la apruebe) queda para cuando haga falta; hoy los
 En fácil: el profesor que revisa la tarea con el libro abierto. Técnico: *fact-checking* por reglas contra una lista
 blanca (*closed-world assumption*). Truco: "sin recibo no hay dato".
 
+
+## ADR-069: el receptor se prende con un interruptor en el repo (30 dic 2026)
+
+**Contexto.** El receptor de avisos (ADR-062) quedó en `develop`, pero para usarlo había que entrar a Oracle y correr
+`instalar_receptor.sh` y después `cambiar_webhook_313.sh receptor`. Johan no entra al servidor y pidió que se instale y
+se prenda solo desde un PR. Además, `escucha_313.sh` de saas-bot devuelve el webhook a la ruta directa cada vez que
+corre, y si el receptor se cae con el webhook apuntándole, los avisos de Evolution se pierden.
+
+**Decisión.** Estado deseado en el repo y un vigilante que lo cumple:
+- `deploy/oracle/receptor.conf` con `RECEPTOR_MODO=apagado|instalado|prendido`. Viene en `apagado`. Se cambia con un
+  PR a `develop`.
+- `deploy/oracle/vigilar_receptor.sh`, que `auto_actualizar.sh` de saas-bot corre en cada vuelta (cada 10 minutos):
+  - `apagado`: si el webhook del 313 apunta al receptor, lo devuelve a directo; si el receptor corre, lo detiene.
+  - `instalado`: corre `instalar_receptor.sh` si falta o no está en línea; el webhook queda directo.
+  - `prendido`: lo mismo, más `GET /salud`. Si contesta, pone el webhook en el receptor en cada vuelta (se corrige solo
+    si `escucha_313.sh` lo cambió). Si no contesta 2 vueltas seguidas, devuelve el webhook a directo, reinicia el
+    receptor y avisa; cuando vuelve a contestar, lo pasa otra vez.
+- Salida en líneas `AVISO:` (urgente) y `RESUMEN:` (resumen del día) que `auto_actualizar.sh` manda por el cartero o
+  Jarvis. Un aviso se da una vez por cambio, no en cada vuelta.
+- Estado del vigilante en `~/lion-stack/auto/estado/receptor_*` (ruta puesta, fallas seguidas, instalación fallida).
+
+**Por qué 2 fallas y no 1.** Un reinicio normal de PM2 (por ejemplo cuando AGentVents se actualiza) puede tumbar
+`/salud` unos segundos. Con 2 vueltas seguidas el peor caso son unos 20 minutos de avisos a un receptor caído; Evolution
+no reintenta, así que lo que llegue en ese rato se pierde. Es el mismo riesgo que hoy tiene la escucha directa cuando se
+reinicia, y mucho menor que el que el receptor quita.
+
+**Lo que no hace.** No borra la cola ni la base al apagar: lo pendiente queda en Postgres y se entrega al volver a
+prender. No cambia llaves que ya existan en el `.env` (eso lo cuida `instalar_receptor.sh`).
+
+En fácil: un termostato. Uno marca la temperatura en la pared (el repo) y el aparato la ajusta solo, y si se daña, apaga
+la calefacción. Técnico: reconciliación declarativa (*GitOps*), *healthcheck* con umbral y *rollback* automático.
