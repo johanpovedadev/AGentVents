@@ -25,6 +25,7 @@ const AGENTES = [
   { job: 'informe-ventas', nombre: 'Informe de ventas', rol: 'resume las ventas de la semana a Jarvis', haciendo: 'armando el informe de ventas', pm2: 'agentvents-ventas' },
   { job: 'salon', nombre: 'Salón de pruebas', rol: 'saca tu video en 6 estilos y varios ganchos como reels de prueba y mide cuál gana', haciendo: 'probando estilos y ganchos en Instagram', pm2: 'agentvents-salon' },
   { job: 'carruseles', nombre: 'Publicador de carruseles', rol: 'sube un carrusel aprobado por día a Instagram y Facebook', haciendo: 'subiendo el carrusel del día', pm2: 'agentvents-carruseles' },
+  { job: 'selector-reels', nombre: 'Escogedor de reels del día', rol: 'cada mañana escoge, de los reels listos, los 3 que más se parecen a lo que está pegando', haciendo: 'comparando tus reels listos con los virales de estos días', pm2: 'agentvents-selector-reels' },
   { job: 'reels-programados', nombre: 'Publicador de reels de prueba', rol: 'sube a Instagram, solo como reel de prueba, el video que toca según la agenda', haciendo: 'subiendo el reel de prueba de esta hora', pm2: 'agentvents-reels-programados' },
   { job: 'informe-marketing', nombre: 'Informe de marketing', rol: 'resume el marketing de la semana a Jarvis', haciendo: 'armando el informe de marketing', pm2: 'agentvents-marketing' }
 ];

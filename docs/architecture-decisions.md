@@ -1215,3 +1215,32 @@ una muestra de una sola cuenta: si un reel castigado rinde mejor, se cambia el c
 
 En fácil: un concurso con el jurado de espaldas. Técnico: *best-of-n* con evaluación a ciegas (*blind evaluation*) y
 *LLM-as-a-judge* opcional. Truco: "cata a ciegas": el juez prueba el vino sin ver la etiqueta.
+
+## ADR-067: escogedor de los 3 reels del día según lo que está pegando (30 dic 2026)
+
+**Contexto.** La agenda de ADR-065 fija qué reel sale cada día y a qué hora. Johan pidió que, en vez de ese orden fijo,
+cada día se validen las tendencias y los últimos videos, y salgan primero los que encajan con lo que está pegando,
+también los de antes que siguen esperando: "este pegó hoy duro, saquemos este... Recuerda que vamos a sacar 3".
+
+**Decisión.** `services/publisher/selectorReels.js` (PM2 `agentvents-selector-reels`, 6:40 a. m., antes del reel de las 7):
+- **Quiénes compiten:** los reels de prueba listos en la bandeja de /publicar (con voz y `.prueba`), sin los del salón
+  (`.lote`), el video del día (`.job`) ni los que ya salieron (agenda, carpeta de publicados,
+  `contenido/programados/ya-publicados.json`). Los de `contenido/voz` que esperan voz solo entran si faltan listos.
+- **Puntaje (0 a 100):** 45 % kit (el juez ciego de ADR-066 sobre el gancho y el guion de voz; si lo descalifica, no
+  sale), 35 % tendencia (mediana del score atípico por tipo de gancho en los virales de los últimos 3 días de
+  `social.viral_video` y el banco `social.hook_bank`; si hay menos de 5, 14 días; más las palabras clave en común con los
+  15 virales más fuertes) y 20 % formato (vistas medianas de tus reels por formato: la captura del kit más los que la
+  agenda subió hace más de 24 h, por Meta). Si falta una señal, su peso se reparte entre las otras.
+- **Los 3 del día:** nunca dos del mismo gancho (familia `tiza-en-visto` = `lion3d-en-visto`), el mejor a las 7 a. m.,
+  luego 1 p. m. y 7 p. m. Manda a Jarvis qué escogió y por qué.
+- **Modos (`SELECTOR_REELS`):** `avisar` solo recomienda y no toca la agenda (es como queda al mezclar); `aplicar` guarda
+  `data/programados/seleccion/AAAA-MM-DD.json` y `reelsProgramados.js` usa esa lista ese día en vez del plan; `apagado`.
+  Una selección por día (`--rehacer` para repetir). Una fila del plan cuyo video ya salió otro día se quita.
+- **Gasto:** cero IA y cero tokens. Solo lee la base y pide las vistas de tus reels a Meta (gratis).
+
+**Qué tan seguro es esto.** Las vistas por formato son de una sola cuenta y pocos reels. Los virales guardados vienen
+sobre todo de títulos de YouTube Shorts: dicen qué tipo de gancho pega, no garantizan que un reel tuyo pegue.
+
+En fácil: el DJ de la mañana: mira qué está sonando y escoge las 3 de tu lista que más se parecen. Técnico: *ranking* con
+puntaje ponderado (*weighted scoring*). Truco: "DJ = escoge, no compone".
+

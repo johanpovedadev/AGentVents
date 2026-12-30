@@ -52,6 +52,8 @@ services/
     tiktokPublisher.js   TikTok Content Posting API "Upload" (borrador en tu bandeja)
     youtubePublisher.js  YouTube videos.insert (Short privado)
     reelsDePrueba.js     versiones con otro gancho del video ganador, como reels de prueba
+    reelsProgramados.js  agenda de reels de prueba, 3 por día (ADR-065); usa la selección del día si existe
+    selectorReels.js     escogedor de los 3 reels del día según el kit, los virales guardados y tus vistas (ADR-067)
   notifier.js            Telegram
   social/
     connectors/          instagram.js, youtube.js, tiktok.js (misma interfaz: fetchAccount)
@@ -109,7 +111,7 @@ assets/fondos/           fondos de la marca para los videos de Lion cuando no es
 docs/marca/kit-de-videos.md  kit aprobado por Johan (herramientas, ganchos, reglas): leerlo antes de armar un reel nuevo (ADR-055)
 contenido/carruseles/    un carrusel por carpeta; con aprobado.txt sale solo, uno por día (LEEME.md)
 contenido/proximos/      reels terminados que esperan turno; pasar a contenido/voz los manda a la fila de voz
-scripts/                 CLI: juezCiego (pnpm juez), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
+scripts/                 CLI: juezCiego (pnpm juez), selectorReels (pnpm selector-reels), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```
 
 ## Agregar una red nueva

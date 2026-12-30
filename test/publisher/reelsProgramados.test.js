@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { vuelta, elegir, buscarEnBandeja, horaBogota, leerPlan } = require('../../services/publisher/reelsProgramados');
+const { vuelta, elegir, buscarEnBandeja, horaBogota, leerPlan, agendaEfectiva } = require('../../services/publisher/reelsProgramados');
 const queue = require('../../services/publisher/queue');
 const { main } = require('../../scripts/reelsProgramados');
 
@@ -157,4 +157,24 @@ test('el script avisa en Jarvis solo cuando hay algo que contar', async () => {
   await main(['--telegram'], { correr: async () => ({ success: true, texto: 'Nada', avisar: false }), avisar: async (t) => avisos.push(t) });
   await main(['--telegram'], { correr: async () => { throw new Error('se cayó'); }, avisar: async (t) => avisos.push(t) });
   assert.deepEqual(avisos, ['Salió', '⚠️ Los reels programados no pudieron correr: se cayó']);
+});
+
+test('agenda efectiva: el día con selección del escogedor usa la selección; un video ya salido no se vuelve a pedir', () => {
+  const plan = [...AGENDA, { video: 'tiza-en-visto', dia: '2026-12-31', hora: '07:00' }, { video: 'tiza-pausa', dia: '2026-12-31', hora: '13:00' }];
+  const selecciones = { '2026-12-30': [{ video: 'tiza-en-visto', dia: '2026-12-30', hora: '07:00' }, { video: 'MAL nombre', dia: '2026-12-30', hora: '13:00' }] };
+  const estado = { '2026-12-30 07:00 tiza-en-visto': { publicado: 'ig1' }, _malosAvisados: true };
+  const r = agendaEfectiva(plan, selecciones, estado);
+  assert.deepEqual(r.map((x) => `${x.dia} ${x.hora} ${x.video}`), ['2026-12-31 13:00 tiza-pausa', '2026-12-30 07:00 tiza-en-visto']);
+  assert.deepEqual(agendaEfectiva(AGENDA), AGENDA, 'sin selección manda el plan');
+});
+
+test('con la selección de hoy guardada, sale el escogido y no el del plan', async () => {
+  const { env, d, base } = armar({ reels: AGENDA, piezas: { 'tiza-once-noche': {}, 'tiza-en-visto': {} } });
+  const dir = path.join(base, 'data', 'seleccion');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, '2026-12-30.json'), JSON.stringify({ reels: [{ video: 'tiza-en-visto', hora: '07:00' }] }));
+  const publicar = publicarFalso();
+  const r = await vuelta({ env: { ...env, PROGRAMADOS_SELECCION_DIR: dir }, d, publicar, ahora: bogota(30, 7, 0) });
+  assert.deepEqual(publicar.llamadas, [{ archivo: 'tiza-en-visto.mp4', redes: ['instagram'] }]);
+  assert.match(r.texto, /tiza-en-visto.*Era el último de hoy/);
 });
