@@ -16,12 +16,24 @@
       "cerradoAMano": true,
       "porque": "6 de 6 versiones repetidas quedaron en 0 a 4 vistas y ningún reel distinto quedó por debajo de 58 (capturas del 30 dic). No es una prueba limpia (cambian otras cosas), pero la diferencia es de más de 10 veces.",
       "control": [
-        { "reel": "Configura esto hoy (6 versiones, mediana)", "valor": 1 },
-        { "reel": "Configura esto hoy (máximo)", "valor": 4 }
+        {
+          "reel": "Configura esto hoy (6 versiones, mediana)",
+          "valor": 1
+        },
+        {
+          "reel": "Configura esto hoy (máximo)",
+          "valor": 4
+        }
       ],
       "prueba": [
-        { "reel": "Cuántos dejaste", "valor": 129 },
-        { "reel": "Mientras pintabas", "valor": 221 }
+        {
+          "reel": "Cuántos dejaste",
+          "valor": 129
+        },
+        {
+          "reel": "Mientras pintabas",
+          "valor": 221
+        }
       ]
     },
     {
@@ -92,13 +104,28 @@
       "acercaCliente": "No directo: decide el formato.",
       "estado": "en curso",
       "control": [
-        { "reel": "Mientras pintabas (51 s)", "valor": 221 },
-        { "reel": "Lo que dicen de los bots (34 s)", "valor": 219 },
-        { "reel": "Vivía amarrado (45 s)", "valor": 188 }
+        {
+          "reel": "Mientras pintabas (51 s)",
+          "valor": 221
+        },
+        {
+          "reel": "Lo que dicen de los bots (34 s)",
+          "valor": 219
+        },
+        {
+          "reel": "Vivía amarrado (45 s)",
+          "valor": 188
+        }
       ],
       "prueba": [
-        { "reel": "Llegó 30 (21,7 s)", "valor": 385 },
-        { "reel": "Te escribió a las 9:47 (24,6 s)", "valor": 113 }
+        {
+          "reel": "Llegó 30 (21,7 s)",
+          "valor": 385
+        },
+        {
+          "reel": "Te escribió a las 9:47 (24,6 s)",
+          "valor": 113
+        }
       ]
     },
     {
@@ -125,6 +152,20 @@
       "probabilidad": 0.5,
       "evidencia": "Los reels de prueba solo los ve gente que no te sigue; si les gusta, van al perfil. Hoy el perfil es de Ruta de Viaje Lion y su público es casi todo viajero.",
       "acercaCliente": "Sí: el seguidor nuevo es una dueña de negocio.",
+      "estado": "pendiente",
+      "control": [],
+      "prueba": []
+    },
+    {
+      "id": "E9",
+      "tecnica": "Serie numerada ('Parte 1 de 5: deja de perder citas por WhatsApp') y el cierre 'sígueme para la parte 2'",
+      "hipotesis": "'Síguenos para aprender más' no le da a nadie una razón para seguir; una serie con la siguiente parte pendiente sí",
+      "metrica": "seguidores nuevos por semana",
+      "tipo": "conteo",
+      "mejorSi": "sube",
+      "probabilidad": 0.4,
+      "evidencia": "Instagram (blog para creadores, 26 feb 2025): los reels se muestran primero a un grupo pequeño que no te sigue y esa gente puede volverse seguidora si publicas seguido. Una serie le da una razón para volver; hoy el cierre es genérico.",
+      "acercaCliente": "Sí: quien sigue la serie es una dueña con el problema de las citas.",
       "estado": "pendiente",
       "control": [],
       "prueba": []
