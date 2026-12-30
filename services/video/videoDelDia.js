@@ -44,6 +44,9 @@ async function temasRecientes(tenantId, { db = require('../social/db') } = {}) {
  * día no se cae por eso. El guion sale del mejor de 3 o 4 versiones, escogido por el juez ciego (ADR-066). Al final lo deja en la bandeja de Jarvis (/publicar) para tu ✅; con --sin-bandeja no.
  */
 
+// Palabras del nicho para buscar virales cuando el .env no trae ninguna (las mismas de .env.example y del estudio).
+const BUSQUEDAS_POR_DEFECTO = ['agendar citas whatsapp', 'clientes que no llegan a la cita'];
+
 async function videoDelDia(opts = {}, deps = {}) {
   const d = {
     findVirals: viralFinder.findVirals,
@@ -57,10 +60,18 @@ async function videoDelDia(opts = {}, deps = {}) {
   };
   // El agente de branding se carga aquí para que cada video lea la ficha del personaje del día.
   const marca = d.marca || agenteBranding();
-  const { tenantId, terms = [], hashtags = [] } = opts;
+  const { tenantId } = opts;
   if (!tenantId) return { success: false, error: 'Falta el tenant.' };
 
   const avisos = [];
+  // Sin palabras en el .env (VIDEO_BUSQUEDAS y VIDEO_HASHTAGS vacías) el buscador no buscaba nada (30 dic 2026). Ahora
+  // busca con las del nicho y lo avisa, para que el video del día nunca salga sin mirar los virales (ADR-071).
+  let terms = [].concat(opts.terms || []).filter(Boolean);
+  const hashtags = [].concat(opts.hashtags || []).filter(Boolean);
+  if (terms.length === 0 && hashtags.length === 0) {
+    terms = [...BUSQUEDAS_POR_DEFECTO];
+    avisos.push(`No hay palabras de búsqueda en el .env (VIDEO_BUSQUEDAS): busqué con las del nicho (${terms.join(', ')}).`);
+  }
   let viral = null;
   const busqueda = await d.findVirals({ tenantId, terms, hashtags, top: 3 });
   if (!busqueda.success) {
@@ -139,4 +150,4 @@ function formatVideoDelDia(result) {
   return lineas.join('\n');
 }
 
-module.exports = { videoDelDia, formatVideoDelDia, ganchosDelBanco, temasRecientes };
+module.exports = { videoDelDia, formatVideoDelDia, ganchosDelBanco, temasRecientes, BUSQUEDAS_POR_DEFECTO };

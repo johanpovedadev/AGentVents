@@ -67,6 +67,9 @@ services/
     estudioVirales.js    estudio semanal: duración, hora, gancho, tema y red que más rinden (solo lee la base, sin IA)
     ganchos.js           banco de ganchos: tipo de gancho, competencia o cuenta grande, validado si rindió 2× su creador (ADR-016)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
+    diagnosticoReels.js  dónde se cae cada reel (reparto, gancho, historia, señal), ruido y mejor hora (ADR-071)
+    registroExperimentos.js  libreta de técnicas probadas con su veredicto (contenido/experimentos/registro.json)
+    informeKaizen.js     informe del día de los reels: el mejor y por qué, virales, experimentos, hora y seguidores (pnpm kaizen)
     horarios.js          mejores horarios para publicar según TUS videos frente a lo normal de tu cuenta (ADR-036)
     collector.js         recolector diario
     commentAgent.js      agente de comentarios (respuesta, reintentos y bandeja de fallidos en social.comment_reply)

@@ -1,0 +1,31 @@
+{
+  "_leeme": "Números de las capturas de 'Reels de prueba' que Johan mandó el 30 dic 2026 a las 12:30 (solo vistas: la captura no trae salto, tiempo, compartidos ni guardados). 'Llegó 30' sale del kit (29 dic). Los virales son los del banco guardado (kit y estudio de virales), no búsquedas nuevas de hoy. Uso: pnpm kaizen -- --capturas contenido/experimentos/capturas-2026-12-30.json",
+  "reels": [
+    { "titular": "Llegó 30 minutos tarde", "views": 385, "durationS": 21.7, "avgWatchS": 8.36, "saves": 3 },
+    { "titular": "Mientras pintabas", "views": 221, "durationS": 51 },
+    { "titular": "Lo que dicen de los bots", "views": 219, "durationS": 34 },
+    { "titular": "Vivía AMARRADO a mi negocio", "views": 188, "durationS": 45 },
+    { "titular": "Vivía amarrado a mi negocio", "views": 58, "durationS": 45 },
+    { "titular": "¿Cuántos dejaste en visto?", "views": 129 },
+    { "titular": "¿Tu agenda depende de que contestes a tiempo?", "views": 122 },
+    { "titular": "Te escribió a las 9:47", "views": 113, "durationS": 24.6 },
+    { "titular": "Tu negocio cambia cuando entiendes esto", "views": 12, "primerCuadroQuieto": true },
+    { "titular": "¿Qué le dijo a tu cliente?", "views": 9, "durationS": 30, "primerCuadroQuieto": true },
+    { "titular": "Mientras tú cenas el 24", "views": 6, "fechaEspecial": true },
+    { "titular": "Mientras tú brindas", "views": 0, "fechaEspecial": true },
+    { "titular": "Configura esto hoy en tu WhatsApp Business", "views": 4, "primerCuadroQuieto": true },
+    { "titular": "Configura esto hoy en tu WhatsApp Business", "views": 4, "primerCuadroQuieto": true },
+    { "titular": "Configura esto hoy en tu WhatsApp Business", "views": 1, "primerCuadroQuieto": true },
+    { "titular": "Configura esto hoy en tu WhatsApp Business", "views": 1, "primerCuadroQuieto": true },
+    { "titular": "Configura esto hoy en tu WhatsApp Business", "views": 0, "primerCuadroQuieto": true },
+    { "titular": "Configura esto hoy en tu WhatsApp Business", "views": 0, "primerCuadroQuieto": true }
+  ],
+  "virales": [
+    { "autor": "whatmyfamilythinks", "plataforma": "instagram", "views": 18000000, "explicacion": { "gancho": "Lo que piensa mi familia cuando no contesto el teléfono", "formato": "humor de situación que todos viven", "comoAdaptarlo": "\"Lo que piensa tu clienta cuando no contestas en 5 minutos\": la imaginación de ella, exagerada y graciosa, y al final el agente contesta." } },
+    { "autor": "thezeinakhoury", "plataforma": "instagram", "views": 7700000, "explicacion": { "gancho": "No hagas esto mientras espera", "formato": "advertencia corta", "comoAdaptarlo": "\"No le contestes así a una clienta que pide cita\": el error y la respuesta buena, para guardar." } },
+    { "autor": "divinestudiop1", "plataforma": "tiktok", "views": 3300000, "explicacion": { "gancho": "Llegó 30 minutos tarde. Con un café.", "formato": "pelea en la que la gente toma partido", "comoAdaptarlo": "Ya lo hicimos (Llegó 30, nuestro mejor). Falta cerrar con \"¿tú qué harías?\" para que comenten." } },
+    { "autor": "maxmaxdata", "plataforma": "youtube", "views": 900000, "explicacion": { "gancho": "TRUCO para camuflar ChatGPT en tu WhatsApp", "formato": "truco, no tutorial", "comoAdaptarlo": "\"El truco para que tu WhatsApp agende solo\": la palabra truco en el primer cuadro y un solo paso." } },
+    { "autor": "fedecaball", "plataforma": "instagram", "views": null, "explicacion": { "gancho": "Copiá mi sistema de contenido con IA", "formato": "diagrama que se prende caja por caja y guía gratis por comentar", "comoAdaptarlo": "El bucle del agente de citas en un diagrama y \"comenta CITAS y te mando los 3 mensajes\" dicho en el segundo 4, no solo al final (440 comentarios en 11 h)." } }
+  ],
+  "audiencia": null
+}
