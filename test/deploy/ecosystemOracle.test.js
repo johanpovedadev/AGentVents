@@ -34,7 +34,8 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-selector-reels'].env.SELECTOR_REELS, 'aplicar', 'Johan eligió que la agenda salga con lo escogido (30 dic)');
   assert.strictEqual(byName['agentvents-ganadores'].cron_restart, '30 20 * * *', 'ganadores: 8:30 p. m., después del último reel del día');
   assert.strictEqual(byName['agentvents-ganadores'].args, 'ganadores scripts/ganadores.js --telegram');
-  assert.strictEqual(byName['agentvents-ganadores'].env.GANADORES_REELS, 'apagado', 'apagado hasta que Johan diga sí (ADR-070)');
+  assert.strictEqual(byName['agentvents-ganadores'].env.GANADORES_REELS, 'avisar', 'Johan dijo sí solo al aviso (30 dic, ADR-070)');
+  assert.strictEqual(byName['agentvents-ganadores'].env.GANADORES_SEMILLA, undefined, 'la semilla del video del día sigue apagada');
   assert.strictEqual(byName['agentvents-reels-programados'].env.REELS_PRUEBA_GRADUACION, undefined, 'la agenda sigue en MANUAL hasta su sí');
   assert.deepStrictEqual(byName['agentvents-oficina'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
     'la oficina sale con la voz de Lion sin prender el resto de la IA');

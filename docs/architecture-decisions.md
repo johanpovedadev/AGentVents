@@ -1346,7 +1346,8 @@ Subirlo de nuevo como reel normal empezaría en cero vistas, que es justo lo que
 (no tienen id aquí), por ejemplo contenido que no es de Lion.
 
 **Prender.** Cada interruptor publica o avisa algo distinto, así que se prende solo con el sí de Johan, en
-`deploy/oracle/ecosystem.oracle.config.js` (como `SELECTOR_REELS`).
+`deploy/oracle/ecosystem.oracle.config.js` (como `SELECTOR_REELS`). El 30 dic Johan dijo sí al aviso: la tarea corre con
+`GANADORES_REELS=avisar`. Publicar en otras redes, la semilla y `SS_PERFORMANCE` siguen apagados.
 
 En fácil: la vara del salto alto. El que la pasa entra a la lista de ganadores, y la vara no cambia según el día.
 Técnico: *job* nocturno con umbral fijo (*threshold*), ventana de medición e idempotencia por red.
