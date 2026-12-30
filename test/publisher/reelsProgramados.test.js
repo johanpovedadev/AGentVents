@@ -136,13 +136,14 @@ test('filas mal escritas no se publican', () => {
   assert.equal(malos.length, 2);
 });
 
-test('la agenda que aprobó Johan: 9 reels, 3 por día, y cada video existe con su marca de prueba', () => {
+test('la agenda que aprobó Johan: 9 reels, 3 por día (la fija toma una hora), y cada video existe con su marca de prueba', () => {
   const raiz = path.join(__dirname, '..', '..');
   const { reels, malos } = leerPlan(path.join(raiz, 'contenido', 'programados', 'plan.json'));
   assert.equal(malos.length, 0);
-  assert.equal(reels.length, 9);
+  assert.equal(reels.filter((r) => !r.fijo).length, 9);
+  const efectiva = agendaEfectiva(reels);
   const porDia = {};
-  for (const r of reels) porDia[r.dia] = (porDia[r.dia] || 0) + 1;
+  for (const r of efectiva) porDia[r.dia] = (porDia[r.dia] || 0) + 1;
   assert.deepEqual(Object.values(porDia), [3, 3, 3]);
   for (const r of reels) {
     const prueba = fs.readFileSync(path.join(raiz, 'contenido', 'voz', `${r.video}.prueba`), 'utf8').trim();
@@ -187,4 +188,22 @@ test('REELS_PRUEBA_GRADUACION se le pasa al publicador; sin la variable va vací
   const b = armar({ reels: AGENDA, piezas: { 'tiza-once-noche': {} } });
   await vuelta({ env: b.env, d: b.d, publicar, ahora: bogota(30, 7, 0) });
   assert.deepEqual(pedidos, ['SS_PERFORMANCE', undefined]);
+});
+
+test('fila fija: sale aunque el día tenga selección y toma la hora del que tocaba (el día sigue con 3)', async () => {
+  const plan = [...AGENDA, { video: 'ano-nuevo-31', dia: '2026-12-30', hora: '19:00', fijo: true }];
+  const selecciones = { '2026-12-30': [{ video: 'tiza-a', dia: '2026-12-30', hora: '09:00' }, { video: 'tiza-b', dia: '2026-12-30', hora: '19:00' }] };
+  const r = agendaEfectiva(plan, selecciones, {});
+  assert.deepEqual(r.map((x) => `${x.hora} ${x.video}`), ['09:00 tiza-a', '19:00 ano-nuevo-31']);
+  const yaSalio = agendaEfectiva(plan, selecciones, { '2026-12-30 19:00 tiza-b': { publicado: 'ig1' } });
+  assert.ok(yaSalio.some((x) => x.video === 'tiza-b'), 'lo ya publicado no se borra');
+  const { env, d, base } = armar({ reels: plan, piezas: { 'ano-nuevo-31': {}, 'tiza-b': {} } });
+  const dir = path.join(base, 'data', 'seleccion');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, '2026-12-30.json'), JSON.stringify({ reels: [{ video: 'tiza-b', hora: '19:00' }] }));
+  const publicar = publicarFalso();
+  await vuelta({ env: { ...env, PROGRAMADOS_SELECCION_DIR: dir }, d, publicar, ahora: bogota(30, 19, 0) });
+  assert.deepEqual(publicar.llamadas, [{ archivo: 'ano-nuevo-31.mp4', redes: ['instagram'] }]);
+  await vuelta({ env: { ...env, PROGRAMADOS_SELECCION_DIR: dir }, d, publicar, ahora: bogota(30, 19, 15) });
+  assert.equal(publicar.llamadas.length, 1, 'el reemplazado no sale después');
 });

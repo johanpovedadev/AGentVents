@@ -69,7 +69,8 @@ function rutas(env = process.env) {
     seleccion: env.PROGRAMADOS_SELECCION_DIR || path.join(RAIZ, 'data', 'programados', 'seleccion'),
     yaPublicados: env.PROGRAMADOS_YA_PUBLICADOS || path.join(RAIZ, 'contenido', 'programados', 'ya-publicados.json'),
     contenido: env.SELECTOR_CONTENIDO_DIR || path.join(RAIZ, 'contenido'),
-    vozHechos: env.VOZ_HECHOS_FILE || path.join(RAIZ, 'data', 'voz', 'hechos.json')
+    vozHechos: env.VOZ_HECHOS_FILE || path.join(RAIZ, 'data', 'voz', 'hechos.json'),
+    plan: env.PROGRAMADOS_PLAN || path.join(RAIZ, 'contenido', 'programados', 'plan.json')
   };
 }
 
@@ -278,14 +279,14 @@ function hora12(h) {
   return `${h12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${sufijo}`;
 }
 
-function textoSeleccion({ dia, modo, escogidos, senal, puntuados, avisos = [], respaldoDias = null }) {
+function textoSeleccion({ dia, modo, escogidos, senal, puntuados, avisos = [], respaldoDias = null, totalHoras = HORAS.length }) {
   const lineas = [`🎯 Reels de prueba de hoy (${dia}), escogidos por lo que está pegando:`];
   if (!escogidos.length) lineas.push('No hay reels listos para escoger hoy. Hay que mandar más a la fila de voz.');
   for (const c of escogidos) {
     const razon = c.porque.length ? `: ${c.porque.join('; ')}` : '';
     lineas.push(`${hora12(c.hora)} «${c.gancho}» (${c.video}), ${c.total}/100${razon}${c.listo ? '' : '. Todavía espera la voz de Lion'}.`);
   }
-  if (escogidos.length && escogidos.length < HORAS.length) lineas.push(`Solo encontré ${escogidos.length} sin repetir gancho el mismo día.`);
+  if (escogidos.length && escogidos.length < totalHoras) lineas.push(`Solo encontré ${escogidos.length} sin repetir gancho el mismo día.`);
   if (senal && senal.mejorTipo) {
     lineas.push(`Lo que pega${respaldoDias ? ` (últimos ${respaldoDias} días)` : ''}: ganchos de ${DESCRIPCION_TIPO[senal.mejorTipo.tipo] || senal.mejorTipo.tipo}, ${String(Math.round(senal.mejorTipo.mediana * 10) / 10).replace('.', ',')}× lo normal de su creador en ${senal.mejorTipo.videos} virales.`);
   } else if (senal && !senal.total) {
@@ -359,7 +360,9 @@ async function seleccionar({
   const publicados = publicadosConocidos({ estado, d, fs, archivoYa: r.yaPublicados });
   let vozHechos = {};
   try { vozHechos = JSON.parse(leer(fs, r.vozHechos) || '{}'); } catch (_) { /* registro dañado: se ignora */ }
-  const lista = candidatos({ d, fs, contenido: r.contenido, publicados, vozHechos });
+  const fijos = fijosDelDia(r.plan, dia, fs);
+  const lista = candidatos({ d, fs, contenido: r.contenido, publicados, vozHechos })
+    .filter((c) => !fijos.some((f) => f.video === c.video || familiaDe(f.video) === familiaDe(c.video)));
   const guiones = {};
   for (const c of lista) guiones[c.video] = leerGuion(c.video, { fs, contenido: r.contenido });
 
@@ -384,8 +387,9 @@ async function seleccionar({
     avisos.push(`⚠️ No pude medir tus reels: ${error.message}`);
   }
   const puntuados = puntuar(lista, { senal, formatos: vistasPorFormato(medidos), guiones });
-  const escogidos = escogerDelDia(puntuados);
-  const texto = textoSeleccion({ dia, modo, escogidos, senal, puntuados, avisos, respaldoDias });
+  const escogidos = escogerDelDia(puntuados, HORAS.filter((h) => !fijos.some((f) => f.hora === h)));
+  if (fijos.length) avisos.unshift(`📌 Fijo por pedido tuyo: ${fijos.map((f) => `${f.video} a las ${hora12(f.hora)}`).join(', ')}.`);
+  const texto = textoSeleccion({ dia, modo, escogidos, senal, puntuados, avisos, respaldoDias, totalHoras: HORAS.length - fijos.length });
   if (modo === 'aplicar' && !simular && escogidos.length) {
     fs.mkdirSync(r.seleccion, { recursive: true });
     const cuerpo = {
@@ -397,6 +401,15 @@ async function seleccionar({
     fs.renameSync(`${archivo}.tmp`, archivo);
   }
   return { success: true, texto, avisar: true, escogidos, puntuados, archivo: modo === 'aplicar' && !simular ? archivo : null };
+}
+
+/** Las filas fijas del plan para un día (`"fijo": true`): Johan las pidió a esa hora, el escogedor no las toca. */
+function fijosDelDia(archivo, dia, fs = nodeFs) {
+  try {
+    return (JSON.parse(leer(fs, archivo) || '{}').reels || []).filter((r) => r && r.fijo === true && r.dia === dia && r.video && r.hora);
+  } catch (_) {
+    return [];
+  }
 }
 
 /** Las selecciones guardadas (una por día) como filas de agenda { video, dia, hora }. */
@@ -417,6 +430,6 @@ function leerSelecciones(dir, fs = nodeFs) {
 
 module.exports = {
   seleccionar, candidatos, puntuar, escogerDelDia, senalTendencia, vistasPorFormato, publicadosConocidos, leerGuion,
-  leerSelecciones, palabrasClave, formatoDe, familiaDe, stemDe, modoDe, textoSeleccion, medirPropios, leerTendencia,
+  leerSelecciones, fijosDelDia, palabrasClave, formatoDe, familiaDe, stemDe, modoDe, textoSeleccion, medirPropios, leerTendencia,
   rutas, HORAS, PESOS
 };

@@ -43,7 +43,8 @@ function armar({ bandeja = {}, voz = {}, estado = null, ya = [], hechos = null, 
     PROGRAMADOS_SELECCION_DIR: path.join(base, 'data', 'seleccion'),
     PROGRAMADOS_YA_PUBLICADOS: path.join(base, 'ya.json'),
     SELECTOR_CONTENIDO_DIR: contenido,
-    VOZ_HECHOS_FILE: path.join(base, 'data', 'hechos.json')
+    VOZ_HECHOS_FILE: path.join(base, 'data', 'hechos.json'),
+    PROGRAMADOS_PLAN: path.join(base, 'sin-plan.json')
   };
   fs.writeFileSync(env.PROGRAMADOS_YA_PUBLICADOS, JSON.stringify({ videos: ya }));
   if (estado) {
@@ -298,4 +299,18 @@ test('script: manda a Jarvis solo con --telegram y avisa si se cae', async () =>
   assert.deepEqual(enviados, ['simular=true', '⚠️ El escogedor de reels no pudo correr: boom']);
   const sinDb = await main([], { env: { SOCIAL_TENANT_ID: '1' }, avisar, seleccionar: async (o) => ({ success: true, texto: String(o.db), avisar: false }) });
   assert.equal(sinDb.texto, 'null', 'sin DATABASE_URL no abre la base');
+});
+
+test('el escogedor respeta las filas fijas del plan: deja su hora y no escoge ese video ni su familia', async () => {
+  const { d, env, base } = armar({ bandeja: { 'ano-nuevo-31': BUENO('¿Te escriben el 31 para pedir cita?'), 'tiza-a': BUENO('¿Te cancelaron hoy?'), 'tiza-b': BUENO('¿Otra vez plantada?'), 'tiza-c': BUENO('Tu WhatsApp a las 11 de la noche') } });
+  const plan = path.join(base, 'plan.json');
+  fs.writeFileSync(plan, JSON.stringify({ reels: [{ video: 'ano-nuevo-31', dia: '2026-12-30', hora: '19:00', fijo: true }, { video: 'tiza-a', dia: '2026-12-30', hora: '09:00' }] }));
+  const r = await s.seleccionar({ env: { ...env, PROGRAMADOS_PLAN: plan, SELECTOR_REELS: 'aplicar' }, d, metricasReel: sinMetricas, ahora: manana() });
+  assert.deepEqual(r.escogidos.map((x) => x.hora), ['09:00', '13:00']);
+  assert.ok(!r.escogidos.some((x) => x.video === 'ano-nuevo-31'));
+  assert.match(r.texto, /Fijo por pedido tuyo: ano-nuevo-31 a las 7 p\. m\./);
+  assert.doesNotMatch(r.texto, /Solo encontré/);
+  assert.deepEqual(s.fijosDelDia(plan, '2026-12-31'), []);
+  fs.writeFileSync(plan, '{mal');
+  assert.deepEqual(s.fijosDelDia(plan, '2026-12-30'), []);
 });

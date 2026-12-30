@@ -4,6 +4,7 @@
     { "video": "tiza-once-noche", "dia": "2026-12-30", "hora": "07:00" },
     { "video": "lion3d-silla-vacia", "dia": "2026-12-30", "hora": "13:00" },
     { "video": "tiza-pausa", "dia": "2026-12-30", "hora": "19:00" },
+    { "video": "ano-nuevo-31", "dia": "2026-12-30", "hora": "19:00", "fijo": true, "porque": "Johan, 30 dic 2026: que salga hoy a las 7 p. m., porque mañana se acaba el año" },
     { "video": "tiza-en-visto", "dia": "2026-12-31", "hora": "09:00" },
     { "video": "tiza-diez-minutos", "dia": "2026-12-31", "hora": "13:00" },
     { "video": "tiza-por-escrito", "dia": "2026-12-31", "hora": "19:00" },
