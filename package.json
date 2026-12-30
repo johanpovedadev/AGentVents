@@ -27,6 +27,7 @@
     "oficina": "node scripts/oficina.js",
     "juez": "node scripts/juezCiego.js",
     "selector-reels": "node scripts/selectorReels.js",
+    "ganadores": "node scripts/ganadores.js",
     "verificar": "node scripts/verificarDatos.js",
     "salon": "node scripts/salonPruebas.js",
     "registrar-agentes": "node scripts/registrarAgentes.js",

@@ -178,3 +178,13 @@ test('con la selección de hoy guardada, sale el escogido y no el del plan', asy
   assert.deepEqual(publicar.llamadas, [{ archivo: 'tiza-en-visto.mp4', redes: ['instagram'] }]);
   assert.match(r.texto, /tiza-en-visto.*Era el último de hoy/);
 });
+
+test('REELS_PRUEBA_GRADUACION se le pasa al publicador; sin la variable va vacía (vale el .prueba)', async () => {
+  const pedidos = [];
+  const publicar = async (archivo, redes, opts) => { pedidos.push(opts.prueba); return { success: true, resultados: { instagram: { success: true, data: { id: 'ig' } } } }; };
+  const a = armar({ reels: AGENDA, piezas: { 'tiza-once-noche': {} } });
+  await vuelta({ env: { ...a.env, REELS_PRUEBA_GRADUACION: 'SS_PERFORMANCE' }, d: a.d, publicar, ahora: bogota(30, 7, 0) });
+  const b = armar({ reels: AGENDA, piezas: { 'tiza-once-noche': {} } });
+  await vuelta({ env: b.env, d: b.d, publicar, ahora: bogota(30, 7, 0) });
+  assert.deepEqual(pedidos, ['SS_PERFORMANCE', undefined]);
+});

@@ -68,6 +68,12 @@ const tareas = [
   conRegistro('selector-reels', { name: 'agentvents-selector-reels', script: 'scripts/selectorReels.js', args: '--telegram', cron_restart: '40 6 * * *',
     env: { SELECTOR_REELS: 'aplicar' } }),
   conRegistro('reels-programados', { name: 'agentvents-reels-programados', script: 'scripts/reelsProgramados.js', args: '--telegram', cron_restart: '*/15 7-20 * * *' }),
+  // Reels de prueba ganadores (30 dic 2026, ADR-070): 8:30 p. m., después del último reel del día. Mide los reels de
+  // prueba de hace 2 días o más y guarda los que pasan 100 vistas. Apagado hasta que Johan diga sí: GANADORES_REELS
+  // 'avisar' le manda la lista a Jarvis para compartirlos con sus seguidores en la app; 'publicar' además los sube a
+  // TikTok (borrador) y YouTube (privado). GANADORES_SEMILLA=1 hace que el video del día parta del ganador.
+  conRegistro('ganadores', { name: 'agentvents-ganadores', script: 'scripts/ganadores.js', args: '--telegram', cron_restart: '30 20 * * *',
+    env: { GANADORES_REELS: 'apagado' } }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 

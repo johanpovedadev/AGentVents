@@ -321,6 +321,31 @@ stops a generic phrase like "twice as many" from borrowing another entry's sourc
 sentences are removed before judging; in hand-written scripts the judge disqualifies them. Zero AI and zero network cost.
 CLI: `pnpm verificar`.
 
+## Reels de prueba ganadores (30 dic 2026, ADR-070)
+
+**En fácil:** cada noche a las 8:30 un agente mide los reels de prueba que salieron hace 2 días o más y guarda en una
+lista de ganadores los que pasan 100 vistas. Instagram no deja pasar un reel de prueba a reel normal por la API (solo
+desde la app), así que el agente te manda la lista por Jarvis y tú lo compartes con tus seguidores en un toque, sin
+perder las vistas. Todo viene apagado y se prende por partes:
+- `GANADORES_REELS=avisar`: mide, guarda y avisa. `publicar`: además sube cada ganador UNA vez a TikTok (borrador) y
+  YouTube (Short privado), y a Facebook si se agrega en `GANADORES_REDES`. Solo los que cierran con "comenta CITAS"; los
+  que dicen GUÍA se avisan y no se suben.
+- `GANADORES_SEMILLA=1`: el video del día parte del ganador con más vistas (hasta 3 videos nuevos por ganador), con el
+  mismo gancho y otras palabras, y pasa por el juez ciego y el verificador como cualquier otro.
+- `REELS_PRUEBA_GRADUACION=SS_PERFORMANCE`: la agenda sube los reels nuevos en el modo en que Instagram pasa solo a tus
+  seguidores el que le va bien, conservando sus vistas.
+
+**English:** *Winning trial reels.* A nightly job (8:30 p.m.) reads Instagram insights for every trial reel published
+48 h to 14 days ago (media ids come from the scheduler state and the published-queue `.hecho` files) and stores the ones
+at or above a fixed threshold of 100 views in `data/programados/ganadores.json`. The Instagram Graph API can create
+trial reels (`trial_params`) but cannot graduate a `MANUAL` one: Meta documents that step as app-only. So the job
+notifies the owner with the list to graduate in-app, which keeps the views. Optional, all off by default: cross-posting
+each winner once to TikTok (draft) and YouTube (private Short) by putting the master file back in the queue with
+Instagram pre-marked as done (idempotent, one winner per night, only reels whose CTA is CITAS); seeding the daily video
+with the top winner (same hook type, new wording, still judged and fact-checked, published as a trial reel); and an
+override that uploads scheduled trial reels with `SS_PERFORMANCE`, where Instagram graduates good performers on its own.
+CLI: `pnpm ganadores`.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |
