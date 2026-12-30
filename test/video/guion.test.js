@@ -132,7 +132,8 @@ test('guion con gancho: el titular toma el tipo de gancho ganador (sin cifras) y
 
 test('embudo: la etapa "atraer" saca el tutorial práctico y la IA recibe la etapa y las lecciones', async () => {
   const lecciones = require('../../services/video/lecciones');
-  const t = await g.guionSimulado(viral('clientes que faltan'), { tipo: 'pov' }, 'atraer');
+  const dia0 = new Date(0);
+  const t = await g.guionSimulado(viral('clientes que faltan'), { tipo: 'pov' }, 'atraer', { fecha: dia0 });
   assert.equal(t.titular, g.PLANTILLA_TUTORIAL.titular, 'el tutorial no cambia su titular por el gancho');
   assert.deepEqual([t.tema, t.gancho, t.etapa], [lecciones.TEMA_TUTORIAL, null, 'atraer']);
   assert.match(t.texto, /mensaje de bienvenida.*mensaje de ausencia.*respuestas rápidas.*CITAS/);
@@ -170,7 +171,7 @@ test('embudo: la etapa "atraer" saca el tutorial práctico y la IA recibe la eta
   const sinTema = g.geminiGuionista({ apiKey: 'k', Gemini: FakeGemini, personalidad: { texto: '' }, marca });
   assert.equal((await sinTema({ explicacion: {} })).tema, null);
   const caida = await g.escribirGuion(null, { guionista: async () => { throw new Error('x'); }, etapa: 'atraer' });
-  assert.equal(caida.titular, g.PLANTILLA_TUTORIAL.titular);
+  assert.ok(g.TUTORIALES.some((x) => x.titular === caida.titular), 'si la IA falla sale el tutorial del día');
 });
 
 // ---- Varias versiones + juez ciego (ADR-066) ----
@@ -187,7 +188,7 @@ test('versionesSimuladas: 4 versiones distintas que cumplen las reglas, con el g
   assert.equal((await g.versionesSimuladas(null, null, null, 3)).length, 3);
   assert.equal((await g.versionesSimuladas(null))[0].titular, g.ESCENA_BASE);
   const tut = await g.versionesSimuladas(null, null, 'atraer', 4);
-  assert.equal(tut[0].titular, g.ESCENA_POR_TEMA['tutorial práctico']);
+  assert.ok(g.TUTORIALES.some((x) => x.escena === tut[0].titular), 'el primer cuadro es la escena del tutorial del día');
   assert.ok(tut.length >= 3);
 });
 
@@ -276,4 +277,32 @@ test('geminiVersiones (IA simulada): una sola llamada; se quedan solo las versio
   await assert.rejects(ninguna(null), /ninguna versión de la IA cumplió/);
   const vacia = g.geminiVersiones({ apiKey: 'k', Gemini: class { getGenerativeModel() { return { generateContent: async () => ({ response: { text: () => '{}' } }) }; } }, personalidad: { texto: '' }, marca });
   await assert.rejects(vacia(null), /ninguna versión/);
+});
+
+test('tutoriales (ADR-071): se turnan por día, cada uno distinto, con escena corta y primera persona, y pasan el verificador', async () => {
+  const lecciones = require('../../services/video/lecciones');
+  const { revisarGuion } = require('../../services/branding/agenteBranding');
+  const { cargarFicha } = require('../../services/branding/ficha');
+  const verificador = require('../../services/video/verificadorDatos');
+  const DIA = 24 * 3600 * 1000;
+  const vistos = new Set();
+  for (let d = 0; d < g.TUTORIALES.length; d += 1) vistos.add(g.tutorialDelDia(new Date(d * DIA)).titular);
+  assert.equal(vistos.size, g.TUTORIALES.length, 'en N días seguidos salen los N tutoriales');
+  // El embudo pide tutorial cada 3 videos: aun así van cambiando (3 y 4 no tienen divisor común).
+  const cadaTres = [0, 3, 6, 9].map((d) => g.tutorialDelDia(new Date(d * DIA)).titular);
+  assert.equal(new Set(cadaTres).size, 4);
+  assert.equal(g.tutorialDelDia('no es fecha'), g.TUTORIALES[0]);
+  assert.equal(g.tutorialDelDia(new Date(-DIA)), g.TUTORIALES[g.TUTORIALES.length - 1]);
+  const ficha = cargarFicha({ env: {} }).ficha;
+  for (const tut of g.TUTORIALES) {
+    assert.ok(tut.escena.split(/\s+/).length <= 4, `escena de máximo 4 palabras: ${tut.escena}`);
+    const guion = g.validarGuion(tut);
+    assert.match(guion.texto, /CITAS/);
+    assert.ok(guion.texto.split(/\s+/).length <= 50, tut.titular);
+    const rev = revisarGuion(guion, ficha);
+    assert.ok(!rev.problemas.includes('no habla en primera persona'), `Lion no lo devuelve por la primera persona: ${tut.titular}`);
+    assert.ok(!lecciones.esHistoria(tut.escena), 'la escena habla de la dueña');
+    const v = verificador.verificar({ titular: guion.titular, texto: guion.texto });
+    assert.equal(v.sinFuente.length, 0, `datos sin fuente en "${tut.titular}": ${JSON.stringify(v.sinFuente)}`);
+  }
 });

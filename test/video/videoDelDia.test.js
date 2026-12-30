@@ -80,6 +80,7 @@ test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo av
   });
   assert.equal(apagado.success, true);
   assert.deepEqual(apagado.data.avisos, [
+    'No hay palabras de búsqueda en el .env (VIDEO_BUSQUEDAS): busqué con las del nicho (agendar citas whatsapp, clientes que no llegan a la cita).',
     'No se buscaron virales: TikTok está apagado',
     'plantilla',
     'El guion no sigue del todo la ficha de Lion: no cierra invitando a comentar CITAS, no habla en primera persona.'
@@ -240,4 +241,19 @@ test('videoDelDia: por defecto escribe varias versiones y el juez ciego escoge; 
     produceVideo: okVideo(), enviarABandeja: () => 'x.mp4', cargarGanchos: async () => [], cargarTemas: async () => []
   });
   assert.ok(bajo.data.avisos.some((a) => /la mejor sacó 40\/100/.test(a)));
+});
+
+test('videoDelDia: sin palabras en el .env busca con las del nicho y lo avisa; con palabras usa las tuyas (ADR-071)', async () => {
+  const { BUSQUEDAS_POR_DEFECTO } = require('../../services/video/videoDelDia');
+  let pedido;
+  const deps = {
+    findVirals: async (p) => { pedido = p; return { success: true, data: { simulado: false, ganadores: [] } }; },
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo({})
+  };
+  const sin = await videoDelDia({ tenantId: 1, bandeja: false, terms: [], hashtags: [] }, deps);
+  assert.deepEqual(pedido.terms, BUSQUEDAS_POR_DEFECTO);
+  assert.match(sin.data.avisos[0], /busqué con las del nicho/);
+  await videoDelDia({ tenantId: 1, bandeja: false, terms: [], hashtags: ['pilates'] }, deps);
+  assert.deepEqual([pedido.terms, pedido.hashtags], [[], ['pilates']], 'con un hashtag no se agregan palabras');
 });

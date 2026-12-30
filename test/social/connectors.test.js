@@ -152,3 +152,55 @@ test('youtube: duración ISO 8601, video sin datos y falta de API key', async ()
   delete process.env.YOUTUBE_API_KEY;
   await assert.rejects(youtube.fetchAccount({ handle: 'x' }), /YOUTUBE_API_KEY/);
 });
+
+test('instagram (ADR-071): pide la tasa de salto y, si Meta la rechaza, vuelve a las métricas de siempre', async () => {
+  const pedidas = [];
+  global.fetch = async (url) => {
+    if (url.includes('/r9?fields=')) return ok({ id: 'r9', media_product_type: 'REELS', like_count: 7, comments_count: 0 });
+    if (url.includes('/r9/insights')) {
+      pedidas.push(url);
+      if (url.includes('reels_skip_rate')) return ok({ data: [{ name: 'views', values: [{ value: 220 }] }, { name: 'reels_skip_rate', values: [{ value: 72.5 }] }, { name: 'ig_reels_avg_watch_time', values: [{ value: 8360 }] }] });
+    }
+    if (url.includes('/r8?fields=')) return ok({ id: 'r8', media_product_type: 'REELS', like_count: 1 });
+    if (url.includes('/r8/insights') && url.includes('reels_skip_rate')) return fail(400, { error: { message: 'metric in development' } });
+    if (url.includes('/r8/insights')) return ok({ data: [{ name: 'views', values: [{ value: 90 }] }] });
+    return fail(400, { error: { message: 'no' } });
+  };
+  const r9 = await instagram.fetchMediaInsights('r9');
+  assert.equal(r9.metrics.skipRate, 0.725, 'Meta da 72,5 y se guarda como fracción');
+  assert.equal(r9.metrics.avgWatchS, 8.36);
+  assert.equal(r9.metrics.likes, 7);
+  assert.equal(pedidas.length, 1);
+  const r8 = await instagram.fetchMediaInsights('r8');
+  assert.equal(r8.metrics.views, 90, 'sin la métrica nueva sigue con las de siempre');
+  assert.equal(r8.metrics.skipRate, null);
+  assert.equal(instagram.tasaSalto(0.4), 0.4);
+  assert.equal(instagram.tasaSalto(''), null);
+  assert.equal(instagram.tasaSalto('x'), null);
+  assert.equal(instagram.tasaSalto(-1), null);
+});
+
+test('instagram (ADR-071): tu público, hora en línea y seguidores que llegaron y se fueron', async () => {
+  let urlSeguidores;
+  global.fetch = async (url) => {
+    if (url.includes('metric=online_followers')) return ok({ data: [{ name: 'online_followers', values: [{ value: { 0: 5, 1: 9 } }, {}] }] });
+    if (url.includes('metric=follows_and_unfollows')) {
+      urlSeguidores = url;
+      return ok({ data: [{ name: 'follows_and_unfollows', total_value: { breakdowns: [{ dimension_keys: ['follow_type'], results: [
+        { dimension_values: ['FOLLOWER'], value: 12 }, { dimension_values: ['NON_FOLLOWER'], value: 20 }, { dimension_values: ['UNKNOWN'], value: 3 }
+      ] }] } }] });
+    }
+    return fail(400, { error: { message: 'no' } });
+  };
+  const a = await instagram.fetchAudiencia({ dias: 28, ahora: Date.parse('2026-12-30T00:00:00Z') });
+  assert.deepEqual(a.enLinea, [{ 0: 5, 1: 9 }, {}]);
+  assert.deepEqual(a.seguidores, { nuevos: 12, perdidos: 20, dias: 28 });
+  assert.match(urlSeguidores, /breakdown=follow_type/);
+  assert.match(urlSeguidores, /since=1796169600&until=1798588800/);
+  global.fetch = async (url) => (url.includes('online_followers') ? ok({ data: [] }) : ok({ data: [{ name: 'follows_and_unfollows', total_value: {} }] }));
+  assert.deepEqual(await instagram.fetchAudiencia({ dias: 90 }), { enLinea: null, seguidores: null }, 'sin datos queda null, nunca 0 (y nunca más de 30 días)');
+  global.fetch = async () => fail(400, { error: { message: 'menos de 100 seguidores' } });
+  assert.deepEqual(await instagram.fetchAudiencia(), { enLinea: null, seguidores: null });
+  global.fetch = async (url) => (url.includes('online_followers') ? ok({}) : ok({ data: [{ name: 'follows_and_unfollows', total_value: { breakdowns: [{}] } }] }));
+  assert.deepEqual(await instagram.fetchAudiencia({ dias: 0 }), { enLinea: null, seguidores: { nuevos: 0, perdidos: 0, dias: 1 } });
+});
