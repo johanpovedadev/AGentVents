@@ -109,7 +109,16 @@ agenda, recuerda la cita, la clienta llega, vuelve a agendar), con el mismo diag
 nuestra oficina ya es ese bucle (virales, ganchos, guion, juez, video, vistas, analista). Ojo: él deja el título fijo
 arriba todo el video; en nuestros reels eso no funcionó (ver arriba), así que se copia el diagrama, no el título.
 
-**Qué tan seguro es esto:** se vio poco de Viralis (8 s y fotogramas) y un solo reel de Fede, sin audio. Son pistas
+**José Martínez (@josemaigg), "Cómo dominar el arte de hacer ganchos" (29 dic 2026):** él habla recortado en un
+cuadrito que se inclina y se mueve encima de fondos que cambian cada 2 o 3 s (cuaderno cuadriculado, diana, cerebro con
+un anzuelo, océano). Primero muestra la prueba (su panel con 27.028 seguidores nuevos y la curva de retención), después
+la fórmula en 3 partes, cada una con su imagen: **1. Curiosidad, 2. Promesa, 3. Disruptividad**, y una flecha
+"Promesa → reloj → Valor" (lo que prometes lo cumples rápido). Cierra con una "Guía definitiva" de regalo por comentar
+GANCHOS; a las 4 horas tenía 18 comentarios. Para Lion: (a) la fórmula sirve para revisar cada gancho (¿abre una
+pregunta?, ¿promete algo útil?, ¿se ve distinto a lo demás?) y (b) cada idea con su propia imagen detrás, que cambia
+cada 2 o 3 s, ya es nuestra regla de escenas. Él habla a cámara; Lion hace ese papel.
+
+**Qué tan seguro es esto:** se vio poco de Viralis (8 s y fotogramas) y un solo reel de Fede y otro de José, sin audio. Son pistas
 para probar, no reglas; si un reel con estas ideas rinde más, se suben a regla con sus números.
 
 ## Verificador de datos: cada dato con su fuente (30 dic 2026, ADR-068)
