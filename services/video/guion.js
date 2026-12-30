@@ -50,11 +50,42 @@ const PLANTILLAS = {
   }
 };
 // Etapa "atraer" del embudo (ADR-030): tutorial práctico que se aplica hoy. Son opciones reales de WhatsApp Business
-// (Herramientas para la empresa: mensaje de bienvenida, mensaje de ausencia y respuestas rápidas). Sin cifras.
-const PLANTILLA_TUTORIAL = {
-  titular: 'Configura esto hoy en tu WhatsApp Business',
-  texto: 'Entra a Herramientas para la empresa. Primero, mensaje de bienvenida con tus servicios. Segundo, mensaje de ausencia para la noche. Tercero, respuestas rápidas con tus horarios. Guárdalo y hazlo hoy.'
-};
+// (Herramientas para la empresa: mensaje de bienvenida, mensaje de ausencia y respuestas rápidas; ver el banco de datos
+// comprobados). Sin cifras.
+// Desde el 30 dic 2026 (ADR-071) hay varios y se turnan por día: el mismo tutorial salió una y otra vez con el mismo
+// texto y esos reels de prueba se quedaron entre 0 y 4 vistas. Cada uno trae `escena` (el primer cuadro, máximo 4
+// palabras, de la dueña) y una frase en primera persona en el cuerpo, que es lo que pide la ficha de Lion.
+const TUTORIALES = [
+  {
+    escena: '¿Tu WhatsApp trabaja hoy?',
+    titular: 'Configura esto hoy en tu WhatsApp Business',
+    texto: 'Entra a Herramientas para la empresa. Primero, mensaje de bienvenida con tus servicios. Segundo, mensaje de ausencia para la noche. Tercero, respuestas rápidas con tus horarios. Yo lo dejo así en cada negocio. Hazlo hoy.'
+  },
+  {
+    escena: 'Te escriben de noche',
+    titular: '¿Te escriben cuando ya cerraste?',
+    texto: 'Entra a Herramientas para la empresa y activa el mensaje de ausencia para la noche. Pon tu horario y di que mañana temprano le confirmas su cita. Yo lo dejo así en los negocios que acompaño: nadie se queda en visto.'
+  },
+  {
+    escena: '¿Otra vez lo mismo?',
+    titular: '¿Escribes lo mismo todo el día?',
+    texto: 'Entra a Herramientas para la empresa y crea respuestas rápidas: una con tus horarios, otra con tu dirección y otra para confirmar la cita. Luego escribes la barra y la eliges. Yo tengo tres y ya no escribo lo mismo.'
+  },
+  {
+    escena: 'Cliente nuevo te escribe',
+    titular: '¿Qué lee tu cliente nuevo primero?',
+    texto: 'Entra a Herramientas para la empresa y activa el mensaje de bienvenida. Saluda, di qué servicios tienes y pregúntale qué día le sirve. Yo lo escribo corto, como hablas tú, y el cliente ya llega pensando en su cita.'
+  }
+];
+const PLANTILLA_TUTORIAL = TUTORIALES[0];
+const DIA_MS = 24 * 3600 * 1000;
+
+/** El tutorial que toca ese día: se turnan por día para no repetir el mismo reel (ADR-071). */
+function tutorialDelDia(fecha = new Date()) {
+  const t = new Date(fecha).getTime();
+  const dia = Number.isFinite(t) ? Math.floor(t / DIA_MS) : 0;
+  return TUTORIALES[((dia % TUTORIALES.length) + TUTORIALES.length) % TUTORIALES.length];
+}
 const PLANTILLA_BASE = {
   titular: '¿Tu negocio vive pegado al WhatsApp?',
   texto: 'Llevo más de quince años en tecnología y hoy ayudo a negocios pequeños a no perder clientes. Mi agente contesta, muestra los horarios libres y agenda la cita por ti.'
@@ -104,11 +135,14 @@ function etiqueta(etapa) {
 }
 
 /**
- * Guion con plantilla. Con la etapa "atraer" del embudo siempre sale el tutorial (con su propio titular); con otra
+ * Guion con plantilla. Con la etapa "atraer" del embudo sale el tutorial del día (con su propio titular); con otra
  * etapa, la plantilla del tema del viral o, si no hay, la de la etapa.
  */
-async function guionSimulado(viral, gancho = null, etapa = null) {
-  if (etapa === 'atraer') return { ...validarGuion(PLANTILLA_TUTORIAL), fuente: 'plantilla', tema: lecciones.TEMA_TUTORIAL, gancho: null, etapa, ...etiqueta(etapa) };
+async function guionSimulado(viral, gancho = null, etapa = null, { fecha = new Date() } = {}) {
+  if (etapa === 'atraer') {
+    const tut = tutorialDelDia(fecha);
+    return { ...validarGuion(tut), escena: tut.escena, fuente: 'plantilla', tema: lecciones.TEMA_TUTORIAL, gancho: null, etapa, ...etiqueta(etapa) };
+  }
   const temaViral = viral && viral.explicacion && viral.explicacion.tema;
   const tema = etapa ? lecciones.temaParaEtapa(etapa, temaViral) : temaViral;
   const p = conGancho(PLANTILLAS[tema] || PLANTILLA_BASE, gancho);
@@ -204,7 +238,7 @@ async function versionesSimuladas(viral, gancho = null, etapa = null, n = VERSIO
   const sinGancho = await guionSimulado(viral, null, etapa);
   // De relleno, dos estructuras de gancho de siempre (error común y POV), para que haya 3 o 4 versiones distintas.
   const relleno = ['error_comun', 'pov'].filter((t) => lecciones.tipoPermitido(t)).map((t) => TITULAR_POR_TIPO[t]);
-  const titulares = [ESCENA_POR_TEMA[base.tema] || ESCENA_BASE, base.titular, sinGancho.titular, ...relleno];
+  const titulares = [base.escena || ESCENA_POR_TEMA[base.tema] || ESCENA_BASE, base.titular, sinGancho.titular, ...relleno];
   const corto = textoCorto(base.texto);
   const textos = corto ? [corto, base.texto] : [base.texto];
   const vistas = new Set();
@@ -298,5 +332,5 @@ async function escribirConJuez(viral, { versionista = defaultVersionista(), juez
   return { ...veredicto.ganador, juez: { ...veredicto, ganador: undefined }, ...(avisos.length ? { aviso: avisos.join(' ') } : {}) };
 }
 
-module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, PLANTILLA_TUTORIAL, CTA,
+module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, PLANTILLA_TUTORIAL, TUTORIALES, tutorialDelDia, CTA,
   escribirConJuez, versionesSimuladas, geminiVersiones, defaultVersionista, cuantasVersiones, textoCorto, ESCENA_POR_TEMA, ESCENA_BASE, verificarActivo };

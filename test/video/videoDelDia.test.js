@@ -80,6 +80,7 @@ test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo av
   });
   assert.equal(apagado.success, true);
   assert.deepEqual(apagado.data.avisos, [
+    'No hay palabras de búsqueda en el .env (VIDEO_BUSQUEDAS): busqué con las del nicho (agendar citas whatsapp, clientes que no llegan a la cita).',
     'No se buscaron virales: TikTok está apagado',
     'plantilla',
     'El guion no sigue del todo la ficha de Lion: no cierra invitando a comentar CITAS, no habla en primera persona.'
@@ -267,6 +268,7 @@ test('videoDelDia: con un reel ganador de semilla (ADR-070) no busca virales, re
   assert.equal(guionPedido.opts.gancho, semilla.gancho);
   assert.equal(aBandeja.prueba, 'MANUAL');
   assert.equal(anotado, 'ig-1');
+  assert.ok(!r.data.avisos.some((a) => /busqué con las del nicho/.test(a)), 'con semilla no se busca, así que no avisa de las palabras');
   assert.match(formatVideoDelDia(r), /tu reel de prueba ganador "¿Cuántos dejaste en visto\?" \(129 vistas\)/);
 
   const falla = await videoDelDia({ tenantId: 1 }, {
@@ -277,4 +279,19 @@ test('videoDelDia: con un reel ganador de semilla (ADR-070) no busca virales, re
     enviarABandeja: () => 'x.mp4'
   });
   assert.ok(falla.data.avisos.some((a) => /No pude anotar el video nuevo del ganador: disco lleno/.test(a)));
+});
+
+test('videoDelDia: sin palabras en el .env busca con las del nicho y lo avisa; con palabras usa las tuyas (ADR-071)', async () => {
+  const { BUSQUEDAS_POR_DEFECTO } = require('../../services/video/videoDelDia');
+  let pedido;
+  const deps = {
+    findVirals: async (p) => { pedido = p; return { success: true, data: { simulado: false, ganadores: [] } }; },
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo({})
+  };
+  const sin = await videoDelDia({ tenantId: 1, bandeja: false, terms: [], hashtags: [] }, deps);
+  assert.deepEqual(pedido.terms, BUSQUEDAS_POR_DEFECTO);
+  assert.match(sin.data.avisos[0], /busqué con las del nicho/);
+  await videoDelDia({ tenantId: 1, bandeja: false, terms: [], hashtags: ['pilates'] }, deps);
+  assert.deepEqual([pedido.terms, pedido.hashtags], [[], ['pilates']], 'con un hashtag no se agregan palabras');
 });

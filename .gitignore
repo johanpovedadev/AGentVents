@@ -41,3 +41,4 @@ tools/lion3d/nano/out/
 __pycache__/
 *.pyc
 .venv/
+.registrando

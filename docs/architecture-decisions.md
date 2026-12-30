@@ -1165,7 +1165,15 @@ por pieza y nada lo subía a una hora.
    El día se anota antes de publicar y cada red se marca apenas sale (idempotencia por red).
 4. **Reintentos solo cuando es seguro:** si Meta falla al preparar las láminas, se intenta a la 1:30, 2:30 y 3:30. Si falla
    justo al publicar, no se sabe si salió: se frena y Jarvis avisa.
-5. **Facebook** recibe las fotos en una sola publicación (`attached_media`). **TikTok no:** su API de fotos exige verificar
+   *Ampliado el 29 dic:* el primero salió en Instagram y falló en Facebook porque al token le faltaba
+   `pages_manage_posts`. Ese fallo es de antes de publicar, así que la red que quedó debiendo se recupera sola cuando no
+   quedan carruseles nuevos: una por día, por turnos, máximo 7 vueltas. Un fallo dudoso sigue frenado.
+   *Ampliado el 30 dic:* el segundo se frenó al primer fallo de las 12:30. PM2 no registra una tarea sin prenderla, así
+   que cada actualización del servidor la corría un instante y gastaba un intento (3 actualizaciones más la vuelta de las
+   12:30 dan los 4). Ahora `instalar_agentvents.sh` deja la marca `.registrando` y `scripts/conRegistro.js` no trabaja
+   mientras exista. `autostart: false` no sirve: en PM2 7 la tarea tampoco corre a su hora. Además, cada red se anota
+   antes de llamar a Meta; si la vuelta se corta ahí, esa red se frena en vez de publicarse dos veces.
+5. **Facebook** recibe las fotos en una sola publicación (`attached_media`) y necesita `pages_manage_posts` en el token. **TikTok no:** su API de fotos exige verificar
    el dominio de donde baja las imágenes, así que esos se suben a mano.
 
 **Costo.** Cero tokens de IA.
@@ -1343,3 +1351,42 @@ Subirlo de nuevo como reel normal empezaría en cero vistas, que es justo lo que
 En fácil: la vara del salto alto. El que la pasa entra a la lista de ganadores, y la vara no cambia según el día.
 Técnico: *job* nocturno con umbral fijo (*threshold*), ventana de medición e idempotencia por red.
 
+
+## ADR-071: informe Kaizen de los reels, registro de experimentos y video del día sin repetir (30 dic 2026)
+
+**Contexto.** Johan pidió validar con números por qué los reels de prueba pegan o no, qué cambiar, qué técnicas de los
+virales probar y llevar la cuenta de cuáles sirven. Lo que se vio el 30 dic: los reels de prueba quedan en dos grupos,
+0 a 12 vistas (Instagram casi no los mostró) y 110 a 220 (el primer lote de gente que no te sigue, del que ninguno pasó
+salvo "Llegó 30" con 385). El mismo reel subido dos veces sacó 58 y 188 vistas: con solo vistas no se puede decir cuál
+ganó. Las 6 versiones de "Configura esto hoy en tu WhatsApp Business" quedaron en 0 a 4: el video del día sacaba el mismo
+tutorial cada vez que tocaba la etapa TOFU, y la búsqueda de virales no corría porque el `.env` de Oracle no tiene
+`VIDEO_BUSQUEDAS`. El recolector guardaba `skip_rate` siempre en null.
+
+**Decisión.**
+- El conector de Instagram pide `reels_skip_rate` (Meta la agregó en dic 2025 y la marca "en desarrollo"); si la
+  rechaza, reintenta sin ella. Se guarda como fracción. Nuevos: `fetchMediaInsights` (un reel por id, para los de prueba)
+  y `fetchAudiencia` (`online_followers` y `follows_and_unfollows` con `follow_type`).
+- `services/social/diagnosticoReels.js`: embudo por etapas (reparto, gancho, historia, señal), tasas por vista contra
+  referencias públicas (Socialinsider 2026: 65,5 % de salto en cuentas de 1.000 a 5.000; Dash Social 2025: 0,46 %
+  compartidos y 0,22 % guardados por vista), factor de ruido sacado de duplicados (mínimo 1,5, por defecto 2) y
+  probabilidad de Poisson de ver al menos un comentario.
+- `services/social/registroExperimentos.js` y `contenido/experimentos/registro.json`: cada técnica con hipótesis,
+  probabilidad antes de probar, evidencia, si acerca a un cliente, control y prueba. Veredicto con medianas y al menos 2
+  reels por lado; en conteos la razón tiene que pasar el ruido, en tasas 10 puntos.
+- `services/social/informeKaizen.js` y `pnpm kaizen`: el informe del día. Hoy con capturas (`--capturas`); en Oracle,
+  con la base y la API, para que lo mande Jarvis.
+- `guion.js`: 4 tutoriales reales de WhatsApp Business (los del banco de datos comprobados) que se turnan por día, cada
+  uno con su escena de primer cuadro y una frase en primera persona, que es lo que pide la ficha de Lion (antes Lion lo
+  devolvía y el juez le daba 100/100).
+- `videoDelDia.js`: sin palabras de búsqueda usa las del nicho y lo avisa.
+
+**Lo que no hace.** No publica ni comparte nada (eso sigue con el ✅ de Johan). No lee la curva de retención por segundo
+ni los seguidores que dejó un reel: la API no los da para reels; se leen en la app.
+
+**Dudas abiertas.** La zona horaria de las horas de `online_followers` no está en la documentación de Meta: por defecto
+se toma la del Pacífico (UTC-8) y se cambia con `IG_HORA_EN_LINEA_ZONA`. Las referencias son de otras cuentas: sirven de
+regla, no de promesa.
+
+En fácil: la libreta del laboratorio y el médico que revisa cada reel por partes. Técnico: embudo de retención por
+etapas, A/B pequeño con umbral de ruido y registro de experimentos versionado. Truco: "sin dos de cada lado no hay
+veredicto".

@@ -346,6 +346,27 @@ with the top winner (same hook type, new wording, still judged and fact-checked,
 override that uploads scheduled trial reels with `SS_PERFORMANCE`, where Instagram graduates good performers on its own.
 CLI: `pnpm ganadores`.
 
+## Informe Kaizen de los reels y registro de experimentos (30 dic 2026, ADR-071)
+
+**En fácil:** cada reel de prueba se revisa por partes, en el orden en que la gente lo vive: ¿Instagram lo repartió?,
+¿se quedaron en los primeros 3 s?, ¿lo vieron hasta el final?, ¿lo mandaron, lo guardaron o comentaron? El informe dice
+dónde se cae cada uno, cuál fue el mejor y si de verdad le ganó a los demás (el mismo reel subido dos veces sacó 58 y 188
+vistas, así que diferencias más chicas que eso son azar), qué cambiar en el próximo, los virales del día, la mejor hora
+para compartir el mejor reel y cuántos seguidores llegaron y se fueron. Las técnicas que probamos quedan en
+`contenido/experimentos/registro.json` con su veredicto: sirve, no sirve o no se sabe, y por qué. Además el video del día
+ya no repite el mismo tutorial (hay 4 y se turnan) y, si el `.env` no trae palabras de búsqueda, busca virales con las
+del nicho. Uso: `pnpm kaizen -- --capturas archivo.json` (con números de capturas) o `pnpm kaizen -- --telegram` (con la
+base y la API). Sin IA.
+
+**English:** *Kaizen reel report and experiment log.* Each trial reel is diagnosed with a stage-based retention funnel
+(distribution, 3-second hook via Meta's `reels_skip_rate`, completion via average watch time over duration, and
+send/save/comment signals per view) against public benchmarks. The best reel is only called a winner when it beats the
+others by more than the noise factor measured from duplicate uploads; the report also gives the Poisson probability of
+seeing at least one comment at that view count. It adds the day's saved virals with how to adapt them, the best two-hour
+slot from `online_followers`, and follows vs unfollows from `follows_and_unfollows`. Techniques are tracked as small A/B
+tests in a versioned JSON log with median-based verdicts. The daily video now rotates four tutorials and falls back to
+niche keywords when none are configured. CLI: `pnpm kaizen`. Zero AI cost.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

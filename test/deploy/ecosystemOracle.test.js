@@ -140,3 +140,15 @@ test('el receptor de Python (ADR-062) solo se registra cuando su entorno está i
   assert.strictEqual(receptor.autorestart, true);
   assert.deepStrictEqual(receptor.stop_exit_codes, [78], 'puerto ocupado o sin configuración: no se reinicia en bucle');
 });
+
+test('mientras el instalador registra las tareas, las que pasan por conRegistro no trabajan', () => {
+  const os = require('node:os');
+  const { registrando } = require('../../scripts/conRegistro');
+  const sh = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'instalar_agentvents.sh'), 'utf8');
+  assert.match(sh, /touch "\$DEST\/\.registrando"\npm2 start [^\n]+\n[^\n]+\npm2 stop \$TAREAS[^\n]+\nrm -f "\$DEST\/\.registrando"/);
+  const marca = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'marca-')), '.registrando');
+  assert.strictEqual(registrando(marca), false, 'sin marca corre normal');
+  fs.writeFileSync(marca, '');
+  assert.strictEqual(registrando(marca), true);
+  assert.strictEqual(registrando(marca, Date.now() + 6 * 60 * 1000), false, 'una marca olvidada no apaga las tareas');
+});

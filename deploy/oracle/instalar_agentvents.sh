@@ -110,10 +110,14 @@ sudo -n docker restart lion-stack-caddy-1 >/dev/null 2>&1 || echo "AVISO: no pud
 
 echo "== 6. Tareas en PM2"
 cd "$DEST"
-# Solo se registran: cada una corre a su hora (cron_restart). Se paran ya para que no corran ahora mismo.
+# Solo se registran: cada una corre a su hora (cron_restart). Se paran ya para que no corran ahora mismo. Mientras tanto,
+# la marca .registrando le dice a scripts/conRegistro.js que no trabaje: PM2 las prende un ratico y un publicador alcanzaba
+# a gastar un intento (30 dic 2026).
+touch "$DEST/.registrando"
 pm2 start deploy/oracle/ecosystem.oracle.config.js >/dev/null
 # shellcheck disable=SC2086
 pm2 stop $TAREAS >/dev/null
+rm -f "$DEST/.registrando"
 pm2 save >/dev/null
 pm2 ls | grep -E "agentvents|name"
 
