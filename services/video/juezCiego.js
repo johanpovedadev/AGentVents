@@ -231,8 +231,10 @@ function defaultJuez(env = process.env) {
  * Resultado: { ganador (la versión original, con su metadata), indice, letra, puntaje, aprobado, corregido, juez,
  *   tabla: [{ letra, version (1..n en el orden original), puntaje, descalificada, motivos, notas }], aviso }.
  * `aprobado` es false si ninguna pasó las reglas o la mejor no llega a PUNTAJE_MINIMO: entonces Lion la devuelve.
+ * `verificar` (opcional, ADR-068): función que revisa los datos de una versión ({ sinFuente }); la que trae un dato sin
+ * fuente queda fuera. El escogedor de reels no lo pasa, así que su puntaje no cambia.
  */
-async function juzgarCiego(versiones, { juez = defaultJuez(), azar = Math.random, minimo = PUNTAJE_MINIMO } = {}) {
+async function juzgarCiego(versiones, { juez = defaultJuez(), azar = Math.random, minimo = PUNTAJE_MINIMO, verificar = null } = {}) {
   const lista = (versiones || []).filter((v) => v && v.titular && v.texto).slice(0, MAX_VERSIONES);
   if (!lista.length) throw new Error('el juez no recibió ninguna versión con titular y texto');
   const orden = barajar(lista.length, azar);
@@ -247,7 +249,16 @@ async function juzgarCiego(versiones, { juez = defaultJuez(), azar = Math.random
   }
   const tabla = anonimas.map((a, pos) => {
     const n = veredicto.notas.find((x) => x.letra === a.letra) || { ...calificar(a), letra: a.letra };
-    return { letra: a.letra, version: orden[pos] + 1, puntaje: n.puntaje, descalificada: n.descalificada, motivos: n.motivos, notas: n.notas, porque: n.porque || null };
+    const fila = { letra: a.letra, version: orden[pos] + 1, puntaje: n.puntaje, descalificada: n.descalificada, motivos: [...(n.motivos || [])], notas: n.notas, porque: n.porque || null };
+    // Verificador de datos (ADR-068): un dato sin fuente descalifica, igual que lo que el kit dice que no se hace.
+    if (verificar) {
+      const sinFuente = verificar(a).sinFuente;
+      if (sinFuente.length) {
+        fila.descalificada = true;
+        fila.motivos.push(`dato sin fuente: "${sinFuente.map((x) => x.frase).join('", "')}"`);
+      }
+    }
+    return fila;
   }).sort((x, y) => (x.descalificada - y.descalificada) || (y.puntaje - x.puntaje));
   const mejor = tabla[0];
   let ganador = lista[mejor.version - 1];

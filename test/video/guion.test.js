@@ -224,6 +224,33 @@ test('escribirConJuez: el juez escoge entre las versiones y deja la tabla en el 
   assert.notEqual(g.defaultVersionista({ ALLOW_REAL_AI: '1', GEMINI_API_KEY: 'g' }), g.versionesSimuladas);
 });
 
+test('escribirConJuez + verificador (ADR-068): quita frases sin fuente antes del juez y deja las fuentes en el guion', async () => {
+  const verificador = require('../../services/video/verificadorDatos');
+  const CTA_ = g.CTA;
+  const conInvento = async () => [
+    { titular: '¿Lo dejaste en visto?', texto: `La mayoría de clientas escribe de noche. Mi agente contesta tu WhatsApp y agenda la cita mientras tú atiendes a la que está en la silla. ${CTA_}` },
+    { titular: 'El 70 % no vuelve', texto: CTA_ },
+    { titular: '¿Te piden cita ahorita?', texto: `Mi agente contestó 96 mensajes en 15 chats en una semana en un estudio de pilates. Muestra los horarios libres y deja la cita lista. ${CTA_}` }
+  ];
+  const r = await g.escribirConJuez(null, { versionista: conInvento, juez: juezCiego.juezReglas, n: 3, azar: () => 0 });
+  assert.match(r.aviso, /Verificador: quité 1 frase con datos sin fuente y descarté 1 versión con el gancho sin fuente\./);
+  assert.equal(r.juez.total, 2, 'el juez solo ve las versiones que quedaron');
+  assert.doesNotMatch(r.texto, /La mayoría/);
+  assert.ok(Array.isArray(r.datos));
+  // Si ninguna queda en pie, salen las plantillas (que solo usan datos del banco).
+  const todas = async () => [{ titular: 'El 90 % falla', texto: CTA_ }];
+  const plantillas = await g.escribirConJuez(viral('agenda y citas'), { versionista: todas, juez: juezCiego.juezReglas, n: 4 });
+  assert.match(plantillas.aviso, /Ninguna versión quedó con datos comprobados; usé las plantillas\./);
+  assert.equal(plantillas.juez.aprobado, true);
+  // Con un banco inyectado y con el verificador apagado.
+  const vacio = await g.escribirConJuez(viral('agenda y citas'), { versionista: g.versionesSimuladas, juez: juezCiego.juezReglas, n: 4, datos: verificador.cargarBanco({ fs: { existsSync: () => false } }) });
+  assert.equal(vacio.juez.total, 4);
+  const apagado = await g.escribirConJuez(null, { versionista: conInvento, juez: juezCiego.juezReglas, n: 3, verificar: false });
+  assert.equal(apagado.juez.total, 3);
+  assert.equal(g.verificarActivo({}), true);
+  assert.equal(g.verificarActivo({ VERIFICAR_DATOS: '0' }), false);
+});
+
 test('geminiVersiones (IA simulada): una sola llamada; se quedan solo las versiones que cumplen', async () => {
   let llamadas = 0;
   const cap = {};

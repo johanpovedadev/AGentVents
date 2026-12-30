@@ -179,3 +179,29 @@ test('versionDeReel: sin archivo de gancho usa la primera frase de la voz', () =
   const fs = { existsSync: (p) => p.endsWith('.voz.json'), readFileSync: () => JSON.stringify([{ voz: 'Hola tú', fin: 2 }, { voz: 'Chao', fin: 4 }]) };
   assert.deepEqual(cli.versionDeReel('x', { fs, carpetas: ['/c'] }), { nombre: 'x', titular: 'Hola tú', texto: 'Hola tú Chao', duracionS: 4 });
 });
+
+// ---- Verificador de datos antes del juez (ADR-068) ----
+test('juzgarCiego con verificar: una versión con un dato sin fuente queda fuera; sin verificar, igual que antes', async () => {
+  const conDato = { titular: '¿Otra vez te plantaron?', texto: `Según un estudio, la mitad de tus clientas no llega. Mi agente le recuerda la cita el día antes y le ofrece otro horario en tu WhatsApp. Tú solo atiendes. ${CTA}` };
+  const verificador = require('../../services/video/verificadorDatos');
+  const r = await j.juzgarCiego([conDato, buena], { juez: j.juezReglas, azar: azarFijo, verificar: (v) => verificador.verificar(v) });
+  const fila = r.tabla.find((t) => t.version === 1);
+  assert.equal(fila.descalificada, true);
+  assert.match(fila.motivos.join(' '), /dato sin fuente: "Según un estudio, la mitad de tus clientas no llega\."/);
+  assert.equal(r.ganador, buena);
+  assert.match(j.lineaJuez(r), /Fuera: versión 1: dato sin fuente/);
+  // Sin verificar (como lo usa el escogedor de reels), la misma versión no se descalifica por el dato.
+  const sin = await j.juzgarCiego([conDato, buena], { juez: j.juezReglas, azar: azarFijo });
+  assert.equal(sin.tabla.find((t) => t.version === 1).descalificada, false);
+});
+
+test('CLI juez: verifica los datos por defecto y --sin-verificar lo apaga', async () => {
+  const conDato = { titular: '¿Te plantaron hoy?', texto: `El 40 % de tus clientas no llega. Mi agente le recuerda la cita el día antes y le ofrece otro horario en tu WhatsApp. Tú solo atiendes. ${CTA}` };
+  const fs = { readFileSync: () => JSON.stringify([conDato, buena]) };
+  const r = await cli.main(['v.json'], { fs, env: {}, azar: azarFijo });
+  assert.match(r.texto, /dato sin fuente/);
+  const sin = await cli.main(['v.json', '--sin-verificar'], { fs, env: {}, azar: azarFijo });
+  assert.doesNotMatch(sin.texto, /dato sin fuente/);
+  const conBanco = await cli.main(['v.json'], { fs, env: {}, azar: azarFijo, datos: [] });
+  assert.match(conBanco.texto, /dato sin fuente/);
+});
