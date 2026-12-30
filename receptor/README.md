@@ -80,6 +80,8 @@ Se maneja desde el repo, sin entrar al servidor (ADR-069). El interruptor es `de
 | `instalado` | Instala y prende el receptor (entorno de Python, Redis `lion-redis` en 127.0.0.1:6380, llaves en el `.env`, PM2 `agentvents-receptor` en 127.0.0.1:8110). WhatsApp sigue directo. |
 | `prendido` | Además pasa el WhatsApp del 313 por el receptor. Si `/salud` no contesta 2 revisiones seguidas, lo devuelve a directo, reinicia el receptor y avisa por Jarvis; cuando vuelve, lo pasa otra vez. |
 
+Modo actual: `instalado` (30 dic 2026). El receptor corre en Oracle y WhatsApp sigue llegando directo a la escucha.
+
 Lo hace `deploy/oracle/vigilar_receptor.sh`, que llama `auto_actualizar.sh` de saas-bot. A mano siguen sirviendo
 `instalar_receptor.sh` y `cambiar_webhook_313.sh receptor|directo`, pero el vigilante deja todo como diga el
 interruptor en la siguiente vuelta.

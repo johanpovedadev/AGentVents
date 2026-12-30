@@ -54,9 +54,10 @@ test('apagado (lo que viene en el repo): no instala, no cambia nada y no avisa',
   assert.strictEqual(v.log(), '');
 });
 
-test('el interruptor que viene en el repo está en apagado', () => {
+test('el interruptor del repo tiene un modo válido (30 dic 2026: instalado)', () => {
   const conf = fs.readFileSync(path.resolve(__dirname, '..', '..', 'deploy', 'oracle', 'receptor.conf'), 'utf8');
-  assert.match(conf, /^RECEPTOR_MODO=apagado$/m);
+  assert.match(conf, /^RECEPTOR_MODO=(apagado|instalado|prendido)$/m);
+  assert.strictEqual(conf.match(/^RECEPTOR_MODO=/gm).length, 1, 'una sola línea de modo');
 });
 
 test('instalado: lo instala una vez y deja el WhatsApp directo', () => {
