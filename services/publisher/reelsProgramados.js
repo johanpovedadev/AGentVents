@@ -13,6 +13,8 @@
  *   - Se anota antes de publicar. Si Meta falla al crear el reel se reintenta en la vuelta siguiente (máx.
  *     MAX_INTENTOS); si falla al publicar no se sabe si salió, así que se frena y se avisa.
  *   - Pausa: REELS_PROGRAMADOS_AUTO=0 en el .env.
+ *   - REELS_PRUEBA_GRADUACION=SS_PERFORMANCE (ADR-070, apagado: sin la variable vale lo que diga el .prueba, MANUAL):
+ *     Instagram pasa SOLO a tus seguidores el reel de prueba al que le va bien, conservando sus vistas.
  *   - Escogedor del día (ADR-067): si existe data/programados/seleccion/AAAA-MM-DD.json, ESE día salen los 3 que escogió
  *     el escogedor (selectorReels.js) en vez de los del plan. Un video del plan que ya salió otro día no se vuelve a pedir.
  */
@@ -141,7 +143,7 @@ async function vuelta({ env = process.env, fs = nodeFs, ahora = () => new Date()
   e.intentos += 1;
   e.archivo = item.archivo;
   guardarEstado(r.estado, { ...estado, [k]: e }, fs); // se anota antes: si el proceso se cae, no sale dos veces.
-  const res = await publicar(item.archivo, ['instagram'], { d });
+  const res = await publicar(item.archivo, ['instagram'], { d, prueba: env.REELS_PRUEBA_GRADUACION });
   const ig = (res.resultados && res.resultados.instagram) || {};
   if (res.success || ig.success) {
     e.publicado = String((ig.data && ig.data.id) || 'ok');

@@ -56,6 +56,7 @@ services/
     reelsDePrueba.js     versiones con otro gancho del video ganador, como reels de prueba
     reelsProgramados.js  agenda de reels de prueba, 3 por día (ADR-065); usa la selección del día si existe
     selectorReels.js     escogedor de los 3 reels del día según el kit, los virales guardados y tus vistas (ADR-067)
+    ganadores.js         reels de prueba ganadores: mide, guarda los de 100+ vistas, avisa para compartirlos y, si se prende, los sube a otras redes y los usa de semilla (ADR-070)
   notifier.js            Telegram
   social/
     connectors/          instagram.js, youtube.js, tiktok.js (misma interfaz: fetchAccount)
@@ -118,7 +119,7 @@ docs/marca/kit-de-videos.md  kit aprobado por Johan (herramientas, ganchos, regl
 contenido/carruseles/    un carrusel por carpeta; con aprobado.txt sale solo, uno por día (LEEME.md)
 contenido/datos-comprobados.json  banco de datos comprobados (fuente, enlace y fecha); lo que no está aquí no lo dice un guion (ADR-068)
 contenido/proximos/      reels terminados que esperan turno; pasar a contenido/voz los manda a la fila de voz
-scripts/                 CLI: juezCiego (pnpm juez), verificarDatos (pnpm verificar), selectorReels (pnpm selector-reels), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
+scripts/                 CLI: juezCiego (pnpm juez), verificarDatos (pnpm verificar), selectorReels (pnpm selector-reels), ganadores (pnpm ganadores), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```
 
 ## Agregar una red nueva

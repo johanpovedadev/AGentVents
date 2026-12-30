@@ -243,6 +243,44 @@ test('videoDelDia: por defecto escribe varias versiones y el juez ciego escoge; 
   assert.ok(bajo.data.avisos.some((a) => /la mejor sacó 40\/100/.test(a)));
 });
 
+test('videoDelDia: con un reel ganador de semilla (ADR-070) no busca virales, repite su gancho y sale como reel de prueba', async () => {
+  let buscó = false;
+  let aBandeja;
+  let anotado;
+  let guionPedido;
+  const semilla = {
+    ganador: { igId: 'ig-1', video: 'tiza-en-visto' },
+    viral: { ganadorDe: 'tiza-en-visto', vistas: 129, author: { handle: 'tu reel ganador' }, explicacion: { gancho: '¿Cuántos dejaste en visto?', comoAdaptarlo: 'No lo copies.' } },
+    gancho: { tipo: 'pregunta', descripcion: 'pregunta directa', ejemplos: [{ texto: '¿Cuántos dejaste en visto?' }] }
+  };
+  const r = await videoDelDia({ tenantId: 1 }, {
+    cargarSemilla: () => semilla,
+    anotarSemilla: (id) => { anotado = id; },
+    findVirals: async () => { buscó = true; return { success: true, data: { ganadores: [] } }; },
+    cargarGanchos: async () => [{ tipo: 'lista', validado: true }],
+    escribirGuion: async (viral, opts) => { guionPedido = { viral, opts }; return guionSimulado(viral, opts.gancho, opts.etapa); },
+    produceVideo: okVideo(),
+    enviarABandeja: (x) => { aBandeja = x; return 'x.mp4'; }
+  });
+  assert.equal(r.success, true);
+  assert.equal(buscó, false);
+  assert.equal(guionPedido.viral, semilla.viral);
+  assert.equal(guionPedido.opts.gancho, semilla.gancho);
+  assert.equal(aBandeja.prueba, 'MANUAL');
+  assert.equal(anotado, 'ig-1');
+  assert.ok(!r.data.avisos.some((a) => /busqué con las del nicho/.test(a)), 'con semilla no se busca, así que no avisa de las palabras');
+  assert.match(formatVideoDelDia(r), /tu reel de prueba ganador "¿Cuántos dejaste en visto\?" \(129 vistas\)/);
+
+  const falla = await videoDelDia({ tenantId: 1 }, {
+    cargarSemilla: () => semilla,
+    anotarSemilla: () => { throw new Error('disco lleno'); },
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4'
+  });
+  assert.ok(falla.data.avisos.some((a) => /No pude anotar el video nuevo del ganador: disco lleno/.test(a)));
+});
+
 test('videoDelDia: sin palabras en el .env busca con las del nicho y lo avisa; con palabras usa las tuyas (ADR-071)', async () => {
   const { BUSQUEDAS_POR_DEFECTO } = require('../../services/video/videoDelDia');
   let pedido;

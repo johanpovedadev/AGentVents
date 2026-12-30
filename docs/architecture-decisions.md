@@ -1312,6 +1312,47 @@ prender. No cambia llaves que ya existan en el `.env` (eso lo cuida `instalar_re
 En fácil: un termostato. Uno marca la temperatura en la pared (el repo) y el aparato la ajusta solo, y si se daña, apaga
 la calefacción. Técnico: reconciliación declarativa (*GitOps*), *healthcheck* con umbral y *rollback* automático.
 
+## ADR-070: reels de prueba ganadores, sin perder sus vistas (30 dic 2026)
+
+**Contexto.** La agenda (ADR-065) y el escogedor (ADR-067) suben 3 reels de prueba al día. Los que pegan (113 a 221
+vistas en la captura del 30 dic) solo los vio gente que no sigue la cuenta. Johan pidió que los agentes guarden los
+mejores y los pasen a reel normal "para no perder visitas", y que también salgan en las demás redes. Luego sumó que
+cada ganador dé videos nuevos.
+
+**Lo que dice Meta.** `trial_params.graduation_strategy` acepta `MANUAL` ("the trial reel can be manually graduated in
+the native app") o `SS_PERFORMANCE` (Instagram lo gradúa solo si le va bien). No hay llamada de la API para graduar uno
+`MANUAL`: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media.
+Subirlo de nuevo como reel normal empezaría en cero vistas, que es justo lo que Johan quiere evitar.
+
+**Decisión.** `services/publisher/ganadores.js`, tarea `agentvents-ganadores` a las 8:30 p. m.:
+- Toma los reels de prueba con id de Instagram (estado de la agenda y `.hecho` de la carpeta de publicados), mide los
+  que tienen entre 48 h y 14 días y guarda en `data/programados/ganadores.json` los que llegan a 100 vistas.
+- Vara fija de 100 vistas: en la captura los que pegaron quedaron entre 113 y 221 y el resto en 58 o menos. Una vara
+  relativa (veces la mediana) no sirve todavía: la mediana de la cuenta es de una cifra. Se cambia con
+  `GANADORES_MIN_VISTAS` cuando haya más números.
+- Modos `apagado` (por defecto) | `avisar` | `publicar`. Avisar manda a Jarvis la lista para compartirlos con los
+  seguidores desde la app. Publicar además sube el maestro una vez por red a `GANADORES_REDES` (tiktok y youtube por
+  defecto: borrador y privado, nadie los ve). Reusa `publishQueued`: el maestro vuelve a la bandeja con un `.hecho` que
+  ya trae Instagram, así nunca se sube dos veces allá. Uno por noche.
+- Solo suben a otras redes los que cierran con CITAS (regla del 29 dic). Los que dicen GUÍA se avisan una vez; el
+  agente de comentarios sigue respondiendo GUÍA, así que compartirlos en Instagram no rompe nada.
+- `GANADORES_SEMILLA=1`: `videoDelDia` usa al ganador con más vistas como su "viral" (gancho y escena, sin copiar
+  palabras) en vez de buscar virales, hasta 3 videos por ganador. El guion pasa por el juez ciego y el verificador; el
+  video queda en la bandeja como reel de prueba `MANUAL`.
+- `REELS_PRUEBA_GRADUACION=SS_PERFORMANCE`: la agenda sube sus reels en el modo en que Instagram gradúa solo a los que
+  van bien. `publishQueued` solo cambia la graduación de un reel que ya es de prueba.
+
+**Lo que no hace.** No toca la agenda, la selección del día ni el escogedor. No mide reels subidos a mano desde la app
+(no tienen id aquí), por ejemplo contenido que no es de Lion.
+
+**Prender.** Cada interruptor publica o avisa algo distinto, así que se prende solo con el sí de Johan, en
+`deploy/oracle/ecosystem.oracle.config.js` (como `SELECTOR_REELS`). El 30 dic Johan dijo sí al aviso: la tarea corre con
+`GANADORES_REELS=avisar`. Publicar en otras redes, la semilla y `SS_PERFORMANCE` siguen apagados.
+
+En fácil: la vara del salto alto. El que la pasa entra a la lista de ganadores, y la vara no cambia según el día.
+Técnico: *job* nocturno con umbral fijo (*threshold*), ventana de medición e idempotencia por red.
+
+
 ## ADR-071: informe Kaizen de los reels, registro de experimentos y video del día sin repetir (30 dic 2026)
 
 **Contexto.** Johan pidió validar con números por qué los reels de prueba pegan o no, qué cambiar, qué técnicas de los

@@ -107,7 +107,11 @@ async function publicarEn(red, item, url, d) {
     : d.linkedin({ texto: item.texto, imagenPath: item.ruta });
 }
 
-async function publishQueued(name, redesPedidas, { d: dirs = queue.dirs(), deps = {} } = {}) {
+/**
+ * prueba (opcional): cambia la graduación de un reel que YA es de prueba (MANUAL ↔ SS_PERFORMANCE). Nunca vuelve de
+ * prueba un reel normal ni al revés. La usa la agenda con REELS_PRUEBA_GRADUACION (ADR-070).
+ */
+async function publishQueued(name, redesPedidas, { d: dirs = queue.dirs(), deps = {}, prueba } = {}) {
   const d = {
     meta: deps.metaPublisher || metaPublisher,
     linkedin: deps.publishToLinkedIn || publishToLinkedIn,
@@ -120,6 +124,8 @@ async function publishQueued(name, redesPedidas, { d: dirs = queue.dirs(), deps 
   };
   const item = queue.get(name, dirs);
   if (!item) return { success: false, error: 'No está en la bandeja (o el nombre no es válido).' };
+  const graduacion = String(prueba || '').trim().toUpperCase();
+  if (item.prueba && queue.GRADUACIONES.includes(graduacion)) item.prueba = graduacion;
   const redes = (redesPedidas && redesPedidas.length ? redesPedidas : item.redes).filter((r) => queue.REDES_VALIDAS.includes(r));
   // El estado del 313 lleva el link del video: se deja para el final, cuando las otras redes ya respondieron.
   redes.sort((a, b) => (a === 'whatsapp') - (b === 'whatsapp'));
