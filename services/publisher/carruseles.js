@@ -122,20 +122,27 @@ async function subirElDeHoy({ env = process.env, fs = nodeFs, meta = metaPublish
   const guardar = () => guardarEstado(r.estado, { ...estado, [c.nombre]: e }, fs);
   guardar(); // se anota el día antes de publicar: si el proceso se cae, mañana no salen dos.
   const errores = [];
+  // Si la vuelta anterior se cortó mientras publicaba en una red, no se sabe si salió: esa red no se intenta otra vez.
+  const cortada = e.enCurso;
+  if (cortada) errores.push({ red: cortada, error: `${cortada} (publicar): la vuelta anterior se cortó a la mitad` });
   try {
     const imagenes = ponerEnLinea(c, r.publico, env, fs);
-    for (const red of faltan) {
+    for (const red of faltan.filter((x) => x !== cortada)) {
+      e.enCurso = red;
+      guardar();
       const res = red === 'instagram'
         ? await meta.publishInstagramCarousel({ imagenes, texto: c.texto, esperar })
         : await meta.publishFacebookCarousel({ imagenes, texto: c.texto });
+      delete e.enCurso;
       if (res.success) {
         e.redes[red] = String((res.data && res.data.id) || 'ok');
         guardar();
       } else errores.push({ red, error: res.error });
     }
   } catch (error) {
-    errores.push({ red: faltan.join(' y '), error: error.message });
+    errores.push({ red: e.enCurso || faltan.join(' y '), error: error.message });
   } finally {
+    delete e.enCurso;
     fs.rmSync(path.join(r.publico, c.nombre), { recursive: true, force: true });
   }
   const dudoso = errores.some((x) => !SEGURO_REINTENTAR.test(x.error));

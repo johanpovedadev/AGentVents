@@ -125,6 +125,20 @@ test('un fallo dudoso no se recupera nunca, aunque la otra red haya fallado ante
   assert.equal(meta.llamadas.length, 2);
 });
 
+test('si el servidor corta la vuelta mientras publica, no lo sube dos veces', async () => {
+  const { env } = armar({ '1-a': {} });
+  const meta = metaFalso();
+  let visto;
+  const cortado = { ...meta, publishInstagramCarousel: async () => { visto = fs.readFileSync(env.CARRUSELES_ESTADO, 'utf8'); throw new Error('x'); } };
+  await subirElDeHoy({ env, meta: cortado, ahora: dia(29) });
+  assert.equal(JSON.parse(visto)['1-a'].enCurso, 'instagram', 'queda anotado antes de llamar a Meta');
+  fs.writeFileSync(env.CARRUSELES_ESTADO, visto); // así queda el disco si el proceso muere ahí
+  const r = await subirElDeHoy({ env, meta, ahora: dia(29, 18) });
+  assert.deepEqual(meta.llamadas.map((l) => l[0]), ['facebook'], 'Instagram no se toca; Facebook sí sale');
+  assert.equal(r.avisar, true);
+  assert.match(r.texto, /mira primero si salió/);
+});
+
 test('pausa, simulación, sin dirección pública y estado dañado', async () => {
   const { env } = armar({ '1-a': {} });
   const meta = metaFalso();
