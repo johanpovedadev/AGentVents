@@ -1230,7 +1230,7 @@ En fácil: un concurso con el jurado de espaldas. Técnico: *best-of-n* con eval
 cada día se validen las tendencias y los últimos videos, y salgan primero los que encajan con lo que está pegando,
 también los de antes que siguen esperando: "este pegó hoy duro, saquemos este... Recuerda que vamos a sacar 3".
 
-**Decisión.** `services/publisher/selectorReels.js` (PM2 `agentvents-selector-reels`, 6:40 a. m., antes del reel de las 7):
+**Decisión.** `services/publisher/selectorReels.js` (PM2 `agentvents-selector-reels`, 6:40 a. m., antes del primer reel):
 - **Quiénes compiten:** los reels de prueba listos en la bandeja de /publicar (con voz y `.prueba`), sin los del salón
   (`.lote`), el video del día (`.job`) ni los que ya salieron (agenda, carpeta de publicados,
   `contenido/programados/ya-publicados.json`). Los de `contenido/voz` que esperan voz solo entran si faltan listos.
@@ -1239,8 +1239,9 @@ también los de antes que siguen esperando: "este pegó hoy duro, saquemos este.
   `social.viral_video` y el banco `social.hook_bank`; si hay menos de 5, 14 días; más las palabras clave en común con los
   15 virales más fuertes) y 20 % formato (vistas medianas de tus reels por formato: la captura del kit más los que la
   agenda subió hace más de 24 h, por Meta). Si falta una señal, su peso se reparte entre las otras.
-- **Los 3 del día:** nunca dos del mismo gancho (familia `tiza-en-visto` = `lion3d-en-visto`), el mejor a las 7 a. m.,
-  luego 1 p. m. y 7 p. m. Manda a Jarvis qué escogió y por qué.
+- **Los 3 del día:** nunca dos del mismo gancho (familia `tiza-en-visto` = `lion3d-en-visto`), el mejor a las 9 a. m.,
+  luego 1 p. m. y 7 p. m. (hasta el 30 dic el primero era a las 7 a. m.; Johan lo movió porque su público en línea,
+  según la API de Instagram, es parejo de 9 a. m. a 6 p. m. y más bajo a las 7 a. m.) Manda a Jarvis qué escogió y por qué.
 - **Modos (`SELECTOR_REELS`):** `avisar` solo recomienda y no toca la agenda; `aplicar` (el que eligió Johan el 30 dic, en PM2) guarda
   `data/programados/seleccion/AAAA-MM-DD.json` y `reelsProgramados.js` usa esa lista ese día en vez del plan; `apagado`.
   Una selección por día (`--rehacer` para repetir). Una fila del plan cuyo video ya salió otro día se quita.

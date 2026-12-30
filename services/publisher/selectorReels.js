@@ -3,7 +3,7 @@
  * tendencias, mira los últimos videos... este pegó hoy duro, saquemos este. O si hay de los que están de antes, pues lo
  * sacamos antes. Recuerda que vamos a sacar 3."
  *
- * En fácil: cada mañana, antes del reel de las 7 a. m., este agente mira tres cosas y escoge los 3 reels de prueba del día:
+ * En fácil: cada mañana, antes del primer reel (9 a. m.), este agente mira tres cosas y escoge los 3 reels de prueba del día:
  *   1. El kit (docs/marca/kit-de-videos.md): pasa cada reel listo por el juez ciego; el que rompe una regla no sale.
  *   2. Lo que está pegando: los virales del nicho que el buscador guardó en la base estos días (social.viral_video) y
  *      el banco de ganchos validados (social.hook_bank). Si hoy ganan los ganchos de pregunta, sube el reel que abre
@@ -11,7 +11,7 @@
  *   3. Tus propios números: las vistas de tus reels por formato (tiza, 3D, Lion), las del kit y las de los reels que la
  *      agenda ya subió. El formato que más te rinde suma.
  * Escoge entre todos los reels listos, los de la agenda y los "de antes" que siguen en la bandeja, y nunca pone dos del
- * mismo gancho el mismo día (Instagram los toma como repetidos). El mejor sale a las 7 a. m.
+ * mismo gancho el mismo día (Instagram los toma como repetidos). El mejor sale a las 9 a. m.
  *
  * Técnico: un *ranking* con puntaje ponderado (*weighted scoring*): 45 % kit, 35 % tendencia, 20 % formato; si falta
  * una señal, su peso se reparte entre las otras. La tendencia usa la mediana del score atípico por tipo de gancho
@@ -33,7 +33,9 @@ const { median } = require('../social/analytics');
 const { calificar, anonimizar } = require('../video/juezCiego');
 
 const RAIZ = path.join(__dirname, '..', '..');
-const HORAS = ['07:00', '13:00', '19:00'];
+// 9 a. m., 1 p. m. y 7 p. m. Johan movió el de las 7 a. m. a las 9 a. m. (30 dic 2026): su público en línea, según la
+// API de Instagram, es parejo de 9 a. m. a 6 p. m. y más bajo a las 7 a. m.
+const HORAS = ['09:00', '13:00', '19:00'];
 const PESOS = { kit: 0.45, tendencia: 0.35, formato: 0.2 };
 const MODOS = ['avisar', 'aplicar', 'apagado'];
 const DIA_MS = 86400000;
