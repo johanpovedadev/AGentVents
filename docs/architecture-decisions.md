@@ -1233,7 +1233,7 @@ también los de antes que siguen esperando: "este pegó hoy duro, saquemos este.
   agenda subió hace más de 24 h, por Meta). Si falta una señal, su peso se reparte entre las otras.
 - **Los 3 del día:** nunca dos del mismo gancho (familia `tiza-en-visto` = `lion3d-en-visto`), el mejor a las 7 a. m.,
   luego 1 p. m. y 7 p. m. Manda a Jarvis qué escogió y por qué.
-- **Modos (`SELECTOR_REELS`):** `avisar` solo recomienda y no toca la agenda (es como queda al mezclar); `aplicar` guarda
+- **Modos (`SELECTOR_REELS`):** `avisar` solo recomienda y no toca la agenda; `aplicar` (el que eligió Johan el 30 dic, en PM2) guarda
   `data/programados/seleccion/AAAA-MM-DD.json` y `reelsProgramados.js` usa esa lista ese día en vez del plan; `apagado`.
   Una selección por día (`--rehacer` para repetir). Una fila del plan cuyo video ya salió otro día se quita.
 - **Gasto:** cero IA y cero tokens. Solo lee la base y pide las vistas de tus reels a Meta (gratis).

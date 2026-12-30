@@ -31,7 +31,7 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-salon'].args, 'salon scripts/salonPruebas.js --telegram');
   assert.strictEqual(byName['agentvents-selector-reels'].cron_restart, '40 6 * * *', 'escogedor de reels: antes del reel de las 7');
   assert.strictEqual(byName['agentvents-selector-reels'].args, 'selector-reels scripts/selectorReels.js --telegram');
-  assert.strictEqual(byName['agentvents-selector-reels'].env.SELECTOR_REELS, 'avisar', 'solo recomienda hasta que Johan diga aplicar');
+  assert.strictEqual(byName['agentvents-selector-reels'].env.SELECTOR_REELS, 'aplicar', 'Johan eligió que la agenda salga con lo escogido (30 dic)');
   assert.deepStrictEqual(byName['agentvents-oficina'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
     'la oficina sale con la voz de Lion sin prender el resto de la IA');
   assert.strictEqual(byName['agentvents-poner-voz'].cron_restart, '*/15 7-22 * * *', 'voz para videos ya armados: cada 15 min de día');

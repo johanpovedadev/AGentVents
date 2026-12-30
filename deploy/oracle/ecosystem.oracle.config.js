@@ -63,10 +63,10 @@ const tareas = [
   // Reels de prueba a su hora (29 dic 2026, ADR-065): cada 15 min de 7 a. m. a 8 p. m. mira contenido/programados/plan.json
   // y sube a Instagram, SOLO como reel de prueba, el que ya cumplió su hora. Johan aprobó la agenda (3 por día).
   // Escogedor de reels del día (30 dic 2026, ADR-067): 6:40 a. m., antes del reel de las 7. Mira los virales guardados, el
-  // kit y tus vistas, y escoge los 3 reels de prueba de hoy. SELECTOR_REELS=avisar solo recomienda (no toca la agenda);
-  // con aplicar, el publicador de abajo usa lo escogido. No gasta IA.
+  // kit y tus vistas, y escoge los 3 reels de prueba de hoy. Johan eligió 'aplicar' (30 dic): el publicador de abajo usa lo
+  // escogido. Con 'avisar' solo recomienda (no toca la agenda); 'apagado' lo para. No gasta IA.
   conRegistro('selector-reels', { name: 'agentvents-selector-reels', script: 'scripts/selectorReels.js', args: '--telegram', cron_restart: '40 6 * * *',
-    env: { SELECTOR_REELS: 'avisar' } }),
+    env: { SELECTOR_REELS: 'aplicar' } }),
   conRegistro('reels-programados', { name: 'agentvents-reels-programados', script: 'scripts/reelsProgramados.js', args: '--telegram', cron_restart: '*/15 7-20 * * *' }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
