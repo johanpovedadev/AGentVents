@@ -10,6 +10,8 @@
  * Facebook. Las láminas se copian un momento a la carpeta que sirve Caddy, porque Meta las descarga por URL.
  * Si Meta falla ANTES de publicar se reintenta a la hora siguiente (máx. MAX_INTENTOS); si falla justo al publicar no
  * se sabe si salió, así que se frena y se avisa: mejor preguntar que publicar dos veces.
+ * Una red que quedó debiendo por un fallo seguro (p. ej. un permiso que faltaba) se recupera después, cuando ya no
+ * queda ninguno nuevo en la fila: una vuelta por día, sin correr a los demás ni repetir la red donde sí salió.
  */
 const nodeFs = require('node:fs');
 const path = require('node:path');
@@ -20,6 +22,7 @@ const RAIZ = path.join(__dirname, '..', '..');
 const LAMINA = /^\d{2}\.jpe?g$/i;
 const REDES = ['instagram', 'facebook'];
 const MAX_INTENTOS = 4;
+const MAX_RECUPERAR = 7;
 const SEGURO_REINTENTAR = /\((crear|preparar)[^)]*\)|PUBLIC_MEDIA_BASE_URL|Falta la variable/i;
 
 function rutas(env = process.env) {
@@ -70,6 +73,12 @@ function guardarEstado(archivo, estado, fs = nodeFs) {
 
 const terminado = (c, e = {}) => Boolean(e.frenado) || c.redes.every((r) => (e.redes || {})[r]);
 
+/** Frenado, pero solo por fallos de ANTES de publicar: es seguro intentar otra vez la red que falta. */
+function recuperable(c, e) {
+  return Boolean(c.aprobado && !c.problema && e && e.frenado && !e.dudoso && e.intentos < MAX_INTENTOS + MAX_RECUPERAR
+    && c.redes.some((r) => !(e.redes || {})[r]) && e.frenado.split(' | ').every((x) => SEGURO_REINTENTAR.test(x)));
+}
+
 /** Cuál toca hoy. Puro: { carrusel } o { motivo }. */
 function elegir(lista, estado, hoy) {
   const aMedias = lista.find((c) => c.aprobado && !c.problema && estado[c.nombre] && !terminado(c, estado[c.nombre]) && estado[c.nombre].dia === hoy);
@@ -77,6 +86,9 @@ function elegir(lista, estado, hoy) {
   if (Object.values(estado).some((e) => e.dia === hoy)) return { motivo: 'El carrusel de hoy ya salió.' };
   const carrusel = lista.find((c) => c.aprobado && !c.problema && !terminado(c, estado[c.nombre]));
   if (carrusel) return { carrusel };
+  // El que lleva más días sin intentarse va primero, para que uno que siga fallando no tape a los demás.
+  const [deuda] = lista.filter((c) => recuperable(c, estado[c.nombre])).sort((a, b) => estado[a.nombre].dia.localeCompare(estado[b.nombre].dia));
+  if (deuda) return { carrusel: deuda };
   return { motivo: 'No hay carruseles aprobados en espera.' };
 }
 
@@ -127,6 +139,8 @@ async function subirElDeHoy({ env = process.env, fs = nodeFs, meta = metaPublish
     fs.rmSync(path.join(r.publico, c.nombre), { recursive: true, force: true });
   }
   const dudoso = errores.some((x) => !SEGURO_REINTENTAR.test(x.error));
+  delete e.frenado;
+  if (dudoso) e.dudoso = true;
   if (errores.length && (dudoso || e.intentos >= MAX_INTENTOS)) e.frenado = errores.map((x) => `${x.red}: ${x.error}`).join(' | ');
   guardar();
 
@@ -138,7 +152,9 @@ async function subirElDeHoy({ env = process.env, fs = nodeFs, meta = metaPublish
     lineas.push(`⚠️ El carrusel "${c.nombre}" no salió en ${errores.map((x) => x.red).join(' y ')}.`);
     if (salio.length) lineas.push(`En ${salio.join(' y ')} sí salió.`);
     lineas.push(...errores.map((x) => x.error));
-    lineas.push(e.frenado ? 'No lo reintento solo: mira primero si salió, para no publicarlo dos veces.' : 'Lo intento otra vez en una hora.');
+    if (!e.frenado) lineas.push('Lo intento otra vez en una hora.');
+    else if (recuperable(c, e)) lineas.push('No alcanzó a publicarse nada ahí. Lo intento otra vez cuando terminen los nuevos; no lo subas a mano, para no repetirlo.');
+    else lineas.push('No lo reintento solo: mira primero si salió, para no publicarlo dos veces.');
   }
   return { success: !errores.length, texto: lineas.join('\n'), avisar: !errores.length || Boolean(e.frenado) };
 }

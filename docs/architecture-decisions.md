@@ -1165,7 +1165,10 @@ por pieza y nada lo subía a una hora.
    El día se anota antes de publicar y cada red se marca apenas sale (idempotencia por red).
 4. **Reintentos solo cuando es seguro:** si Meta falla al preparar las láminas, se intenta a la 1:30, 2:30 y 3:30. Si falla
    justo al publicar, no se sabe si salió: se frena y Jarvis avisa.
-5. **Facebook** recibe las fotos en una sola publicación (`attached_media`). **TikTok no:** su API de fotos exige verificar
+   *Ampliado el 29 dic:* el primero salió en Instagram y falló en Facebook porque al token le faltaba
+   `pages_manage_posts`. Ese fallo es de antes de publicar, así que la red que quedó debiendo se recupera sola cuando no
+   quedan carruseles nuevos: una por día, por turnos, máximo 7 vueltas. Un fallo dudoso sigue frenado.
+5. **Facebook** recibe las fotos en una sola publicación (`attached_media`) y necesita `pages_manage_posts` en el token. **TikTok no:** su API de fotos exige verificar
    el dominio de donde baja las imágenes, así que esos se suben a mano.
 
 **Costo.** Cero tokens de IA.
