@@ -43,6 +43,8 @@ services/
   licenseService.js      licencias por tenant (Lion Platform)
   lionPlatformClient.js  API de Lion Platform
   salesReportService.js  diagnóstico de ventas
+  salesSender.js         envío del plan de ventas por el 313 (interruptor, validaciones, pausas; ADR-018 y ADR-067)
+  ventasAprobados.js     mensajes que Johan aprobó a mano en el CRM; salen de primeros (ADR-067)
   marketingReportService.js
   metaPublisher.js       publicar en Facebook/Instagram (reels de prueba con trial_params y música con la Audio API)
   publisher/

@@ -82,7 +82,7 @@ Los informes y las tareas de redes corren en el servidor de Oracle junto al CRM,
 | `agentvents-redes-metricas` | diario 6:47 (solo avisa fallas reales) | GitHub Actions (`social-collect.yml`) |
 | `agentvents-analista` | lunes 7:30 (resumen de la semana a Jarvis) | nuevo (19 dic 2026) |
 | `agentvents-referentes` | domingo 8:00 (reporte de Dan Martell y Alex Hormozi a Jarvis) | nuevo (20 dic 2026) |
-| `agentvents-ventas-envio` | lun–vie 9:35 (manda el plan por el 313 en Evolution; **solo con `VENTAS_ENVIO=1`**) | tarea de Cowork del PC |
+| `agentvents-ventas-envio` | lun–vie 9:35 (manda por el 313 en Evolution lo aprobado a mano y el plan; **apagado hasta `--prender`**) | tarea de Cowork del PC |
 | `agentvents-blog-reporte` | jueves 5:50 (Search Console + AdSense; recomienda 2 entradas) | tarea de Cowork del PC |
 | `agentvents-blog-agente` | viernes 6:10 (deja UN borrador en Blogger; publicar espera el sí) | tarea de Cowork del PC |
 | `agentvents-oficina` | diario 9:00 (lunes también el estudio de virales; arma el video con Lion y su voz de Google; si Lion lo aprueba queda como borrador en TikTok y Short privado en YouTube, y te llega a Telegram con el texto para pegar; nunca en público) | 20 dic 2026, ADR-024 y ADR-027 |
@@ -95,9 +95,23 @@ Los informes y las tareas de redes corren en el servidor de Oracle junto al CRM,
 mismas reglas de la tarea de Cowork: máximo 5 nuevos al día, seguimientos solo a quien respondió alguna vez, pausas de 4
 a 9 minutos, de 9:30 a 11:30 (o 2:30 a 5:30), y para todo si WhatsApp avisa un límite o bloqueo. A quien ya lleva 2
 seguimientos no se le repite: el plan le propone a Johan un mensaje nuevo con una oferta de valor (sección "Para
-revisar"). Está **apagado** hasta que se ponga `VENTAS_ENVIO=1` en el `.env` del PC y se vuelva a correr el `.bat`;
-antes hay que apagar la tarea de Cowork "Ventas: enviar el plan de Jarvis", para que no salga nada doble. El paso 9 del
-instalador dice si el 313 está conectado. Para ver qué mandaría sin mandar nada: `node scripts/enviarPlanVentas.js --revisar`.
+revisar"). Está **apagado** por defecto.
+
+*Mensajes aprobados a mano (30 dic 2026, ADR-067).* Si apruebas un mensaje especial para un negocio, sale de primero, aunque
+no esté en el plan de las 6:00. En Lion Platform van las dos cosas: el próximo paso empieza por `Aprobado` y una nota dice
+`APROBADO: <mensaje>`. Si un día no alcanza a salir, sigue aprobado para el siguiente día hábil.
+
+*Prender, apagar y revisar* (en el servidor, dentro de `~/agentvents`):
+
+```bash
+node scripts/enviarPlanVentas.js --revisar   # interruptor, conexión del 313, plan de hoy y aprobados; no manda nada
+node scripts/enviarPlanVentas.js --prender   # antes, apagar la tarea de Cowork "Ventas: enviar el plan de Jarvis"
+node scripts/enviarPlanVentas.js --apagar
+```
+
+El interruptor queda en `data/ventas_envio.json`, que las actualizaciones conservan: ya no hace falta tocar el `.env` del PC ni
+correr el `.bat`. Es como un acceso directo de Windows que no cambia aunque reinstales el programa. El paso 9 del
+instalador muestra la misma revisión. En los festivos de fecha fija (1 de enero, 25 de diciembre…) no sale nada.
 
 **Blog desde el servidor (20 dic 2026, ADR-019).** Para prenderlo, una sola vez en el PC:
 

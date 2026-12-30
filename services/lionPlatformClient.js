@@ -132,6 +132,11 @@ async function addNote(prospectId, description) {
   });
 }
 
+/** Lee el historial de notas del prospecto: [{id, type, description, createdAt}]. */
+async function listActivities(prospectId) {
+  return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/activities`);
+}
+
 /** Reemplaza las etiquetas del prospecto (el importador manda las que ya tenía más las nuevas). */
 async function updateTags(prospectId, tags) {
   return lionRequest(`/prospects/${encodeURIComponent(prospectId)}/tags`, {
@@ -199,4 +204,4 @@ async function recordContentMetrics(postId, metricas) {
   return lionRequest(`/content-posts/${encodeURIComponent(postId)}/metrics`, { method: 'POST', body: JSON.stringify(metricas) });
 }
 
-module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, createTenant, updateTenantProducts, recordMessages, updateNextAction, addNote, updateTags, updateTemperature, listContentPosts, createContentPost, listContentMetrics, recordContentMetrics };
+module.exports = { listMessages, markOutreachSent, updateStage, importProspects, createProspect, listProspects, listTenants, createTenant, updateTenantProducts, recordMessages, updateNextAction, addNote, listActivities, updateTags, updateTemperature, listContentPosts, createContentPost, listContentMetrics, recordContentMetrics };

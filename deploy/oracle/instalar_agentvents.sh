@@ -133,16 +133,8 @@ const db = require('./services/social/db');
 echo "== 8. Llaves de las redes (no muestra ninguna llave)"
 node scripts/revisarLlaves.js || echo "Alguna llave falla: mira la linea con la X."
 
-echo "== 9. WhatsApp del 313 en Evolution (para el envío de ventas; no manda nada)"
-node -e "
-require('dotenv').config();
-const { createEvolutionWhatsapp } = require('./services/evolutionWhatsapp');
-(async () => {
-  const wa = createEvolutionWhatsapp();
-  console.log(await wa.isConnected() ? '313 conectado en Evolution: OK' : '313 NO conectado: en Jarvis /vincular johan313');
-  console.log('Envío de ventas desde el servidor:', process.env.VENTAS_ENVIO === '1' ? 'PRENDIDO' : 'apagado (VENTAS_ENVIO=1 para prenderlo)');
-})().catch((e) => console.log('No pude revisar Evolution:', e.message));
-"
+echo "== 9. Envío de ventas por el 313: interruptor, conexión y qué saldría hoy (solo revisa, no manda nada)"
+node scripts/enviarPlanVentas.js --revisar || echo "No pude revisar el envío de ventas."
 
 echo "== 10. Google del blog (Search Console, AdSense, Blogger; no muestra ninguna llave)"
 node -e "
