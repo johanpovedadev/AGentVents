@@ -25,6 +25,8 @@ Agente Node.js (CommonJS, Node 22) de Lion Platform para redes sociales y ventas
 `receptor/` es el único código Python de servidor de este repo: FastAPI + PostgreSQL (`social.evento_entrante`) +
 Redis Streams. Pruebas con `pytest --cov=receptor` (80 % mínimo, `.coveragerc`), contra Postgres y Redis reales con
 `RECEPTOR_TEST_DATABASE_URL` y `RECEPTOR_TEST_REDIS_URL` (en CI, job `receptor`). Detalle en `receptor/README.md`.
+En Oracle se prende y se apaga solo con `deploy/oracle/receptor.conf` (ADR-069); el vigilante es
+`deploy/oracle/vigilar_receptor.sh` y sus pruebas están en `test/deploy/vigilarReceptor.test.js`.
 
 ## Gitflow
 
@@ -52,6 +54,8 @@ services/
     tiktokPublisher.js   TikTok Content Posting API "Upload" (borrador en tu bandeja)
     youtubePublisher.js  YouTube videos.insert (Short privado)
     reelsDePrueba.js     versiones con otro gancho del video ganador, como reels de prueba
+    reelsProgramados.js  agenda de reels de prueba, 3 por día (ADR-065); usa la selección del día si existe
+    selectorReels.js     escogedor de los 3 reels del día según el kit, los virales guardados y tus vistas (ADR-067)
   notifier.js            Telegram
   social/
     connectors/          instagram.js, youtube.js, tiktok.js (misma interfaz: fetchAccount)
@@ -78,6 +82,7 @@ services/
     formato.js           avatar un día por semana, el león los demás
     guion.js             guion propio a partir de un viral (sin cifras inventadas); escribe 3 o 4 versiones (escribirConJuez)
     juezCiego.js         juez ciego: califica las versiones sin saber cuál es cuál y solo la mejor pasa a animar (ADR-066)
+    verificadorDatos.js  verificador de datos: cada cifra o dato del guion con su fuente en contenido/datos-comprobados.json, antes del juez (ADR-068)
     personalidad.js      el león habla como Johan (base o data/archivo/personalidad.md)
     videoDelDia.js       virales → guion → video → bandeja de Jarvis, para tu ✅
     pruebaSocial.js      números reales del agente en el estudio de pilates (los únicos que puede decir un guion)
@@ -108,8 +113,9 @@ tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
 assets/fondos/           fondos de la marca para los videos de Lion cuando no están tus fotos (tools/dibujarFondos.py)
 docs/marca/kit-de-videos.md  kit aprobado por Johan (herramientas, ganchos, reglas): leerlo antes de armar un reel nuevo (ADR-055)
 contenido/carruseles/    un carrusel por carpeta; con aprobado.txt sale solo, uno por día (LEEME.md)
+contenido/datos-comprobados.json  banco de datos comprobados (fuente, enlace y fecha); lo que no está aquí no lo dice un guion (ADR-068)
 contenido/proximos/      reels terminados que esperan turno; pasar a contenido/voz los manda a la fila de voz
-scripts/                 CLI: juezCiego (pnpm juez), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
+scripts/                 CLI: juezCiego (pnpm juez), verificarDatos (pnpm verificar), selectorReels (pnpm selector-reels), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```
 
 ## Agregar una red nueva

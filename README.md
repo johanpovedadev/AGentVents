@@ -289,6 +289,38 @@ animated; if none passes, the quality gate (Lion) rejects the video. Rule-based 
 Gemini LLM-as-a-judge re-ranks only the rule-passing versions and may suggest a fix that must still pass the rules.
 With AI, all versions come from a single request. CLI: `pnpm juez`.
 
+## Escogedor de los 3 reels del día (30 dic 2026, ADR-067)
+
+**En fácil:** cada mañana a las 6:40, antes del reel de las 7, un agente mira los reels listos (los de la agenda y los
+de antes que siguen esperando), los pasa por el juez del kit y los compara con lo que está pegando: el tipo de gancho
+que más rinde en los virales guardados de estos días y las vistas de tus reels por formato. Escoge 3, nunca dos del
+mismo gancho, y manda a Jarvis cuáles y por qué. Con `SELECTOR_REELS=aplicar` (como corre en el servidor) la agenda de
+ese día sale con lo escogido; con `avisar` solo recomienda. No gasta IA. Para probar: `pnpm selector-reels -- --simular`.
+
+**English:** *Daily reel picker.* Every morning at 6:40 a.m. (before the 7 a.m. slot) it ranks every ready test reel,
+scheduled or older, with a weighted score: 45% style-kit rules (the blind judge; disqualified reels never ship), 35%
+trend fit (median outlier score of the reel's hook type among the niche virals saved in the last 3 days, plus keyword
+overlap with the strongest ones) and 20% format performance (median views per format from our own reels). It picks 3
+per day, never two with the same hook, and reports why. `SELECTOR_REELS=aplicar` (the server default) writes the day's
+selection, which the scheduler uses instead of the fixed plan; `avisar` only recommends. Zero AI cost: database reads and free Meta insights.
+
+## Verificador de datos de los guiones (30 dic 2026, ADR-068)
+
+**En fácil:** antes de que el juez ciego escoja, un verificador lee el guion frase por frase. Si una frase trae una cifra,
+un porcentaje o una frase de dato ("según un estudio", "la mayoría", "el doble"), tiene que estar en el banco
+`contenido/datos-comprobados.json` con su fuente. Si no está, en el video del día la frase sale del guion, y en un guion
+a mano el juez lo descalifica. Las escenas ("a las 11 de la noche") no son datos. Para revisar uno: `pnpm verificar --
+--texto "..."`. Sin IA y sin internet.
+
+**English:** *Script fact-checker.* Before the blind judge picks a version, every sentence that makes a factual claim (a
+number of 20 or more, also written out in words, a percentage, or a claim marker such as "according to a study", "most
+customers", "twice as many") must match an entry in a closed-world knowledge base (`contenido/datos-comprobados.json`,
+each entry with source, link and verification date). Claim detection and claim matching are rule-based: all numbers in
+the sentence must belong to the same entry, the sentence must contain one of its keywords, and an optional context guard
+stops a generic phrase like "twice as many" from borrowing another entry's source. In the daily video, unsupported
+sentences are removed before judging; in hand-written scripts the judge disqualifies them. Zero AI and zero network cost.
+CLI: `pnpm verificar`.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

@@ -81,6 +81,68 @@ pnpm juez -- --reels tiza-llego-tarde,lion-9-47   (reels ya armados, para compar
 copiar). El juez usa las reglas de este kit: lo que aquí dice "no se vuelve a hacer" descalifica; lo demás resta puntos.
 Si ninguna pasa, se reescribe antes de animar. El video del día ya lo hace solo (4 versiones, `GUION_VERSIONES`).
 
+## Lo que copiamos de Viralis y de Fede Caballero (30 dic 2026)
+Johan vio los videos de Viralis y se quedó viéndolos hasta el final. Se miró un clip de 8 s de su página y los
+fotogramas de "El cubito de hielo" (los reels completos están en Instagram con sesión; no se entra con contraseña desde el
+navegador de Claude). Sin audio. De ADR-053 ya tenemos: imagen que llena la pantalla y siempre se mueve, subtítulo
+palabra por palabra y la prueba con su fuente. Lo nuevo:
+
+1. **"¿Qué pasa por dentro?"** Sus temas son cosas que todos tienen en la mano (el cubito de hielo, la cápsula de café,
+   el teclado, la tarjeta sin batería) y la cámara entra a verlas por dentro. La curiosidad es la pregunta y la respuesta
+   llega al final. Para Lion: "Qué pasa dentro de tu WhatsApp cuando te escriben a las 11 de la noche" (el mensaje
+   viaja, Lion lo recibe, mira la agenda, contesta). Es un formato para probar, no una regla.
+2. **La imagen hace lo que dice la voz en ese instante.** La voz dice "lo aplasta" y en ese segundo se ve aplastar. Cada
+   verbo de la voz de Lion se dibuja (si dice "te escribe", se ve llegar el mensaje).
+3. **La respuesta va al final, justo antes del cierre CITAS.** El gancho abre la pregunta y no se contesta en el
+   segundo 5.
+4. **Subtítulo de 1 o 2 palabras.** Viralis muestra una o dos palabras a la vez, arriba del centro; nosotros, hasta 4.
+   Para probar en un reel, no para cambiar todos.
+5. **Datos comprobados.** Cada cifra o dato del guion pasa por el verificador antes del juez (ver abajo).
+
+**Fede Caballero (@fedecaball), "Copiá mi sistema de contenido con IA" (29 dic 2026):** un diagrama animado que la
+cámara recorre: Investigar, Ganchos, Guion, Voz, Edición, Publicar, Respuestas, Vistas y Análisis, y vuelve a empezar.
+**El bucle** es eso: lo que mide un reel alimenta la investigación del siguiente. Cada caja se prende y salta una
+tarjeta con el ejemplo; abajo, una línea de subtítulo palabra por palabra. Cierra con una guía gratis por comentar
+SISTEMA: a las 11 horas tenía 440 comentarios y 182 me gusta (más comentarios que me gusta, porque la palabra para
+comentar promete algo). Para Lion sirve de dos formas: (a) un reel del bucle del agente de citas (te escriben, contesta,
+agenda, recuerda la cita, la clienta llega, vuelve a agendar), con el mismo diagrama que se prende caja por caja, y (b)
+nuestra oficina ya es ese bucle (virales, ganchos, guion, juez, video, vistas, analista). Ojo: él deja el título fijo
+arriba todo el video; en nuestros reels eso no funcionó (ver arriba), así que se copia el diagrama, no el título.
+
+**José Martínez (@josemaigg), "Cómo dominar el arte de hacer ganchos" (29 dic 2026):** él habla recortado en un
+cuadrito que se inclina y se mueve encima de fondos que cambian cada 2 o 3 s (cuaderno cuadriculado, diana, cerebro con
+un anzuelo, océano). Primero muestra la prueba (su panel con 27.028 seguidores nuevos y la curva de retención), después
+la fórmula en 3 partes, cada una con su imagen: **1. Curiosidad, 2. Promesa, 3. Disruptividad**, y una flecha
+"Promesa → reloj → Valor" (lo que prometes lo cumples rápido). Cierra con una "Guía definitiva" de regalo por comentar
+GANCHOS; a las 4 horas tenía 18 comentarios. Para Lion: (a) la fórmula sirve para revisar cada gancho (¿abre una
+pregunta?, ¿promete algo útil?, ¿se ve distinto a lo demás?) y (b) cada idea con su propia imagen detrás, que cambia
+cada 2 o 3 s, ya es nuestra regla de escenas. Él habla a cámara; Lion hace ese papel.
+
+**Qué tan seguro es esto:** se vio poco de Viralis (8 s y fotogramas) y un solo reel de Fede y otro de José, sin audio. Son pistas
+para probar, no reglas; si un reel con estas ideas rinde más, se suben a regla con sus números.
+
+## Verificador de datos: cada dato con su fuente (30 dic 2026, ADR-068)
+**En fácil:** es el profesor que revisa la tarea con el libro abierto. Antes de que el juez escoja, lee el guion frase
+por frase. Si una frase trae una cifra de 20 o más ("noventa y seis mensajes"), un porcentaje o una frase de dato
+("según un estudio", "la mayoría de clientas", "el doble", "Instagram premia", "activa el mensaje de ausencia"), la
+busca en el banco `contenido/datos-comprobados.json`. Si está, queda con su fuente; si no, en el video del día la frase
+sale del guion y, en un guion escrito a mano, el juez lo descalifica. Las escenas ("a las 11 de la noche", "llegó 30
+minutos tarde") y los conteos ("estas 3 cosas") no son datos y no se revisan. **Técnico:** *fact-checking* por reglas
+contra una lista blanca (*closed-world*): lo que no está en el banco no se dice. Truco: "sin recibo no hay dato".
+
+```
+pnpm verificar -- --texto "Según un estudio, el 40 % de las citas se pierden."
+pnpm verificar -- --archivo versiones.json        (las mismas versiones del juez)
+pnpm verificar -- --reels tiza-llego-tarde,miedos-bots
+pnpm verificar -- --banco                         (lista lo que ya está comprobado)
+```
+
+**Cómo entra un dato nuevo:** alguien lee la fuente (no un resumen de otro sitio) y lo agrega al banco con `fuente`,
+`enlace` y la fecha de `comprobado`. Si el guion necesita un dato que no está, se le pide a Claude en el chat que lo
+busque y lo compruebe; no se usa una IA de pago para esto. Los números del estudio de pilates salen solos de
+`services/video/pruebaSocial.js`. `VERIFICAR_DATOS=0` lo apaga en el video del día; `pnpm juez -- --sin-verificar`, en
+el juez. El escogedor de los 3 reels del día no lo usa, para no cambiar su fila.
+
 ## Ganchos
 Las vistas son del video original, según la hoja o la búsqueda del 24 dic. La adaptación es nuestra.
 | Gancho | De dónde sale | Vistas del original | Estado |

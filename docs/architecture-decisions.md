@@ -1218,3 +1218,91 @@ una muestra de una sola cuenta: si un reel castigado rinde mejor, se cambia el c
 
 En fácil: un concurso con el jurado de espaldas. Técnico: *best-of-n* con evaluación a ciegas (*blind evaluation*) y
 *LLM-as-a-judge* opcional. Truco: "cata a ciegas": el juez prueba el vino sin ver la etiqueta.
+
+## ADR-067: escogedor de los 3 reels del día según lo que está pegando (30 dic 2026)
+
+**Contexto.** La agenda de ADR-065 fija qué reel sale cada día y a qué hora. Johan pidió que, en vez de ese orden fijo,
+cada día se validen las tendencias y los últimos videos, y salgan primero los que encajan con lo que está pegando,
+también los de antes que siguen esperando: "este pegó hoy duro, saquemos este... Recuerda que vamos a sacar 3".
+
+**Decisión.** `services/publisher/selectorReels.js` (PM2 `agentvents-selector-reels`, 6:40 a. m., antes del reel de las 7):
+- **Quiénes compiten:** los reels de prueba listos en la bandeja de /publicar (con voz y `.prueba`), sin los del salón
+  (`.lote`), el video del día (`.job`) ni los que ya salieron (agenda, carpeta de publicados,
+  `contenido/programados/ya-publicados.json`). Los de `contenido/voz` que esperan voz solo entran si faltan listos.
+- **Puntaje (0 a 100):** 45 % kit (el juez ciego de ADR-066 sobre el gancho y el guion de voz; si lo descalifica, no
+  sale), 35 % tendencia (mediana del score atípico por tipo de gancho en los virales de los últimos 3 días de
+  `social.viral_video` y el banco `social.hook_bank`; si hay menos de 5, 14 días; más las palabras clave en común con los
+  15 virales más fuertes) y 20 % formato (vistas medianas de tus reels por formato: la captura del kit más los que la
+  agenda subió hace más de 24 h, por Meta). Si falta una señal, su peso se reparte entre las otras.
+- **Los 3 del día:** nunca dos del mismo gancho (familia `tiza-en-visto` = `lion3d-en-visto`), el mejor a las 7 a. m.,
+  luego 1 p. m. y 7 p. m. Manda a Jarvis qué escogió y por qué.
+- **Modos (`SELECTOR_REELS`):** `avisar` solo recomienda y no toca la agenda; `aplicar` (el que eligió Johan el 30 dic, en PM2) guarda
+  `data/programados/seleccion/AAAA-MM-DD.json` y `reelsProgramados.js` usa esa lista ese día en vez del plan; `apagado`.
+  Una selección por día (`--rehacer` para repetir). Una fila del plan cuyo video ya salió otro día se quita.
+- **Gasto:** cero IA y cero tokens. Solo lee la base y pide las vistas de tus reels a Meta (gratis).
+
+**Qué tan seguro es esto.** Las vistas por formato son de una sola cuenta y pocos reels. Los virales guardados vienen
+sobre todo de títulos de YouTube Shorts: dicen qué tipo de gancho pega, no garantizan que un reel tuyo pegue.
+
+En fácil: el DJ de la mañana: mira qué está sonando y escoge las 3 de tu lista que más se parecen. Técnico: *ranking* con
+puntaje ponderado (*weighted scoring*). Truco: "DJ = escoge, no compone".
+
+## ADR-068: verificador de datos antes del juez ciego (30 dic 2026)
+
+**Contexto.** Johan vio Viralis (useviralis.com), que dice comprobar "cada dato en su fuente" antes del guion, y pidió lo
+mismo para Lion, lo más simple posible. Hasta ahora `validarGuion` solo dejaba pasar los números del estudio de
+pilates, y solo en el video del día. Los guiones a mano (tiza, 3D) no pasaban por nada, y frases sin cifras como "según
+un estudio" o "la mayoría de clientas" pasaban siempre. Al probar con los reels de `contenido/`, el verificador marcó el
+reel de la oveja (descartado) por "el doble" y "el triple" sin fuente en el guion; se buscó el estudio, se leyó el resumen
+y el método (Altmann, Trafton y Hambrick, 2014) y ahora está en el banco con su fuente.
+
+**Decisión.** `services/video/verificadorDatos.js` y el banco `contenido/datos-comprobados.json`:
+- **Qué es un dato:** una frase con una cifra de 20 o más (también escrita en palabras, como la lee Lion), un %, o un
+  marcador ("según", "estudio", "la mayoría", "el doble", "X de cada Y", "el algoritmo", funciones de WhatsApp Business).
+  No son datos las horas, minutos de retraso y fechas de una escena, ni los conteos de una lista ("estas 3 cosas").
+- **Cuándo tiene fuente:** todas sus cifras son de UN dato del banco (no se mezclan 96 de la semana con 10 del día), la
+  frase trae una de sus claves y, si el dato tiene `contexto`, el guion habla de eso.
+- **Video del día:** `escribirConJuez` limpia las versiones antes del juez: quita la frase sin fuente y descarta la
+  versión cuyo gancho es un dato sin fuente. Si no queda ninguna, usa las plantillas. `VERIFICAR_DATOS=0` lo apaga.
+- **Juez a mano (`pnpm juez`):** una versión con un dato sin fuente queda descalificada; `--sin-verificar` lo apaga.
+  `juzgarCiego` solo verifica si se le pasa `verificar`, así que el escogedor de reels (ADR-067) no cambia.
+- **`pnpm verificar`:** informe frase por frase (✅ con fuente, ❌ sin fuente) y `--banco` para ver lo comprobado.
+- **Gasto:** cero IA y cero internet. Un dato nuevo entra cuando alguien lee la fuente y lo agrega con fecha.
+
+**Lo que no hace (todavía).** No busca fuentes solo. La opción con IA (Gemini con búsqueda que proponga una fuente y la
+deje pendiente hasta que Johan la apruebe) queda para cuando haga falta; hoy los guiones casi no traen datos nuevos.
+
+En fácil: el profesor que revisa la tarea con el libro abierto. Técnico: *fact-checking* por reglas contra una lista
+blanca (*closed-world assumption*). Truco: "sin recibo no hay dato".
+
+
+## ADR-069: el receptor se prende con un interruptor en el repo (30 dic 2026)
+
+**Contexto.** El receptor de avisos (ADR-062) quedó en `develop`, pero para usarlo había que entrar a Oracle y correr
+`instalar_receptor.sh` y después `cambiar_webhook_313.sh receptor`. Johan no entra al servidor y pidió que se instale y
+se prenda solo desde un PR. Además, `escucha_313.sh` de saas-bot devuelve el webhook a la ruta directa cada vez que
+corre, y si el receptor se cae con el webhook apuntándole, los avisos de Evolution se pierden.
+
+**Decisión.** Estado deseado en el repo y un vigilante que lo cumple:
+- `deploy/oracle/receptor.conf` con `RECEPTOR_MODO=apagado|instalado|prendido`. Viene en `apagado`. Se cambia con un
+  PR a `develop`.
+- `deploy/oracle/vigilar_receptor.sh`, que `auto_actualizar.sh` de saas-bot corre en cada vuelta (cada 10 minutos):
+  - `apagado`: si el webhook del 313 apunta al receptor, lo devuelve a directo; si el receptor corre, lo detiene.
+  - `instalado`: corre `instalar_receptor.sh` si falta o no está en línea; el webhook queda directo.
+  - `prendido`: lo mismo, más `GET /salud`. Si contesta, pone el webhook en el receptor en cada vuelta (se corrige solo
+    si `escucha_313.sh` lo cambió). Si no contesta 2 vueltas seguidas, devuelve el webhook a directo, reinicia el
+    receptor y avisa; cuando vuelve a contestar, lo pasa otra vez.
+- Salida en líneas `AVISO:` (urgente) y `RESUMEN:` (resumen del día) que `auto_actualizar.sh` manda por el cartero o
+  Jarvis. Un aviso se da una vez por cambio, no en cada vuelta.
+- Estado del vigilante en `~/lion-stack/auto/estado/receptor_*` (ruta puesta, fallas seguidas, instalación fallida).
+
+**Por qué 2 fallas y no 1.** Un reinicio normal de PM2 (por ejemplo cuando AGentVents se actualiza) puede tumbar
+`/salud` unos segundos. Con 2 vueltas seguidas el peor caso son unos 20 minutos de avisos a un receptor caído; Evolution
+no reintenta, así que lo que llegue en ese rato se pierde. Es el mismo riesgo que hoy tiene la escucha directa cuando se
+reinicia, y mucho menor que el que el receptor quita.
+
+**Lo que no hace.** No borra la cola ni la base al apagar: lo pendiente queda en Postgres y se entrega al volver a
+prender. No cambia llaves que ya existan en el `.env` (eso lo cuida `instalar_receptor.sh`).
+
+En fácil: un termostato. Uno marca la temperatura en la pared (el repo) y el aparato la ajusta solo, y si se daña, apaga
+la calefacción. Técnico: reconciliación declarativa (*GitOps*), *healthcheck* con umbral y *rollback* automático.

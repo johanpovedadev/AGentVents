@@ -7,7 +7,7 @@ const config = require('../../deploy/oracle/ecosystem.oracle.config.js');
 test('el servidor corre los 3 informes, las tareas de redes y el receptor de webhooks, cada uno a su hora', () => {
   const byName = Object.fromEntries(config.apps.map((a) => [a.name, a]));
   assert.deepStrictEqual(Object.keys(byName).sort(), [
-    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-carruseles', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-poner-voz', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-reels-programados', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-ventas',
+    'agentvents-analista', 'agentvents-blog-agente', 'agentvents-blog-reporte', 'agentvents-carruseles', 'agentvents-marketing', 'agentvents-oficina', 'agentvents-poner-voz', 'agentvents-redes-mensajes', 'agentvents-redes-metricas', 'agentvents-reels-programados', 'agentvents-referentes', 'agentvents-salon', 'agentvents-seguimientos', 'agentvents-selector-reels', 'agentvents-ventas',
     'agentvents-ventas-envio', 'agentvents-webhooks', 'agentvents-youtube-comentarios',
   ]);
   assert.strictEqual(byName['agentvents-ventas-envio'].cron_restart, '35 9 * * 1-5', 'ventas por WhatsApp: lunes a viernes, después del plan');
@@ -29,6 +29,9 @@ test('el servidor corre los 3 informes, las tareas de redes y el receptor de web
   assert.strictEqual(byName['agentvents-reels-programados'].cron_restart, '*/15 7-20 * * *', 'reels de prueba: cada 15 min de día');
   assert.strictEqual(byName['agentvents-reels-programados'].args, 'reels-programados scripts/reelsProgramados.js --telegram');
   assert.strictEqual(byName['agentvents-salon'].args, 'salon scripts/salonPruebas.js --telegram');
+  assert.strictEqual(byName['agentvents-selector-reels'].cron_restart, '40 6 * * *', 'escogedor de reels: antes del reel de las 7');
+  assert.strictEqual(byName['agentvents-selector-reels'].args, 'selector-reels scripts/selectorReels.js --telegram');
+  assert.strictEqual(byName['agentvents-selector-reels'].env.SELECTOR_REELS, 'aplicar', 'Johan eligió que la agenda salga con lo escogido (30 dic)');
   assert.deepStrictEqual(byName['agentvents-oficina'].env, { NODE_ENV: 'production', TZ: 'America/Bogota', VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' },
     'la oficina sale con la voz de Lion sin prender el resto de la IA');
   assert.strictEqual(byName['agentvents-poner-voz'].cron_restart, '*/15 7-22 * * *', 'voz para videos ya armados: cada 15 min de día');

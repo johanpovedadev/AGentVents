@@ -254,3 +254,36 @@ test('CITAS (cierre de los videos desde el 29 dic) sigue el flujo de GUÍA, pero
   assert.match(d.publicText, /Te envié la guía por privado/);
   assert.match(d.privateText, /wa\.me\/573138777115\?text=GU%C3%8DA/, 'al 313 llega GUÍA: el agente de prospectos no cambia');
 });
+
+test('"Citas por favor", "info citas": la IA (simulada) entiende que piden lo del video y sale el flujo GUÍA con el WhatsApp', async () => {
+  for (const t of ['Citas por favor', 'quiero citas', 'citas porfa', 'Info citas', 'Me pasas lo de las citas?']) {
+    const d = await decide(IG(t), { ai: aiSays({ accion: 'PIDE_GUIA' }) });
+    assert.equal(d.keyword, 'GUIA', t);
+    assert.match(d.privateText, /wa\.me\/573138777115\?text=GU%C3%8DA/, t);
+    assert.equal(d.reason, 'IA: pide lo de CITAS');
+  }
+});
+
+test('si la IA dice PIDE_GUIA en un comentario que no menciona citas, no se manda privado (nadie lo pidió)', async () => {
+  const d = await decide(IG('Me encantó el video'), { ai: aiSays({ accion: 'PIDE_GUIA' }) });
+  assert.equal(d.keyword, undefined);
+  assert.equal(d.privateText, null);
+});
+
+test('"manejo mis citas en papel": si la IA responde normal, no hay flujo GUÍA', async () => {
+  const d = await decide(IG('manejo mis citas en papel'), { ai: aiSays({ accion: 'RESPONDER', respuesta: '¡Qué bien! ¿Y cuántas se te cruzan a la semana?' }) });
+  assert.equal(d.keyword, undefined);
+  assert.equal(d.privateText, null);
+});
+
+test('mencionaCitas detecta cita(s) con tildes y signos, pero no palabras que solo la contienen', () => {
+  const { mencionaCitas } = require('../../services/social/commentAgent');
+  for (const t of ['Citas por favor', 'info CÍTAS', 'lo de la cita?']) assert.equal(mencionaCitas(t), true, t);
+  for (const t of ['excitas', 'citación', 'hola']) assert.equal(mencionaCitas(t), false, t);
+});
+
+test('el prompt le explica a la IA el pedido de CITAS y la opción PIDE_GUIA', () => {
+  const p = buildPrompt(IG('Citas por favor'));
+  assert.match(p, /comenta CITAS/);
+  assert.match(p, /PIDE_GUIA/);
+});
