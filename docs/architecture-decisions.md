@@ -1312,6 +1312,13 @@ prender. No cambia llaves que ya existan en el `.env` (eso lo cuida `instalar_re
 En fácil: un termostato. Uno marca la temperatura en la pared (el repo) y el aparato la ajusta solo, y si se daña, apaga
 la calefacción. Técnico: reconciliación declarativa (*GitOps*), *healthcheck* con umbral y *rollback* automático.
 
+**Corrección (30 dic 2026, primera instalación en Oracle).** `lion-redis` quedó reiniciándose y el receptor no instaló:
+`redis.conf` se creaba con permisos 600 y Redis, que dentro del contenedor corre con su propio usuario (uid 999), no lo
+podía leer. Ahora el archivo queda en 644 dentro de una carpeta 700 (solo este usuario la abre), el instalador vuelve a
+crear `lion-redis` si no está en `running`, lo detiene si igual no arranca, y espera hasta 30 s por `/salud`. El vigilante
+reintenta la instalación mientras siga sin contestar después de una falla, avisa cuando se recupera, y el aviso de falla
+trae la última línea del instalador. Pruebas del instalador con Docker simulado en `test/deploy/instalarReceptor.test.js`.
+
 ## ADR-070: reels de prueba ganadores, sin perder sus vistas (30 dic 2026)
 
 **Contexto.** La agenda (ADR-065) y el escogedor (ADR-067) suben 3 reels de prueba al día. Los que pegan (113 a 221

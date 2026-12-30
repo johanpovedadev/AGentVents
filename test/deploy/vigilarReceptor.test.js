@@ -20,7 +20,7 @@ function montar() {
   escribir('curl', `[ -f "${dir}/sano" ]`);
   // pm2: jlist dice el estado guardado en "pm2_estado"; lo demás se anota.
   escribir('pm2', `case "$1" in jlist) e=$(cat "${dir}/pm2_estado" 2>/dev/null); [ -n "$e" ] && echo "[{\\"name\\":\\"agentvents-receptor\\",\\"pm2_env\\":{\\"status\\":\\"$e\\"}}]" || echo '[]';; *) echo "pm2 $*" >> "${log}";; esac`);
-  escribir('instalar.sh', `echo instalar >> "${log}"; [ -f "${dir}/instalar_falla" ] && exit 1; echo online > "${dir}/pm2_estado"; : > "${dir}/venv_python"; chmod +x "${dir}/venv_python"`);
+  escribir('instalar.sh', `echo instalar >> "${log}"; [ -f "${dir}/instalar_falla" ] && { echo "   Redis no arrancó (estado 'restarting')."; exit 1; }; echo online > "${dir}/pm2_estado"; : > "${dir}/venv_python"; chmod +x "${dir}/venv_python"`);
   escribir('cambiar.sh', `echo "cambiar $1" >> "${log}"; [ -f "${dir}/cambiar_falla" ] && exit 1; exit 0`);
   const conf = path.join(dir, 'receptor.conf');
   const correr = (modo) => {
@@ -154,4 +154,26 @@ test('un modo mal escrito no hace nada y avisa', () => {
 test('el vigilante nunca imprime llaves', () => {
   const sh = fs.readFileSync(SCRIPT, 'utf8');
   assert.doesNotMatch(sh, /TOKEN|APIKEY|REDIS_URL/, 'no lee llaves: eso lo hacen los scripts que llama');
+});
+
+test('si la instalación falló y PM2 lo muestra en línea pero no contesta, vuelve a instalar (30 dic 2026)', () => {
+  const v = montar();
+  v.yaInstalado(); // venv y PM2 "online": como en Oracle, con Redis reiniciándose
+  v.poner('instalar_falla');
+  fs.mkdirSync(path.join(v.dir, 'estado'), { recursive: true });
+  fs.writeFileSync(path.join(v.dir, 'estado', 'receptor_instalar_fallo'), '');
+  assert.strictEqual(v.correr('instalado'), '', 'sigue fallando: no repite el aviso');
+  assert.strictEqual(v.log(), 'instalar\n', 'pero sí lo intenta otra vez');
+  v.quitar('instalar_falla');
+  v.poner('sano');
+  assert.match(v.correr('instalado'), /RESUMEN: el receptor ya quedó instalado y contesta/);
+  v.limpiarLog();
+  assert.strictEqual(v.correr('instalado'), '', 'sin aviso repetido');
+  assert.strictEqual(v.log(), '', 'ya sano, no se vuelve a instalar');
+});
+
+test('el aviso de instalación fallida trae la última línea del instalador', () => {
+  const v = montar();
+  v.poner('instalar_falla');
+  assert.match(v.correr('instalado'), /Última línea: Redis no arrancó \(estado 'restarting'\)\./);
 });
