@@ -291,13 +291,13 @@ With AI, all versions come from a single request. CLI: `pnpm juez`.
 
 ## Escogedor de los 3 reels del día (30 dic 2026, ADR-067)
 
-**En fácil:** cada mañana a las 6:40, antes del reel de las 7, un agente mira los reels listos (los de la agenda y los
+**En fácil:** cada mañana a las 6:40, antes del primer reel (9 a. m.; luego 1 p. m. y 7 p. m.), un agente mira los reels listos (los de la agenda y los
 de antes que siguen esperando), los pasa por el juez del kit y los compara con lo que está pegando: el tipo de gancho
 que más rinde en los virales guardados de estos días y las vistas de tus reels por formato. Escoge 3, nunca dos del
 mismo gancho, y manda a Jarvis cuáles y por qué. Con `SELECTOR_REELS=aplicar` (como corre en el servidor) la agenda de
 ese día sale con lo escogido; con `avisar` solo recomienda. No gasta IA. Para probar: `pnpm selector-reels -- --simular`.
 
-**English:** *Daily reel picker.* Every morning at 6:40 a.m. (before the 7 a.m. slot) it ranks every ready test reel,
+**English:** *Daily reel picker.* Every morning at 6:40 a.m. (before the 9 a.m. slot; then 1 p.m. and 7 p.m.) it ranks every ready test reel,
 scheduled or older, with a weighted score: 45% style-kit rules (the blind judge; disqualified reels never ship), 35%
 trend fit (median outlier score of the reel's hook type among the niche virals saved in the last 3 days, plus keyword
 overlap with the strongest ones) and 20% format performance (median views per format from our own reels). It picks 3

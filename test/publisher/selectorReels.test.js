@@ -174,10 +174,10 @@ test('puntaje: el kit descalifica, la tendencia y el formato suben, y sin señal
   assert.equal(sinSenal[0].total, sinSenal[0].kit.puntaje);
 });
 
-test('los 3 del día: listos primero, nunca dos del mismo gancho, el mejor a las 7 a. m.', () => {
+test('los 3 del día: listos primero, nunca dos del mismo gancho, el mejor a las 9 a. m.', () => {
   const c = (video, total, listo = true, fuera = null) => ({ video, total, listo, fuera, porque: [] });
   const r = s.escogerDelDia([c('tiza-en-visto', 90), c('lion3d-en-visto', 88), c('tiza-pausa', 70), c('tiza-mala', 99, true, 'veto'), c('tiza-espera', 95, false), c('tiza-otra', 60)]);
-  assert.deepEqual(r.map((x) => [x.video, x.hora]), [['tiza-en-visto', '07:00'], ['tiza-pausa', '13:00'], ['tiza-espera', '19:00']]);
+  assert.deepEqual(r.map((x) => [x.video, x.hora]), [['tiza-en-visto', '09:00'], ['tiza-pausa', '13:00'], ['tiza-espera', '19:00']]);
 });
 
 test('texto: horas en 12 h, avisos de pocos, sin virales y modo avisar', () => {
@@ -223,7 +223,7 @@ test('aplicar: guarda la selección de hoy, no la rehace sola y --rehacer la vue
   const r = await s.seleccionar({ env: e, d, tenantId: '1', db: dbCon(), requireProduct: licencia, metricasReel: sinMetricas, ahora: manana() });
   const guardado = JSON.parse(fs.readFileSync(r.archivo, 'utf8'));
   assert.equal(guardado.dia, '2026-12-30');
-  assert.deepEqual(guardado.reels.map((x) => x.hora), ['07:00', '13:00']);
+  assert.deepEqual(guardado.reels.map((x) => x.hora), ['09:00', '13:00']);
   assert.match(r.texto, /Solo encontré 2/);
   assert.match(r.texto, /No había virales nuevos/, 'base vacía en 3 y 14 días');
   const otra = await s.seleccionar({ env: e, d, ahora: manana() });
