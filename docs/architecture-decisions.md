@@ -1246,6 +1246,9 @@ también los de antes que siguen esperando: "este pegó hoy duro, saquemos este.
   `data/programados/seleccion/AAAA-MM-DD.json` y `reelsProgramados.js` usa esa lista ese día en vez del plan; `apagado`.
   Una selección por día (`--rehacer` para repetir). Una fila del plan cuyo video ya salió otro día se quita.
 - **Gasto:** cero IA y cero tokens. Solo lee la base y pide las vistas de tus reels a Meta (gratis).
+- **Filas fijas (30 dic 2026):** una fila del plan con `"fijo": true` (por ejemplo el reel de Año Nuevo, que Johan pidió
+  para el 30 dic a las 7 p. m.) sale ese día a esa hora aunque haya selección, y reemplaza al que tocaba a esa hora
+  (salvo que ese ya haya salido). El escogedor deja libre esa hora y no escoge ese video ni su familia.
 
 **Qué tan seguro es esto.** Las vistas por formato son de una sola cuenta y pocos reels. Los virales guardados vienen
 sobre todo de títulos de YouTube Shorts: dicen qué tipo de gancho pega, no garantizan que un reel tuyo pegue.

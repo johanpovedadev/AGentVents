@@ -62,13 +62,18 @@ const clave = (r) => `${r.dia} ${r.hora} ${r.video}`;
 /**
  * La agenda que vale: el día que tiene selección del escogedor usa esa selección; los demás días, el plan. Además, una
  * fila del plan cuyo video ya salió en otra fecha (porque el escogedor lo adelantó) se quita, para no esperarlo por
- * siempre ni avisar que "no salió". Puro.
+ * siempre ni avisar que "no salió".
+ * Fila fija (`"fijo": true` en el plan, 30 dic 2026): un video que Johan pidió para un día y una hora exactos (el de Año
+ * Nuevo). Sale aunque ese día tenga selección, y toma el lugar del que tocaba a esa misma hora (si ese ya salió, se
+ * respeta: no se borra lo publicado). Así el día sigue con 3. Puro.
  */
 function agendaEfectiva(planReels, selecciones = {}, estado = {}) {
   const yaSalieron = new Set(Object.entries(estado).filter(([k, e]) => !k.startsWith('_') && e && e.publicado).map(([k]) => k.split(' ').pop()));
-  const delPlan = planReels.filter((r) => !selecciones[r.dia]).filter((r) => !(yaSalieron.has(r.video) && !(estado[clave(r)] || {}).publicado));
+  const fijos = planReels.filter((r) => r.fijo === true);
+  const ocupada = (r) => fijos.some((f) => f.dia === r.dia && f.hora === r.hora && f.video !== r.video) && !(estado[clave(r)] || {}).publicado;
+  const delPlan = planReels.filter((r) => r.fijo !== true && !selecciones[r.dia]).filter((r) => !(yaSalieron.has(r.video) && !(estado[clave(r)] || {}).publicado));
   const escogidos = Object.values(selecciones).flat().filter((r) => /^[a-z0-9-]+$/.test(r.video || '') && DIA.test(r.dia || '') && HORA.test(r.hora || ''));
-  return [...delPlan, ...escogidos];
+  return [...delPlan, ...escogidos].filter((r) => !ocupada(r)).concat(fijos);
 }
 
 /** La pieza de la bandeja que corresponde a un video (puede traer la fecha adelante: 2026-12-30_tiza-pausa.mp4). */
