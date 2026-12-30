@@ -60,6 +60,17 @@ function pideCitas(text) {
   return /(^|[^A-Za-z0-9])CITAS?([^A-Za-z0-9]|$)/.test(t);
 }
 
+/**
+ * ¿El comentario menciona "cita(s)" aunque no sea un pedido claro? ("Citas por favor", "info citas", "quiero citas").
+ * Ahí no decide una regla de palabras: le preguntamos a la IA si la persona está pidiendo lo que promete el video
+ * (30 dic 2026, regla de Johan: no más parches, la IA debe entender). Solo en estos casos la IA puede activar el flujo
+ * GUÍA, así un comentario cualquiera nunca termina en un privado que nadie pidió.
+ */
+function mencionaCitas(text) {
+  const t = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return /(^|[^a-z0-9])citas?([^a-z0-9]|$)/.test(t);
+}
+
 function detectKeyword(text) {
   const t = String(text || '');
   const hit = KEYWORDS.find((k) => k.re.test(t));
@@ -131,7 +142,10 @@ function buildPrompt(comment) {
     '- Nunca des precios, nunca pongas links, nunca inventes clientes, cifras ni promesas.',
     '- Si el comentario es un insulto, política, tema sexual, salud, religión, orientación u otro tema personal',
     '  delicado, spam, o no lo entiendes: no respondas.',
-    'Devuelve SOLO un JSON: {"accion":"RESPONDER","respuesta":"..."} o {"accion":"SALTAR","motivo":"..."}.',
+    '- Los videos cierran pidiendo "comenta CITAS" para recibir gratis los 3 mensajes que evitan que dejen plantado a',
+    '  un negocio en una cita. Si la persona está pidiendo eso (por ejemplo "Citas por favor", "info citas", "quiero',
+    '  citas"), devuelve {"accion":"PIDE_GUIA"}. Si solo cuenta algo de sus citas ("manejo mis citas en papel"), no lo es.',
+    'Devuelve SOLO un JSON: {"accion":"RESPONDER","respuesta":"..."}, {"accion":"PIDE_GUIA"} o {"accion":"SALTAR","motivo":"..."}.',
     '',
     `Red: ${comment.platform}`,
     `Publicación: ${String(comment.postText || '').slice(0, 400)}`,
@@ -167,6 +181,9 @@ async function decide(comment, { ai, turn = 0 } = {}) {
   if (skip) return { action: 'SKIP', reason: skip };
   let parsed = null;
   try { parsed = parseAi(await ai(buildPrompt(comment))); } catch (_) { parsed = null; }
+  if (parsed && parsed.accion === 'PIDE_GUIA' && mencionaCitas(comment.text)) {
+    return { action: 'REPLY', keyword: 'GUIA', ...keywordReply(comment, 'GUIA', turn), reason: 'IA: pide lo de CITAS' };
+  }
   if (parsed && parsed.accion === 'SALTAR') return { action: 'SKIP', reason: `IA: ${String(parsed.motivo || 'tema delicado').slice(0, 200)}` };
   const candidate = parsed && parsed.respuesta;
   const bad = invalidReply(candidate);
@@ -322,4 +339,4 @@ function summarize(results) {
   return lines.join('\n');
 }
 
-module.exports = { TEXTOS_TIKTOK_GUIA, MAX_INTENTOS, esperaReintento, decide, handleComment, handleBatch, summarize, dbStore, detectKeyword, skipReason, invalidReply, keywordReply, buildPrompt, firstName };
+module.exports = { TEXTOS_TIKTOK_GUIA, MAX_INTENTOS, esperaReintento, decide, handleComment, handleBatch, summarize, dbStore, detectKeyword, mencionaCitas, skipReason, invalidReply, keywordReply, buildPrompt, firstName };
