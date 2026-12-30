@@ -295,14 +295,15 @@ With AI, all versions come from a single request. CLI: `pnpm juez`.
 de antes que siguen esperando), los pasa por el juez del kit y los compara con lo que está pegando: el tipo de gancho
 que más rinde en los virales guardados de estos días y las vistas de tus reels por formato. Escoge 3, nunca dos del
 mismo gancho, y manda a Jarvis cuáles y por qué. Con `SELECTOR_REELS=aplicar` (como corre en el servidor) la agenda de
-ese día sale con lo escogido; con `avisar` solo recomienda. No gasta IA. Para probar: `pnpm selector-reels -- --simular`.
+ese día sale con lo escogido; con `avisar` solo recomienda. Una fila del plan con `"fijo": true` sale sí o sí a su
+hora y toma ese lugar (por ejemplo el de Año Nuevo). No gasta IA. Para probar: `pnpm selector-reels -- --simular`.
 
 **English:** *Daily reel picker.* Every morning at 6:40 a.m. (before the 9 a.m. slot; then 1 p.m. and 7 p.m.) it ranks every ready test reel,
 scheduled or older, with a weighted score: 45% style-kit rules (the blind judge; disqualified reels never ship), 35%
 trend fit (median outlier score of the reel's hook type among the niche virals saved in the last 3 days, plus keyword
 overlap with the strongest ones) and 20% format performance (median views per format from our own reels). It picks 3
 per day, never two with the same hook, and reports why. `SELECTOR_REELS=aplicar` (the server default) writes the day's
-selection, which the scheduler uses instead of the fixed plan; `avisar` only recommends. Zero AI cost: database reads and free Meta insights.
+selection, which the scheduler uses instead of the fixed plan; `avisar` only recommends. A plan row with `"fijo": true` always ships at its time and takes that slot. Zero AI cost: database reads and free Meta insights.
 
 ## Verificador de datos de los guiones (30 dic 2026, ADR-068)
 
