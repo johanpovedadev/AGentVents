@@ -4,6 +4,7 @@ const { agenteBranding } = require('../branding/agenteBranding');
 const pruebaSocial = require('./pruebaSocial');
 const lecciones = require('./lecciones');
 const juezCiego = require('./juezCiego');
+const verificadorDatos = require('./verificadorDatos');
 
 /**
  * Guionista del video del día: convierte un video viral (y su explicación) en el titular y el texto que dice el
@@ -259,11 +260,17 @@ function defaultVersionista(env = process.env) {
   return versionesSimuladas;
 }
 
+/** El verificador de datos va prendido salvo VERIFICAR_DATOS=0 (ADR-068). */
+function verificarActivo(env = process.env) {
+  return env.VERIFICAR_DATOS !== '0';
+}
+
 /**
- * Escribe n versiones y deja que el juez ciego escoja. Devuelve la ganadora como un guion normal, con `juez` adentro
- * (la tabla de puntajes) para que Lion y el mensaje de Telegram la muestren. Con n = 1 es el guionista de siempre.
+ * Escribe n versiones, el verificador de datos les quita las frases con datos sin fuente (ADR-068) y el juez ciego
+ * escoge. Devuelve la ganadora como un guion normal, con `juez` adentro (la tabla de puntajes) y `datos` (cada dato con
+ * su fuente) para que Lion y el mensaje de Telegram la muestren. Con n = 1 es el guionista de siempre.
  */
-async function escribirConJuez(viral, { versionista = defaultVersionista(), juez = juezCiego.defaultJuez(), n = cuantasVersiones(), gancho = null, etapa = null, azar } = {}) {
+async function escribirConJuez(viral, { versionista = defaultVersionista(), juez = juezCiego.defaultJuez(), n = cuantasVersiones(), gancho = null, etapa = null, azar, verificar = verificarActivo(), datos } = {}) {
   if (n <= 1) return escribirGuion(viral, { gancho, etapa });
   let versiones;
   let aviso = null;
@@ -273,10 +280,23 @@ async function escribirConJuez(viral, { versionista = defaultVersionista(), juez
     versiones = await versionesSimuladas(viral, gancho, etapa, n);
     aviso = `La IA no sirvió para las versiones (${error.message}); usé las plantillas.`;
   }
+  let avisoDatos = null;
+  if (verificar) {
+    const opciones = datos ? { datos } : {};
+    const r = verificadorDatos.limpiarVersiones(versiones, opciones);
+    avisoDatos = r.aviso;
+    if (r.versiones.length) {
+      versiones = r.versiones;
+    } else {
+      // Ninguna versión quedó en pie: las plantillas solo usan datos del banco, así que siempre pasan.
+      versiones = verificadorDatos.limpiarVersiones(await versionesSimuladas(viral, gancho, etapa, n), opciones).versiones;
+      avisoDatos = `${avisoDatos} Ninguna versión quedó con datos comprobados; usé las plantillas.`;
+    }
+  }
   const veredicto = await juezCiego.juzgarCiego(versiones, { juez, azar });
-  const avisos = [aviso, veredicto.aviso].filter(Boolean);
+  const avisos = [aviso, avisoDatos, veredicto.aviso].filter(Boolean);
   return { ...veredicto.ganador, juez: { ...veredicto, ganador: undefined }, ...(avisos.length ? { aviso: avisos.join(' ') } : {}) };
 }
 
 module.exports = { escribirGuion, guionSimulado, conGancho, promptGancho, TITULAR_POR_TIPO, geminiGuionista, defaultGuionista, validarGuion, PLANTILLAS, PLANTILLA_TUTORIAL, CTA,
-  escribirConJuez, versionesSimuladas, geminiVersiones, defaultVersionista, cuantasVersiones, textoCorto, ESCENA_POR_TEMA, ESCENA_BASE };
+  escribirConJuez, versionesSimuladas, geminiVersiones, defaultVersionista, cuantasVersiones, textoCorto, ESCENA_POR_TEMA, ESCENA_BASE, verificarActivo };

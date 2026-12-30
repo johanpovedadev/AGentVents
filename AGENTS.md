@@ -80,6 +80,7 @@ services/
     formato.js           avatar un día por semana, el león los demás
     guion.js             guion propio a partir de un viral (sin cifras inventadas); escribe 3 o 4 versiones (escribirConJuez)
     juezCiego.js         juez ciego: califica las versiones sin saber cuál es cuál y solo la mejor pasa a animar (ADR-066)
+    verificadorDatos.js  verificador de datos: cada cifra o dato del guion con su fuente en contenido/datos-comprobados.json, antes del juez (ADR-068)
     personalidad.js      el león habla como Johan (base o data/archivo/personalidad.md)
     videoDelDia.js       virales → guion → video → bandeja de Jarvis, para tu ✅
     pruebaSocial.js      números reales del agente en el estudio de pilates (los únicos que puede decir un guion)
@@ -110,8 +111,9 @@ tools/dibujarLeon.py     dibuja el león (Pillow); solo para cambiarlo
 assets/fondos/           fondos de la marca para los videos de Lion cuando no están tus fotos (tools/dibujarFondos.py)
 docs/marca/kit-de-videos.md  kit aprobado por Johan (herramientas, ganchos, reglas): leerlo antes de armar un reel nuevo (ADR-055)
 contenido/carruseles/    un carrusel por carpeta; con aprobado.txt sale solo, uno por día (LEEME.md)
+contenido/datos-comprobados.json  banco de datos comprobados (fuente, enlace y fecha); lo que no está aquí no lo dice un guion (ADR-068)
 contenido/proximos/      reels terminados que esperan turno; pasar a contenido/voz los manda a la fila de voz
-scripts/                 CLI: juezCiego (pnpm juez), selectorReels (pnpm selector-reels), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
+scripts/                 CLI: juezCiego (pnpm juez), verificarDatos (pnpm verificar), selectorReels (pnpm selector-reels), runAgent, migrate, collectSocial, collectMessages, addAccount, buscarVirales, armarVideo, videoDelDia, analistaSemanal, estudioVirales, oficina, salonPruebas, diseccionarVideo
 ```
 
 ## Agregar una red nueva

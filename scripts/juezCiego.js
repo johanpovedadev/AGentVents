@@ -4,12 +4,14 @@ const nodeFs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('../services/cliArgs');
 const juez = require('../services/video/juezCiego');
+const verificador = require('../services/video/verificadorDatos');
 
 /**
  * Juez ciego para guiones escritos a mano, como los reels de tiza (29 dic 2026, ADR-066). Uso:
  *   node scripts/juezCiego.js --archivo versiones.json   (o el archivo como primer argumento; lista de 2 a 4 versiones: { titular, texto, tomas?, duracionS? })
  *   node scripts/juezCiego.js --reels tiza-llego-tarde,la-escena   (reels ya armados, por su nombre en contenido/)
  *   --ia   usa también a Gemini (solo con ALLOW_REAL_AI=1, JUEZ_IA=1 y GEMINI_API_KEY; si no, juzga con reglas)
+ *   --sin-verificar   no revisa los datos (por defecto, una versión con un dato sin fuente queda fuera, ADR-068)
  *
  * En fácil: antes de animar un reel, escribes 3 o 4 versiones del guion en un archivo y este comando te dice cuál
  * gana y por qué se cayeron las otras. Solo la ganadora se anima. Sin --ia no gasta nada.
@@ -52,7 +54,8 @@ async function main(argv = process.argv.slice(2), deps = {}) {
   const env = deps.env || process.env;
   const versiones = leerVersiones(a, { ...deps, argv });
   const elJuez = deps.juez || (a.ia && juez.juezIaActivo(env) ? juez.juezGemini({ apiKey: env.GEMINI_API_KEY }) : juez.juezReglas);
-  const r = await juez.juzgarCiego(versiones, { juez: elJuez, azar: deps.azar });
+  const verificar = a['sin-verificar'] ? null : (v) => verificador.verificar(v, deps.datos ? { datos: deps.datos } : {});
+  const r = await juez.juzgarCiego(versiones, { juez: elJuez, azar: deps.azar, verificar });
   const avisos = [];
   if (versiones.length > juez.MAX_VERSIONES) avisos.push(`⚠️ Llegaron ${versiones.length} versiones; el juez mira solo las primeras ${juez.MAX_VERSIONES}.`);
   if (a.ia && !juez.juezIaActivo(env)) avisos.push('⚠️ --ia sin ALLOW_REAL_AI=1, JUEZ_IA=1 y GEMINI_API_KEY: juzgué solo con reglas.');

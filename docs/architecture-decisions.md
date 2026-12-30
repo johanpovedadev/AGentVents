@@ -1244,3 +1244,31 @@ sobre todo de títulos de YouTube Shorts: dicen qué tipo de gancho pega, no gar
 En fácil: el DJ de la mañana: mira qué está sonando y escoge las 3 de tu lista que más se parecen. Técnico: *ranking* con
 puntaje ponderado (*weighted scoring*). Truco: "DJ = escoge, no compone".
 
+## ADR-068: verificador de datos antes del juez ciego (30 dic 2026)
+
+**Contexto.** Johan vio Viralis (useviralis.com), que dice comprobar "cada dato en su fuente" antes del guion, y pidió lo
+mismo para Lion, lo más simple posible. Hasta ahora `validarGuion` solo dejaba pasar los números del estudio de
+pilates, y solo en el video del día. Los guiones a mano (tiza, 3D) no pasaban por nada, y frases sin cifras como "según
+un estudio" o "la mayoría de clientas" pasaban siempre. Al probar con los reels de `contenido/`, el verificador marcó el
+reel de la oveja (descartado) por "el doble" y "el triple" sin fuente en el guion; se buscó el estudio, se leyó el resumen
+y el método (Altmann, Trafton y Hambrick, 2014) y ahora está en el banco con su fuente.
+
+**Decisión.** `services/video/verificadorDatos.js` y el banco `contenido/datos-comprobados.json`:
+- **Qué es un dato:** una frase con una cifra de 20 o más (también escrita en palabras, como la lee Lion), un %, o un
+  marcador ("según", "estudio", "la mayoría", "el doble", "X de cada Y", "el algoritmo", funciones de WhatsApp Business).
+  No son datos las horas, minutos de retraso y fechas de una escena, ni los conteos de una lista ("estas 3 cosas").
+- **Cuándo tiene fuente:** todas sus cifras son de UN dato del banco (no se mezclan 96 de la semana con 10 del día), la
+  frase trae una de sus claves y, si el dato tiene `contexto`, el guion habla de eso.
+- **Video del día:** `escribirConJuez` limpia las versiones antes del juez: quita la frase sin fuente y descarta la
+  versión cuyo gancho es un dato sin fuente. Si no queda ninguna, usa las plantillas. `VERIFICAR_DATOS=0` lo apaga.
+- **Juez a mano (`pnpm juez`):** una versión con un dato sin fuente queda descalificada; `--sin-verificar` lo apaga.
+  `juzgarCiego` solo verifica si se le pasa `verificar`, así que el escogedor de reels (ADR-067) no cambia.
+- **`pnpm verificar`:** informe frase por frase (✅ con fuente, ❌ sin fuente) y `--banco` para ver lo comprobado.
+- **Gasto:** cero IA y cero internet. Un dato nuevo entra cuando alguien lee la fuente y lo agrega con fecha.
+
+**Lo que no hace (todavía).** No busca fuentes solo. La opción con IA (Gemini con búsqueda que proponga una fuente y la
+deje pendiente hasta que Johan la apruebe) queda para cuando haga falta; hoy los guiones casi no traen datos nuevos.
+
+En fácil: el profesor que revisa la tarea con el libro abierto. Técnico: *fact-checking* por reglas contra una lista
+blanca (*closed-world assumption*). Truco: "sin recibo no hay dato".
+
