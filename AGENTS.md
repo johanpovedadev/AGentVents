@@ -25,6 +25,8 @@ Agente Node.js (CommonJS, Node 22) de Lion Platform para redes sociales y ventas
 `receptor/` es el único código Python de servidor de este repo: FastAPI + PostgreSQL (`social.evento_entrante`) +
 Redis Streams. Pruebas con `pytest --cov=receptor` (80 % mínimo, `.coveragerc`), contra Postgres y Redis reales con
 `RECEPTOR_TEST_DATABASE_URL` y `RECEPTOR_TEST_REDIS_URL` (en CI, job `receptor`). Detalle en `receptor/README.md`.
+En Oracle se prende y se apaga solo con `deploy/oracle/receptor.conf` (ADR-069); el vigilante es
+`deploy/oracle/vigilar_receptor.sh` y sus pruebas están en `test/deploy/vigilarReceptor.test.js`.
 
 ## Gitflow
 
