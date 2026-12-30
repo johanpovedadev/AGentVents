@@ -139,6 +139,20 @@ test('addNote, updateTags y updateTemperature llaman a sus rutas', async () => {
   assert.deepEqual(calls[2].body, { temperature: 'HOT' });
 });
 
+test('listActivities lee el historial de notas del prospecto', async () => {
+  const client = freshClient();
+  const calls = [];
+  global.fetch = async (url, options = {}) => {
+    if (url.endsWith('/auth/login')) return { ok: true, status: 200, json: async () => ({ token: 't' }) };
+    calls.push({ url, method: options.method });
+    return { ok: true, status: 200, json: async () => ([{ id: '1', type: 'NOTE', description: 'APROBADO: hola', createdAt: '2026-12-29T10:00:00Z' }]) };
+  };
+  const r = await client.listActivities(3);
+  assert.match(calls[0].url, /\/prospects\/3\/activities$/);
+  assert.notEqual(calls[0].method, 'POST');
+  assert.equal(r.data[0].description, 'APROBADO: hola');
+});
+
 test('registro de videos del CRM: lista, crea, lee y guarda mediciones de un video', async () => {
   const client = freshClient();
   const pedidos = [];

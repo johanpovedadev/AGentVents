@@ -75,6 +75,24 @@ test('ventana: lunes 9:40 se puede, 12:00 espera la tarde, 18:00 ya no, sábado 
   assert.equal(S.ventana(new Date('2026-12-21T13:00:00Z')).esperaMs, 90 * 60000); // 8:00 -> 9:30
 });
 
+test('ventana: en los festivos de fecha fija no se le escribe a nadie', () => {
+  assert.equal(S.ventana(new Date('2027-01-01T14:40:00Z')).esperaMs, null); // viernes 1 de enero
+  assert.equal(S.ventana(new Date('2026-12-25T14:40:00Z')).ahora, false);
+  assert.equal(S.ventana(new Date('2026-12-31T14:40:00Z')).ahora, true);
+});
+
+test('interruptor: apagado por defecto, manda el archivo del servidor y un archivo dañado cuenta como apagado', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'interruptor-')), 'data', 'ventas_envio.json');
+  assert.equal(S.interruptor({}, file).prendido(), false);
+  assert.equal(S.interruptor({ VENTAS_ENVIO: '1' }, file).prendido(), true, 'sin archivo vale el .env');
+  S.interruptor({}, file).poner(true);
+  assert.equal(S.interruptor({ VENTAS_ENVIO: '0' }, file).prendido(), true);
+  S.interruptor({}, file).poner(false);
+  assert.equal(S.interruptor({ VENTAS_ENVIO: '1' }, file).prendido(), false);
+  fs.writeFileSync(file, '{dañado');
+  assert.equal(S.interruptor({ VENTAS_ENVIO: '1' }, file).prendido(), false);
+});
+
 test('motivoDeSalto: mismas reglas de la tarea del PC', () => {
   const ok = item('N1', 1, '3001234567');
   assert.equal(S.motivoDeSalto(ok, HOY), null);

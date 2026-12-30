@@ -21,6 +21,11 @@
  *    de agosto no quedó en el CRM, y así le volvimos a escribir a Taavá Studio como si no lo conociéramos.
  *  - Ningún mensaje sale con precio ni con oferta (gratis, cupos de fundador, descuentos, promos) hasta que Johan decida.
  *
+ * Reglas nuevas (30 dic 2026, Johan: "podemos pasar ese proceso a tu computador, de enviar los mensajes"):
+ *  - Lo que Johan aprobó a mano en el CRM (services/ventasAprobados.js) sale de primero, con las mismas revisiones.
+ *  - El interruptor se prende y se apaga en el servidor (scripts/enviarPlanVentas.js --prender / --apagar).
+ *  - En los festivos de fecha fija (1 de enero, 25 de diciembre…) no se le escribe a nadie.
+ *
  * Técnico: orquestador con dependencias inyectadas (cliente del CRM, WhatsApp, almacén, reloj, espera, azar, aviso) para
  * probarlo sin red ni IA. Para recordarlo: "valida, espera, manda, anota".
  */
@@ -38,6 +43,9 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 // Franjas de envío, hora de Bogotá, lunes a viernes (mismas de la tarea del PC). Nunca después de las 6 p. m.
 const FRANJAS = [[9 * 60 + 30, 11 * 60 + 30], [14 * 60 + 30, 17 * 60 + 30]];
 
+// Festivos de Colombia que caen siempre el mismo día. Los que se mueven al lunes (ley Emiliani) no están.
+const FESTIVOS_FIJOS = new Set(['01-01', '05-01', '07-20', '08-07', '12-08', '12-25']);
+
 // ---- Reloj de Bogotá (UTC-5 fijo, sin horario de verano) ------------------------------------------------------------
 
 function bogota(now) {
@@ -48,7 +56,7 @@ function bogota(now) {
 /** ¿Se puede mandar ya? Si no, cuántos ms faltan para la próxima franja de HOY (null = hoy ya no). */
 function ventana(now) {
   const b = bogota(now);
-  if (b.dia === 0 || b.dia === 6) return { ahora: false, esperaMs: null };
+  if (b.dia === 0 || b.dia === 6 || FESTIVOS_FIJOS.has(b.fecha.slice(5))) return { ahora: false, esperaMs: null };
   for (const [ini, fin] of FRANJAS) {
     if (b.minutos >= ini && b.minutos < fin) return { ahora: true, esperaMs: 0, cierraEnMs: (fin - b.minutos) * 60000 };
     if (b.minutos < ini) return { ahora: false, esperaMs: (ini - b.minutos) * 60000 };
@@ -135,6 +143,27 @@ function seguimientosEnviados(enviados, id) {
   return r && Array.isArray(r.seguimientos) ? r.seguimientos.length : 0;
 }
 
+// ---- El interruptor (en el servidor) --------------------------------------------------------------------------------
+
+/**
+ * Prendido o apagado. Manda lo que diga el archivo data/ventas_envio.json; si no existe, VENTAS_ENVIO del .env.
+ * Va en data/ y no en el .env porque el instalador reemplaza el .env con el del PC y conserva data/: así actualizar el
+ * servidor nunca prende ni apaga el envío sin querer. Un archivo dañado cuenta como apagado (falla cerrado).
+ */
+function interruptor(env = process.env, file = path.join(__dirname, '..', 'data', 'ventas_envio.json')) {
+  return {
+    prendido() {
+      let texto;
+      try { texto = fs.readFileSync(file, 'utf8'); } catch (e) { return e.code === 'ENOENT' ? env.VENTAS_ENVIO === '1' : false; }
+      try { return JSON.parse(texto).prendido === true; } catch (_) { return false; }
+    },
+    poner(prendido, now = new Date()) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify({ prendido: !!prendido, desde: now.toISOString() }));
+    }
+  };
+}
+
 // ---- El plan del día (lo escribe el plan de seguimiento de las 6 a. m.) ---------------------------------------------
 
 function planFile(today, dir = path.join(__dirname, '..', 'data', 'plan_ventas')) {
@@ -203,7 +232,8 @@ async function enviarPlan(deps) {
   }
 
   // Orden: promo y seguimientos primero, luego los nuevos (en orden de código). Máximo de nuevos al día.
-  const orden = (it) => ({ P: 0, S: 1, N: 2 }[tipo(it.code)] ?? 3);
+  // Antes que todos, los que Johan aprobó a mano.
+  const orden = (it) => (it.aprobado ? -1 : { P: 0, S: 1, N: 2 }[tipo(it.code)] ?? 3);
   const lista = [...items].sort((a, b) => orden(a) - orden(b) || String(a.code).localeCompare(String(b.code), 'es', { numeric: true }));
   const enviados = store.load() || {};
   const vistosTexto = new Set();
@@ -224,6 +254,8 @@ async function enviarPlan(deps) {
     vistosTexto.add(textoNorm);
     if (tel) vistosTel.add(tel);
     if (!motivo && t === 'N' && (it.lastOutreachSentAt || CERRADOS.has(it.stage))) motivo = 'ya contactado o cerrado';
+    const antes = enviados[it.prospectId];
+    if (!motivo && t === 'N' && antes && antes.nuevo) motivo = `ya se le envió el ${antes.nuevo}`;
     if (!motivo && t === 'N' && nuevos >= maxNuevos) motivo = `ya van ${maxNuevos} nuevos hoy`;
     if (!motivo && t !== 'N' && String(it.lastOutreachSentAt || '').slice(0, 10) === today) motivo = 'ya se le escribió hoy';
     if (motivo) { saltar(motivo); continue; }
@@ -331,6 +363,6 @@ function resumen(r, today, extra) {
 }
 
 module.exports = {
-  enviarPlan, motivoDeSalto, traeOferta, fechaQueNoCuadra, celularColombiano, ventana, bogota, fileStore, seguimientosEnviados,
+  enviarPlan, motivoDeSalto, traeOferta, fechaQueNoCuadra, celularColombiano, ventana, bogota, fileStore, seguimientosEnviados, interruptor,
   leerPlan, guardarPlan, planFile, dosDiasHabiles, resumen, MAX_NUEVOS, MAX_SEGUIMIENTOS
 };

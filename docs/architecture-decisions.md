@@ -1215,3 +1215,30 @@ una muestra de una sola cuenta: si un reel castigado rinde mejor, se cambia el c
 
 En fácil: un concurso con el jurado de espaldas. Técnico: *best-of-n* con evaluación a ciegas (*blind evaluation*) y
 *LLM-as-a-judge* opcional. Truco: "cata a ciegas": el juez prueba el vino sin ver la etiqueta.
+
+## ADR-067: el envío de ventas se prende en el servidor y manda también lo aprobado a mano (30 dic 2026)
+
+**Contexto.** El envío por WhatsApp seguía saliendo de una tarea en el PC de Johan. El 29 de diciembre el PC no estaba
+conectado y un mensaje que él ya había aprobado no salió. Johan pidió pasar ese proceso a un computador que no se apague.
+El envío del servidor (ADR-018) estaba listo pero apagado, y tenía dos huecos: solo leía el plan de las 6 a. m. (un mensaje
+aprobado a mano no estaba ahí) y prenderlo exigía cambiar el `.env` del PC y volver a instalar.
+
+**Decisión.**
+- `services/ventasAprobados.js` lee del CRM los prospectos cuyo próximo paso empieza por "Aprobado" o "Johan dijo que sí" y
+  toma el texto de su nota `APROBADO: …` (o de la nota `PLAN <fecha> N<n>: …`). Hacen falta la marca Y la nota. Salen de
+  primeros, con las mismas validaciones, pausas y tope diario del plan.
+- El interruptor es `data/ventas_envio.json` y se mueve con `--prender` / `--apagar`. Manda sobre `VENTAS_ENVIO`. Si el
+  archivo está dañado, cuenta como apagado.
+- `--revisar` muestra interruptor, conexión del 313, plan y aprobados, sin teléfonos ni nombres y sin mandar nada.
+- No se le escribe dos veces al mismo negocio como nuevo aunque el CRM no haya alcanzado a anotar el envío: se mira también
+  `data/ventas_enviados.json`.
+- No sale nada en los festivos de fecha fija. Los que se mueven al lunes quedan pendientes.
+
+**Por qué no se leen las notas de todos.** Serían cientos de llamadas al CRM (problema N+1); el próximo paso ya viene en la
+lista y dice a quién mirar.
+
+**Riesgo.** Sigue siendo una API no oficial (ver ADR-018): pocos mensajes al día y parada ante cualquier aviso. Y solo puede
+estar prendido uno de los dos envíos, el del servidor o el de Cowork; si no, sale doble.
+
+En fácil: un interruptor de la luz al lado de la puerta, no en la casa del vecino. Técnico: *feature flag* persistente en el
+servidor.
