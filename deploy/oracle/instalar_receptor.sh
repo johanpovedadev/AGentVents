@@ -24,7 +24,7 @@ REDIS_DIR=$HOME/lion-redis
 REDIS_PUERTO=6380
 PUERTO=8110
 
-leer() { grep -hE "^$1=" "$2" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '\r"'"'"; }
+leer() { { grep -hE "^$1=" "$2" 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | tr -d '\r"'"'"; }
 poner() { grep -qE "^$1=" "$ENV_AGV" || printf '%s=%s\n' "$1" "$2" >> "$ENV_AGV"; }
 libre() { ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 
@@ -39,18 +39,30 @@ fi
 "$VENV/bin/pip" install -q -r "$AGV/receptor/requirements.txt"
 
 echo "== 2. Redis (la fila)"
-if ! sudo -n docker ps --format '{{.Names}}' | grep -qx lion-redis; then
+mkdir -p "$REDIS_DIR"; chmod 700 "$REDIS_DIR"
+if [ ! -f "$REDIS_DIR/redis.conf" ]; then
+  # La clave va en un archivo, no en la línea de comandos (ahí la vería cualquiera con ps).
+  printf 'requirepass %s\nappendonly yes\nmaxmemory 96mb\nmaxmemory-policy noeviction\n' "$(openssl rand -hex 24)" > "$REDIS_DIR/redis.conf"
+fi
+# Redis corre dentro del contenedor con su propio usuario (uid 999), no con el de este servidor: el archivo tiene que
+# poder leerlo cualquiera (644). Lo protege la carpeta, que solo abre este usuario (700). Con 600, Redis no arrancaba
+# y el contenedor quedaba reiniciándose (30 dic 2026).
+chmod 644 "$REDIS_DIR/redis.conf"
+ESTADO_REDIS=$(sudo -n docker inspect -f '{{.State.Status}}' lion-redis 2>/dev/null || true)
+if [ "$ESTADO_REDIS" != running ]; then
+  # No existe, o existe pero está parado o reiniciándose: se crea de nuevo (los datos quedan en el volumen).
+  [ -n "$ESTADO_REDIS" ] && { echo "   lion-redis estaba '$ESTADO_REDIS': lo creo de nuevo"; sudo -n docker rm -f lion-redis >/dev/null 2>&1 || true; }
   if ! libre "$REDIS_PUERTO"; then echo "   El puerto $REDIS_PUERTO está ocupado: no arranco Redis (regla 6)."; exit 78; fi
-  mkdir -p "$REDIS_DIR"; chmod 700 "$REDIS_DIR"
-  if [ ! -f "$REDIS_DIR/redis.conf" ]; then
-    # La clave va en un archivo que solo lee este usuario, no en la línea de comandos (ahí la vería cualquiera con ps).
-    umask 077
-    printf 'requirepass %s\nappendonly yes\nmaxmemory 96mb\nmaxmemory-policy noeviction\n' "$(openssl rand -hex 24)" > "$REDIS_DIR/redis.conf"
-  fi
-  sudo -n docker rm -f lion-redis >/dev/null 2>&1 || true
   sudo -n docker run -d --name lion-redis --restart unless-stopped -p "127.0.0.1:$REDIS_PUERTO:6379" --memory 128m \
     -v "$REDIS_DIR/redis.conf:/usr/local/etc/redis/redis.conf:ro" -v lion-redis-data:/data \
     redis:7-alpine redis-server /usr/local/etc/redis/redis.conf >/dev/null
+  sleep 3
+  ESTADO_REDIS=$(sudo -n docker inspect -f '{{.State.Status}}' lion-redis 2>/dev/null || true)
+  if [ "$ESTADO_REDIS" != running ]; then
+    echo "   Redis no arrancó (estado '$ESTADO_REDIS'). Últimas líneas:"; sudo -n docker logs --tail 5 lion-redis 2>&1 | sed 's/^/     /'
+    sudo -n docker stop lion-redis >/dev/null 2>&1 || true   # que no quede reiniciándose
+    exit 1
+  fi
 fi
 CLAVE_REDIS=$(sed -n 's/^requirepass //p' "$REDIS_DIR/redis.conf")
 poner REDIS_URL "redis://:$CLAVE_REDIS@127.0.0.1:$REDIS_PUERTO/0"
@@ -74,7 +86,8 @@ fi
 cd "$AGV"
 pm2 start deploy/oracle/ecosystem.oracle.config.js --only agentvents-receptor >/dev/null
 pm2 save >/dev/null
-sleep 4
+# Espera hasta 30 s: la primera conexión a Neon y a Redis puede tardar más que un reinicio normal.
+for _ in $(seq 1 15); do curl -fsS -m 5 "http://127.0.0.1:$PUERTO/salud" >/dev/null 2>&1 && break; sleep 2; done
 if curl -fsS -m 5 "http://127.0.0.1:$PUERTO/salud"; then
   echo; echo "Listo: receptor en 127.0.0.1:$PUERTO. WhatsApp todavía llega directo a la escucha."
   echo "Para que pase por el receptor: bash $AGV/deploy/oracle/cambiar_webhook_313.sh receptor"

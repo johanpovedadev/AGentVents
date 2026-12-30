@@ -54,7 +54,15 @@ if [ "$modo" = apagado ]; then
 fi
 
 # --- instalado o prendido: que exista y esté corriendo -----------------------------------------------------------------
-if [ ! -x "$VENV_PY" ] || ! corriendo; then
+# Una instalación que había fallado y ya contesta (por ejemplo, se arregló en otra vuelta): se avisa y se limpia.
+if [ -f "$FALLO_INST_F" ] && [ -x "$VENV_PY" ] && corriendo && sano; then
+  rm -f "$FALLO_INST_F"
+  echo "RESUMEN: el receptor ya quedó instalado y contesta (modo $modo)."
+fi
+
+# También si la instalación anterior falló y sigue sin contestar: PM2 lo puede mostrar "online" reiniciándose solo,
+# pero lo que faltaba (por ejemplo Redis) solo lo arregla el instalador.
+if [ ! -x "$VENV_PY" ] || ! corriendo || { [ -f "$FALLO_INST_F" ] && ! sano; }; then
   if bash "$INSTALAR" > "$ESTADO/receptor_instalar.log" 2>&1; then
     rm -f "$FALLO_INST_F"
     echo "RESUMEN: receptor instalado y prendido en el servidor (modo $modo)."
@@ -62,7 +70,8 @@ if [ ! -x "$VENV_PY" ] || ! corriendo; then
     [ "$ruta" = receptor ] && poner_ruta directo
     if [ ! -f "$FALLO_INST_F" ]; then
       touch "$FALLO_INST_F"
-      echo "AVISO: no pude instalar el receptor (lo vuelvo a intentar cada 10 minutos). WhatsApp sigue por la ruta directa. Detalle en ~/lion-stack/auto/estado/receptor_instalar.log"
+      motivo=$(grep -v '^\s*$' "$ESTADO/receptor_instalar.log" 2>/dev/null | tail -n1 | sed 's/^[[:space:]]*//' | cut -c1-200)
+      echo "AVISO: no pude instalar el receptor (lo vuelvo a intentar cada 10 minutos). WhatsApp sigue por la ruta directa.${motivo:+ Última línea: $motivo} Detalle en ~/lion-stack/auto/estado/receptor_instalar.log"
     fi
     exit 0
   fi
