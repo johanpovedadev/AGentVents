@@ -83,8 +83,60 @@ test('se cansa después del máximo de intentos', async () => {
   let r;
   for (let i = 0; i < MAX_INTENTOS; i += 1) r = await subirElDeHoy({ env, meta, ahora: dia(29) });
   assert.equal(r.avisar, true);
-  await subirElDeHoy({ env, meta, ahora: dia(30) });
-  assert.equal(meta.llamadas.length, MAX_INTENTOS);
+  await subirElDeHoy({ env, meta, ahora: dia(29, 21) });
+  assert.equal(meta.llamadas.length, MAX_INTENTOS, 'ese día no insiste más');
+});
+
+const SIN_PERMISO = { success: false, error: 'Facebook (crear foto del carrusel) respondió 403: (#200) pages_manage_posts' };
+
+test('la red que quedó debiendo por un permiso se recupera al final, sin repetir la otra ni correr la fila', async () => {
+  const { env } = armar({ '1-a': {}, '2-b': {} });
+  const meta = metaFalso({ fb: Array(MAX_INTENTOS).fill(SIN_PERMISO) });
+  let r;
+  for (let i = 0; i < MAX_INTENTOS; i += 1) r = await subirElDeHoy({ env, meta, ahora: dia(29, 17 + i) });
+  assert.match(r.texto, /no lo subas a mano/);
+  assert.match((await subirElDeHoy({ env, meta, ahora: dia(30) })).texto, /2-b.*instagram y facebook/, 'el nuevo sale en su día');
+  assert.equal((await subirElDeHoy({ env, meta, ahora: dia(30, 18) })).avisar, false, 'sigue siendo uno por día');
+  const antes = meta.llamadas.length;
+  r = await subirElDeHoy({ env, meta, ahora: dia(31) });
+  assert.equal(r.success, true);
+  assert.deepEqual(meta.llamadas.slice(antes).map((l) => [l[0], l[1].texto]), [['facebook', 'Texto de 1-a']]);
+  assert.equal(JSON.parse(fs.readFileSync(env.CARRUSELES_ESTADO, 'utf8'))['1-a'].frenado, undefined);
+  assert.match((await subirElDeHoy({ env, meta, ahora: () => new Date('2027-01-01T17:30:00Z') })).texto, /No hay carruseles/);
+});
+
+test('recupera el estado que ya dejó el servidor el 29 dic, por turnos y con tope', async () => {
+  const { env } = armar({ '1-a': {}, '2-b': {} });
+  const deuda = (d) => ({ redes: { instagram: 'ig' }, intentos: 4, dia: d, frenado: `facebook: ${SIN_PERMISO.error}` });
+  fs.mkdirSync(path.dirname(env.CARRUSELES_ESTADO), { recursive: true });
+  fs.writeFileSync(env.CARRUSELES_ESTADO, JSON.stringify({ '1-a': deuda('2026-12-29'), '2-b': deuda('2026-12-30') }));
+  const meta = metaFalso({ fb: Array(99).fill(SIN_PERMISO) });
+  for (let i = 0; i < 30; i += 1) await subirElDeHoy({ env, meta, ahora: () => new Date(Date.UTC(2027, 0, 1 + i, 17, 30)) });
+  assert.deepEqual(meta.llamadas.slice(0, 4).map((l) => l[1].texto), ['Texto de 1-a', 'Texto de 2-b', 'Texto de 1-a', 'Texto de 2-b']);
+  assert.equal(meta.llamadas.length, 14, 'siete vueltas por carrusel y para');
+  assert.equal(meta.llamadas.some((l) => l[0] === 'instagram'), false);
+});
+
+test('un fallo dudoso no se recupera nunca, aunque la otra red haya fallado antes de publicar', async () => {
+  const { env } = armar({ '1-a': {} });
+  const meta = metaFalso({ ig: [{ success: false, error: 'Instagram (publicar) respondió 500: x' }], fb: [SIN_PERMISO] });
+  await subirElDeHoy({ env, meta, ahora: dia(29) });
+  assert.match((await subirElDeHoy({ env, meta, ahora: dia(30) })).texto, /No hay carruseles/);
+  assert.equal(meta.llamadas.length, 2);
+});
+
+test('si el servidor corta la vuelta mientras publica, no lo sube dos veces', async () => {
+  const { env } = armar({ '1-a': {} });
+  const meta = metaFalso();
+  let visto;
+  const cortado = { ...meta, publishInstagramCarousel: async () => { visto = fs.readFileSync(env.CARRUSELES_ESTADO, 'utf8'); throw new Error('x'); } };
+  await subirElDeHoy({ env, meta: cortado, ahora: dia(29) });
+  assert.equal(JSON.parse(visto)['1-a'].enCurso, 'instagram', 'queda anotado antes de llamar a Meta');
+  fs.writeFileSync(env.CARRUSELES_ESTADO, visto); // así queda el disco si el proceso muere ahí
+  const r = await subirElDeHoy({ env, meta, ahora: dia(29, 18) });
+  assert.deepEqual(meta.llamadas.map((l) => l[0]), ['facebook'], 'Instagram no se toca; Facebook sí sale');
+  assert.equal(r.avisar, true);
+  assert.match(r.texto, /mira primero si salió/);
 });
 
 test('pausa, simulación, sin dirección pública y estado dañado', async () => {

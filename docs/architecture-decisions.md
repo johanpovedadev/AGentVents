@@ -1165,7 +1165,15 @@ por pieza y nada lo subía a una hora.
    El día se anota antes de publicar y cada red se marca apenas sale (idempotencia por red).
 4. **Reintentos solo cuando es seguro:** si Meta falla al preparar las láminas, se intenta a la 1:30, 2:30 y 3:30. Si falla
    justo al publicar, no se sabe si salió: se frena y Jarvis avisa.
-5. **Facebook** recibe las fotos en una sola publicación (`attached_media`). **TikTok no:** su API de fotos exige verificar
+   *Ampliado el 29 dic:* el primero salió en Instagram y falló en Facebook porque al token le faltaba
+   `pages_manage_posts`. Ese fallo es de antes de publicar, así que la red que quedó debiendo se recupera sola cuando no
+   quedan carruseles nuevos: una por día, por turnos, máximo 7 vueltas. Un fallo dudoso sigue frenado.
+   *Ampliado el 30 dic:* el segundo se frenó al primer fallo de las 12:30. PM2 no registra una tarea sin prenderla, así
+   que cada actualización del servidor la corría un instante y gastaba un intento (3 actualizaciones más la vuelta de las
+   12:30 dan los 4). Ahora `instalar_agentvents.sh` deja la marca `.registrando` y `scripts/conRegistro.js` no trabaja
+   mientras exista. `autostart: false` no sirve: en PM2 7 la tarea tampoco corre a su hora. Además, cada red se anota
+   antes de llamar a Meta; si la vuelta se corta ahí, esa red se frena en vez de publicarse dos veces.
+5. **Facebook** recibe las fotos en una sola publicación (`attached_media`) y necesita `pages_manage_posts` en el token. **TikTok no:** su API de fotos exige verificar
    el dominio de donde baja las imágenes, así que esos se suben a mano.
 
 **Costo.** Cero tokens de IA.

@@ -9,6 +9,9 @@ Cada carpeta lleva:
 - `redes`: `instagram`, `facebook` o las dos.
 - `aprobado.txt`: el sí de Johan a ese carrusel, con la fecha. **Sin este archivo no sale.**
 
+Si una red falla antes de publicar (por ejemplo, falta un permiso), se recupera sola cuando terminen los nuevos: no lo
+subas a mano, porque saldría dos veces.
+
 Ver cuál saldría hoy, sin publicar: `node scripts/carruselDelDia.js --simular`.
 Pausar uno: borrar su `aprobado.txt`. Pausar todo: `CARRUSELES_AUTO=0` en el `.env` del servidor.
 Los diseños editables están en la carpeta `agente-redes/carruseles/fuente` del proyecto en Claude.
