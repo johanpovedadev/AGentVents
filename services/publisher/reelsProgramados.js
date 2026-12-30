@@ -13,12 +13,15 @@
  *   - Se anota antes de publicar. Si Meta falla al crear el reel se reintenta en la vuelta siguiente (máx.
  *     MAX_INTENTOS); si falla al publicar no se sabe si salió, así que se frena y se avisa.
  *   - Pausa: REELS_PROGRAMADOS_AUTO=0 en el .env.
+ *   - Escogedor del día (ADR-067): si existe data/programados/seleccion/AAAA-MM-DD.json, ESE día salen los 3 que escogió
+ *     el escogedor (selectorReels.js) en vez de los del plan. Un video del plan que ya salió otro día no se vuelve a pedir.
  */
 const nodeFs = require('node:fs');
 const path = require('node:path');
 const queue = require('./queue');
 const { publishQueued } = require('./publishQueued');
 const { diaBogota, leerEstado } = require('./carruseles');
+const { leerSelecciones } = require('./selectorReels');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const MAX_INTENTOS = 4;
@@ -29,7 +32,8 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/;
 function rutas(env = process.env) {
   return {
     plan: env.PROGRAMADOS_PLAN || path.join(RAIZ, 'contenido', 'programados', 'plan.json'),
-    estado: env.PROGRAMADOS_ESTADO || path.join(RAIZ, 'data', 'programados', 'estado.json')
+    estado: env.PROGRAMADOS_ESTADO || path.join(RAIZ, 'data', 'programados', 'estado.json'),
+    seleccion: env.PROGRAMADOS_SELECCION_DIR || path.join(RAIZ, 'data', 'programados', 'seleccion')
   };
 }
 
@@ -52,6 +56,18 @@ function leerPlan(archivo, fs = nodeFs) {
 }
 
 const clave = (r) => `${r.dia} ${r.hora} ${r.video}`;
+
+/**
+ * La agenda que vale: el día que tiene selección del escogedor usa esa selección; los demás días, el plan. Además, una
+ * fila del plan cuyo video ya salió en otra fecha (porque el escogedor lo adelantó) se quita, para no esperarlo por
+ * siempre ni avisar que "no salió". Puro.
+ */
+function agendaEfectiva(planReels, selecciones = {}, estado = {}) {
+  const yaSalieron = new Set(Object.entries(estado).filter(([k, e]) => !k.startsWith('_') && e && e.publicado).map(([k]) => k.split(' ').pop()));
+  const delPlan = planReels.filter((r) => !selecciones[r.dia]).filter((r) => !(yaSalieron.has(r.video) && !(estado[clave(r)] || {}).publicado));
+  const escogidos = Object.values(selecciones).flat().filter((r) => /^[a-z0-9-]+$/.test(r.video || '') && DIA.test(r.dia || '') && HORA.test(r.hora || ''));
+  return [...delPlan, ...escogidos];
+}
 
 /** La pieza de la bandeja que corresponde a un video (puede traer la fecha adelante: 2026-12-30_tiza-pausa.mp4). */
 function buscarEnBandeja(video, lista) {
@@ -86,8 +102,10 @@ function guardarEstado(archivo, estado, fs = nodeFs) {
 async function vuelta({ env = process.env, fs = nodeFs, ahora = () => new Date(), d = queue.dirs(env.PUBLICAR_DIR || undefined), publicar = publishQueued, simular = false } = {}) {
   if (env.REELS_PROGRAMADOS_AUTO === '0') return { success: true, texto: 'Reels programados en pausa (REELS_PROGRAMADOS_AUTO=0).', avisar: false };
   const r = rutas(env);
-  const { reels, malos } = leerPlan(r.plan, fs);
+  const plan = leerPlan(r.plan, fs);
+  const malos = plan.malos;
   const estado = leerEstado(r.estado, fs);
+  const reels = agendaEfectiva(plan.reels, leerSelecciones(r.seleccion, fs), estado);
   const ya = ahora();
   const hoy = diaBogota(ya);
   const lineas = [];
@@ -140,4 +158,4 @@ async function vuelta({ env = process.env, fs = nodeFs, ahora = () => new Date()
   return { success: false, texto: lineas.join('\n'), avisar: true };
 }
 
-module.exports = { vuelta, leerPlan, elegir, buscarEnBandeja, perdidos, horaBogota, rutas, MAX_INTENTOS };
+module.exports = { vuelta, leerPlan, agendaEfectiva, elegir, buscarEnBandeja, perdidos, horaBogota, rutas, MAX_INTENTOS };
