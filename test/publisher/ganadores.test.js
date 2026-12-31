@@ -307,3 +307,44 @@ test('script: avisa por Jarvis solo con --telegram y con algo que decir; un erro
   assert.equal(r.success, false);
   assert.deepEqual(mensajes, ['🏆 hay', '⚠️ El buscador de reels ganadores no pudo correr: boom']);
 });
+
+test('confirmarSubido: Johan dice cuál subió y va a las otras redes una sola vez, aunque no pase la meta', async () => {
+  const { env, d } = armar({
+    estado: ESTADO,
+    contenido: CONTENIDO,
+    publicados: { '2026-12-29_tiza-en-visto.mp4': { txt: 'Comenta CITAS', gancho: '¿Cuántos dejaste en visto?' } }
+  });
+  const publicar = publicarFalso();
+  const r = await g.confirmarSubido('cuantos dejaste', { env, d, publicar, ahora: AHORA });
+  assert.equal(r.success, true);
+  assert.match(r.texto, /ya está en TikTok \(borrador\) y YouTube \(Short privado\)/);
+  assert.deepEqual(publicar.llamadas[0].redes, ['tiktok', 'youtube']);
+  const guardado = JSON.parse(fs.readFileSync(env.GANADORES_ARCHIVO, 'utf8')).ganadores[0];
+  assert.equal(guardado.igId, 'ig-tiza');
+  assert.ok(guardado.confirmadoPorJohan);
+  const otra = await g.confirmarSubido('TIZA-EN-VISTO', { env, d, publicar, ahora: AHORA });
+  assert.match(otra.texto, /ya estaba en/);
+  assert.equal(publicar.llamadas.length, 1, 'no se sube dos veces');
+});
+
+test('confirmarSubido: sin texto lista, si no hay o hay varios pregunta, y GUÍA no se sube', async () => {
+  const { env, d } = armar({ estado: ESTADO, contenido: CONTENIDO });
+  const publicar = publicarFalso();
+  assert.match((await g.confirmarSubido('', { env, d, publicar })).texto, /Dime cuál subiste[\s\S]*lion-9-47/);
+  assert.match((await g.confirmarSubido('no existe nada', { env, d, publicar })).texto, /No encontré/);
+  assert.match((await g.confirmarSubido('e', { env, d, publicar })).texto, /¿Cuál subiste\?/);
+  const guia = await g.confirmarSubido('bots', { env, d, publicar });
+  assert.equal(guia.success, false);
+  assert.match(guia.texto, /GUÍA/);
+  assert.equal(publicar.llamadas.length, 0);
+  assert.match((await g.confirmarSubido('bots', { env: { ...env, GANADORES_REDES: 'instagram' }, d, publicar })).texto, /vacío/);
+});
+
+test('script --subi: pasa las palabras y siempre avisa en Jarvis', async () => {
+  const avisos = [];
+  let pedido = null;
+  const r = await main(['--subi', 'llegó', '30', '--telegram'], { subi: async (q) => { pedido = q; return { success: true, texto: 'listo' }; }, avisar: async (t) => avisos.push(t) });
+  assert.equal(pedido, 'llegó 30');
+  assert.equal(r.texto, 'listo');
+  assert.deepEqual(avisos, ['listo']);
+});
