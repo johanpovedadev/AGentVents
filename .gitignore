@@ -42,3 +42,7 @@ __pycache__/
 *.pyc
 .venv/
 .registrando
+
+# Informes con cifras de las redes y del negocio: solo en el servidor (y por Jarvis), nunca en este repo público
+data/informes/
+docs/analisis/
