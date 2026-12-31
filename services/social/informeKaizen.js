@@ -1,5 +1,8 @@
+const nodeFs = require('node:fs');
+const path = require('node:path');
 const diag = require('./diagnosticoReels');
 const registro = require('./registroExperimentos');
+const formatos = require('./formatos');
 
 /**
  * Informe Kaizen de los reels (ADR-071, 30 dic 2026). Hoy lo arma Claude; después lo manda Jarvis cada día.
@@ -85,6 +88,23 @@ function seccionVirales(virales = []) {
   ];
 }
 
+function seccionNormales(normales = []) {
+  if (!normales.length) return [];
+  const top = [...normales].sort((a, b) => (diag.num(b.reach) ?? diag.num(b.views) ?? 0) - (diag.num(a.reach) ?? diag.num(a.views) ?? 0)).slice(0, 5);
+  return [
+    `Publicaciones normales (últimos 14 días), las ${top.length} de más alcance:`,
+    ...top.map((n, i) => {
+      const extra = [
+        diag.num(n.reach) !== null ? `${cifra(n.reach)} personas` : null,
+        diag.num(n.shares) ? `${cifra(n.shares)} enviados` : null,
+        diag.num(n.saves) ? `${cifra(n.saves)} guardados` : null,
+        diag.num(n.skipRate) !== null ? `se va el ${Math.round(n.skipRate * 100)} % en 3 s` : null
+      ].filter(Boolean).join(', ');
+      return `${i + 1}. "${n.titular}": ${vistasTexto(n.views)}${extra ? ` (${extra})` : ''}`;
+    })
+  ];
+}
+
 function seccionHora(audiencia, opciones) {
   const franja = audiencia && audiencia.enLinea ? diag.mejorFranja(audiencia.enLinea, opciones) : null;
   if (!franja) return ['Mejor hora: no se leyó cuándo se conectan tus seguidores (Instagram lo da por la API con 100 seguidores o más).'];
@@ -101,8 +121,9 @@ function seccionSeguidores(audiencia) {
  * Arma el informe. datos: { reels, virales, experimentos, audiencia, ahora, zonaFuenteH }.
  * Devuelve { texto, lote, experimentos } (experimentos con el veredicto recalculado).
  */
-function armarInforme({ reels = [], virales = [], experimentos = [], audiencia = null, ahora = Date.now(), zonaFuenteH } = {}) {
+function armarInforme({ reels = [], normales = [], virales = [], experimentos = [], audiencia = null, ahora = Date.now(), zonaFuenteH } = {}) {
   const lote = diag.diagnosticarLote(reels, { ahora });
+  const comp = formatos.compararFormatos(reels.filter((r) => r.video), { ahora });
   const exps = registro.recalcular(experimentos, { ruido: lote.ruido });
   const fecha = new Date(ahora - 5 * 3600000).toISOString().slice(0, 10);
   const partes = [
@@ -110,6 +131,8 @@ function armarInforme({ reels = [], virales = [], experimentos = [], audiencia =
     '',
     ...seccionReels(lote),
     '',
+    ...(reels.some((r) => r.video) ? [...formatos.lineasFormatos(comp), ''] : []),
+    ...(normales.length ? [...seccionNormales(normales), ''] : []),
     ...seccionVirales(virales),
     '',
     'Experimentos:',
@@ -118,7 +141,7 @@ function armarInforme({ reels = [], virales = [], experimentos = [], audiencia =
     ...seccionHora(audiencia, zonaFuenteH === undefined ? {} : { zonaFuenteH }),
     ...seccionSeguidores(audiencia)
   ];
-  return { texto: partes.join('\n'), lote, experimentos: exps };
+  return { texto: partes.join('\n'), lote, formatos: comp, experimentos: exps };
 }
 
 const SQL_REELS = `
@@ -163,4 +186,65 @@ async function cargarDesdeBase(db, tenantId, { dias = 7, ahora = Date.now() } = 
   return { reels, virales };
 }
 
-module.exports = { armarInforme, cargarDesdeBase, QUE_CAMBIAR, NOMBRE_ETAPA };
+const DIAS_ATRAS = 14;
+
+/** Primera línea de un texto, corta: el "titular" de una publicación normal. */
+function titularDe(caption) {
+  const linea = String(caption || '').split('\n').map((l) => l.trim()).find(Boolean) || 'sin texto';
+  return linea.length > 60 ? `${linea.slice(0, 57)}...` : linea;
+}
+
+/**
+ * Lo que corre en el servidor (ADR-072): los reels de prueba que subió la agenda (con su id de Instagram) y tus
+ * publicaciones normales, todo medido en vivo por la Graph API. Una llamada por reel; nada se guarda en la base.
+ * deps: { env, fs, ahora, d (carpetas de la bandeja), medir (métricas de un reel por id), propias (tus publicaciones) }.
+ */
+async function cargarDelServidor({ env = process.env, fs = nodeFs, ahora = Date.now(), d, medir, propias } = {}) {
+  const ganadores = require('../publisher/ganadores');
+  const { leerEstado } = require('../publisher/carruseles');
+  const queue = require('../publisher/queue');
+  const cfg = ganadores.config(env);
+  const dirs = d || queue.dirs(env.PUBLICAR_DIR || undefined);
+  const medirReel = medir || require('../salon/metricas').metricasReel;
+  const desde = ahora - DIAS_ATRAS * 86400000;
+  const publicados = ganadores.reelsPublicados({ estado: leerEstado(cfg.estado, fs), d: dirs, fs })
+    .filter((r) => new Date(r.publicadoEn).getTime() >= desde);
+  const reels = [];
+  const errores = [];
+  for (const r of publicados) {
+    const m = await medirReel(r.igId, { env });
+    if (m.error) errores.push(r.video);
+    reels.push({ titular: r.video, video: r.video, mediaId: r.igId, publishedAt: r.publicadoEn, publicadoEn: r.publicadoEn,
+      views: m.views, reach: m.reach, likes: m.likes, comments: m.comments, shares: m.shares, saves: m.saves, avgWatchS: m.avgWatchS, skipRate: m.skipRate ?? null });
+  }
+  let normales = [];
+  try {
+    const ids = new Set(publicados.map((r) => r.igId));
+    const lista = await (propias || require('./connectors/instagram').fetchPropias)({ limite: 15 });
+    normales = lista
+      .filter((m) => !ids.has(String(m.platformMediaId)) && (!m.publishedAt || new Date(m.publishedAt).getTime() >= desde))
+      .map((m) => ({ titular: titularDe(m.caption), ...m.metrics, publishedAt: m.publishedAt }));
+  } catch (_) { /* sin llaves o sin red: el informe sale sin normales */ }
+  return { reels, normales, errores };
+}
+
+const DIAS_GUARDADO = 30;
+
+/**
+ * Guarda el informe del día en el servidor (texto liviano) y borra los de más de 30 días. Nunca va al repo: la carpeta
+ * data/informes está en .gitignore (las cifras son solo de Johan). Devuelve la ruta.
+ */
+function guardarInforme(texto, { dir = path.join(__dirname, '..', '..', 'data', 'informes'), fs = nodeFs, ahora = Date.now(), dias = DIAS_GUARDADO } = {}) {
+  fs.mkdirSync(dir, { recursive: true });
+  const fecha = new Date(ahora - 5 * 3600000).toISOString().slice(0, 10);
+  const archivo = path.join(dir, `kaizen-${fecha}.txt`);
+  fs.writeFileSync(archivo, `${texto}\n`);
+  const limite = new Date(ahora - 5 * 3600000 - dias * 86400000).toISOString().slice(0, 10);
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^kaizen-(\d{4}-\d{2}-\d{2})\.txt$/.exec(f);
+    if (m && m[1] < limite) fs.unlinkSync(path.join(dir, f));
+  }
+  return archivo;
+}
+
+module.exports = { armarInforme, cargarDesdeBase, cargarDelServidor, guardarInforme, titularDe, QUE_CAMBIAR, NOMBRE_ETAPA };

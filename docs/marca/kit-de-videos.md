@@ -41,8 +41,8 @@ de sus reels de prueba en Instagram (captura del 29 dic). Antes de armar un reel
 
 **No se vuelve a hacer:**
 1. **Videos de más de 25 s.** Los de 30 a 51 s se quedaron entre 8 y 218 vistas. Meta: 18 a 22 s. *Ojo (30 dic): "Mientras
-   pintabas" (51 s) subió a 221 vistas y hoy es el reel de prueba con más vistas; esta regla pasa a prueba (E6 del
-   registro de experimentos) hasta tener la tasa de salto y el tiempo visto.*
+   pintabas" (51 s) quedó entre los reels de prueba con más vistas y con el mejor gancho; esta regla pasa a prueba (E6
+   del registro de experimentos) hasta tener la tasa de salto y el tiempo visto de más reels.*
 2. **Título fijo al empezar** (letrero quieto o caja de subtítulo en el primer cuadro). El primer cuadro ya se mueve.
 3. **Lion quieto o pequeño.** Lion se mueve en cada escena (salta, mira, se asusta) y sale grande con la solución.
 4. **Frases abstractas** como "tu negocio cambia cuando entiendes esto". El gancho es una escena concreta que la dueña
@@ -182,15 +182,16 @@ Los videos apartados están en `contenido/descartados/` con su razón.
 
 ## Informe Kaizen y registro de experimentos (30 dic 2026, ADR-071)
 **En fácil:** antes de cambiar un reel, mira dónde se cayó el anterior. El informe lo dice por partes: si Instagram no lo
-repartió (0 a 12 vistas: repetido, letrero quieto, fecha especial), si se fueron en los primeros 3 s (el gancho), si no
-lo vieron hasta el final (la historia) o si lo vieron pero nadie lo mandó ni lo guardó (la señal). Con 100 a 250 vistas
-no hay ganador: el mismo reel sacó 58 y 188. Lo que se prueba queda en `contenido/experimentos/registro.json` con su
+repartió (casi nadie lo vio: repetido, letrero quieto, fecha especial), si se fueron en los primeros 3 s (el gancho), si no
+lo vieron hasta el final (la historia) o si lo vieron pero nadie lo mandó ni lo guardó (la señal). Con pocas vistas no
+hay ganador: el mismo reel puede sacar el triple en una subida que en otra. Lo que se prueba queda en el registro de experimentos con su
 probabilidad antes de probar y su veredicto después.
 
 ```
-pnpm kaizen -- --capturas contenido/experimentos/capturas-2026-12-30.json
+pnpm kaizen                                (en Oracle: mide en vivo y manda a Jarvis)
+pnpm kaizen -- --capturas capturas.json    (números de capturas, archivo fuera del repo)
 pnpm kaizen -- --anotar E2 --lado prueba --reel tiza-plantada --valor 2
-pnpm kaizen -- --telegram --guardar        (en Oracle: base y API)
+pnpm kaizen -- --telegram --guardar        (lo que corre a las 8:45 p. m.)
 ```
 
 **Técnico:** embudo de retención por etapas contra referencias públicas, umbral de ruido sacado de duplicados y A/B

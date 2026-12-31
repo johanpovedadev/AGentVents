@@ -74,6 +74,10 @@ const tareas = [
   // TikTok borrador y YouTube privado) y GANADORES_SEMILLA=1 (el video del día parte del ganador) siguen apagados.
   conRegistro('ganadores', { name: 'agentvents-ganadores', script: 'scripts/ganadores.js', args: '--telegram', cron_restart: '30 20 * * *',
     env: { GANADORES_REELS: 'avisar' } }),
+  // Informe Kaizen (31 dic 2026, ADR-072): 8:45 p. m., después de los ganadores. Mide en vivo los reels de prueba y tus
+  // publicaciones normales, dice qué formato va ganando (con probabilidad) y qué mandar mañana, y te lo manda a Jarvis.
+  // Guarda el texto en data/informes (se borra a los 30 días); nada va al repo. Sin IA.
+  conRegistro('kaizen', { name: 'agentvents-kaizen', script: 'scripts/informeKaizen.js', args: '--telegram --guardar', cron_restart: '45 20 * * *' }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 

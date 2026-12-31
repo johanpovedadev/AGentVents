@@ -351,10 +351,10 @@ CLI: `pnpm ganadores`.
 
 **En fácil:** cada reel de prueba se revisa por partes, en el orden en que la gente lo vive: ¿Instagram lo repartió?,
 ¿se quedaron en los primeros 3 s?, ¿lo vieron hasta el final?, ¿lo mandaron, lo guardaron o comentaron? El informe dice
-dónde se cae cada uno, cuál fue el mejor y si de verdad le ganó a los demás (el mismo reel subido dos veces sacó 58 y 188
-vistas, así que diferencias más chicas que eso son azar), qué cambiar en el próximo, los virales del día, la mejor hora
-para compartir el mejor reel y cuántos seguidores llegaron y se fueron. Las técnicas que probamos quedan en
-`contenido/experimentos/registro.json` con su veredicto: sirve, no sirve o no se sabe, y por qué. Además el video del día
+dónde se cae cada uno, cuál fue el mejor y si de verdad le ganó a los demás (el mismo reel subido dos veces puede sacar el
+triple de vistas en una que en otra, así que diferencias más chicas que eso son azar), qué cambiar en el próximo, los virales del día, la mejor hora
+para compartir el mejor reel y cuántos seguidores llegaron y se fueron. Las técnicas que probamos quedan en el registro
+de experimentos con su veredicto: sirve, no sirve o no se sabe, y por qué. Además el video del día
 ya no repite el mismo tutorial (hay 4 y se turnan) y, si el `.env` no trae palabras de búsqueda, busca virales con las
 del nicho. Uso: `pnpm kaizen -- --capturas archivo.json` (con números de capturas) o `pnpm kaizen -- --telegram` (con la
 base y la API). Sin IA.
@@ -367,6 +367,22 @@ seeing at least one comment at that view count. It adds the day's saved virals w
 slot from `online_followers`, and follows vs unfollows from `follows_and_unfollows`. Techniques are tracked as small A/B
 tests in a versioned JSON log with median-based verdicts. The daily video now rotates four tutorials and falls back to
 niche keywords when none are configured. CLI: `pnpm kaizen`. Zero AI cost.
+
+## Qué formato va ganando, con probabilidad (31 dic 2026, ADR-072)
+
+**En fácil:** cada día salen 3 reels de prueba: 2 del formato que mejor va (el firme) y 1 de un formato nuevo. Cuando un
+reel cumple 2 días, se mide. Con eso el informe dice, en porcentaje, qué tan probable es que el nuevo le gane al firme:
+con 90 % o más gana y pasa a ser el firme; con 20 % o menos no sirve y se prueba otro; en el medio se sigue probando,
+hasta 5 reels. Todos los días a las 8:45 p. m. el servidor mide en vivo tus reels de prueba y tus publicaciones normales,
+arma el informe y te lo manda por Jarvis. El informe y el registro con tus cifras se quedan solo en el servidor (texto
+liviano, se borra a los 30 días); el repo solo tiene el código y una plantilla sin cifras.
+
+**English:** *Which reel format wins, with a probability.* Each day ships 3 trial reels: 2 of the current best format and
+1 challenger. Once a reel is 48 h old it is measured live through the Graph API (views, reach, average watch time and
+the new `reels_skip_rate`). Formats are compared on log-views with a pooled standard deviation estimated from the data,
+and the report gives P(challenger > incumbent) from a normal approximation. Pre-registered stopping rules: promote at
+≥ 90 %, drop at ≤ 20 %, call it a tie after 5 reels. A PM2 cron job runs it nightly at 8:45 p.m., sends it via Telegram
+and keeps the text on the server for 30 days. Account figures never reach the public repository (`data/` is ignored).
 
 ## Automatizaciones (GitHub Actions)
 

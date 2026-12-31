@@ -69,8 +69,9 @@ services/
     ganchos.js           banco de ganchos: tipo de gancho, competencia o cuenta grande, validado si rindió 2× su creador (ADR-016)
     analytics.js         funciones puras: mediana, score atípico, cuadrantes
     diagnosticoReels.js  dónde se cae cada reel (reparto, gancho, historia, señal), ruido y mejor hora (ADR-071)
-    registroExperimentos.js  libreta de técnicas probadas con su veredicto (contenido/experimentos/registro.json)
-    informeKaizen.js     informe del día de los reels: el mejor y por qué, virales, experimentos, hora y seguidores (pnpm kaizen)
+    registroExperimentos.js  libreta de técnicas probadas con su veredicto (data/kaizen en el servidor; plantilla sin cifras en contenido/experimentos)
+    informeKaizen.js     informe del día de los reels: el mejor y por qué, formatos, normales, virales, hora y seguidores (pnpm kaizen)
+    formatos.js          qué formato va ganando, con probabilidad; 2 del firme y 1 nuevo por día (ADR-072)
     horarios.js          mejores horarios para publicar según TUS videos frente a lo normal de tu cuenta (ADR-036)
     collector.js         recolector diario
     commentAgent.js      agente de comentarios (respuesta, reintentos y bandeja de fallidos en social.comment_reply)

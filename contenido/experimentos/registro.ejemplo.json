@@ -1,6 +1,6 @@
 {
-  "_leeme": "Registro de experimentos de los reels (ADR-071). Cada técnica: qué esperamos (hipotesis), con qué se mide (metrica, tipo conteo o tasa, mejorSi sube o baja), los reels de control y de prueba con su valor, y el veredicto (sirve, no sirve, no se sabe) con su porqué. probabilidad es lo que le damos ANTES de probar (0 a 1), para ver después si acertamos. evidencia dice de dónde sale la idea. Se edita con pnpm kaizen -- --anotar o a mano; el informe recalcula los veredictos.",
-  "actualizado": "2026-12-30",
+  "_leeme": "Técnicas para probar en los reels (ADR-071 y ADR-072), SIN cifras: es la plantilla. El registro de verdad, con las vistas de cada reel, vive solo en el servidor (data/kaizen/registro.json, fuera del repo) y se crea copiando este archivo. Cada técnica: qué esperamos (hipotesis), con qué se mide (metrica, tipo conteo o tasa, mejorSi sube o baja), la probabilidad que le damos ANTES de probar (0 a 1), de dónde sale la idea (evidencia, solo fuentes públicas) y si acerca a un cliente.",
+  "actualizado": "2026-12-31",
   "experimentos": [
     {
       "id": "E1",
@@ -10,31 +10,13 @@
       "tipo": "conteo",
       "mejorSi": "sube",
       "probabilidad": 0.7,
-      "evidencia": "Las 6 versiones de 'Configura esto hoy en tu WhatsApp Business' sacaron 0 a 4 vistas; los reels distintos de esos días, 58 a 221.",
+      "evidencia": "Varias versiones casi iguales el mismo día casi no se repartieron; los reels distintos sí llegaron al primer lote.",
       "acercaCliente": "Sí, indirecto: sin reparto nadie ve la oferta.",
       "estado": "sirve",
+      "control": [],
+      "prueba": [],
       "cerradoAMano": true,
-      "porque": "6 de 6 versiones repetidas quedaron en 0 a 4 vistas y ningún reel distinto quedó por debajo de 58 (capturas del 30 dic). No es una prueba limpia (cambian otras cosas), pero la diferencia es de más de 10 veces.",
-      "control": [
-        {
-          "reel": "Configura esto hoy (6 versiones, mediana)",
-          "valor": 1
-        },
-        {
-          "reel": "Configura esto hoy (máximo)",
-          "valor": 4
-        }
-      ],
-      "prueba": [
-        {
-          "reel": "Cuántos dejaste",
-          "valor": 129
-        },
-        {
-          "reel": "Mientras pintabas",
-          "valor": 221
-        }
-      ]
+      "porque": "Lo que se vio con las versiones repetidas fue más de 10 veces peor que con los reels distintos."
     },
     {
       "id": "E2",
@@ -44,7 +26,7 @@
       "tipo": "conteo",
       "mejorSi": "sube",
       "probabilidad": 0.4,
-      "evidencia": "'Llegó 30 minutos tarde' fue nuestro mejor reel (385 vistas, 3 guardados) y sale de @divinestudiop1 (3,3 millones). En TikTok, la empleada de Nalu Skin que no atendió a una clienta 45 min tarde se volvió noticia porque la gente tomó partido.",
+      "evidencia": "Un reel de @divinestudiop1 sobre una clienta que llegó 30 minutos tarde pasó los 3 millones de vistas, y en TikTok el caso de una empleada de un spa que no atendió a una clienta 45 minutos tarde se volvió noticia porque la gente tomó partido.",
       "acercaCliente": "Sí: comentan dueñas de negocios con citas, que son las clientas.",
       "estado": "pendiente",
       "control": [],
@@ -100,33 +82,11 @@
       "tipo": "conteo",
       "mejorSi": "sube",
       "probabilidad": 0.5,
-      "evidencia": "Contradicción: el kit apartó 'Mientras pintabas' por durar 51 s, pero hoy es el reel de prueba con más vistas (221) y 'Lo que dicen de los bots' (34 s) le sigue con 219. 'Llegó 30' (21,7 s) sacó 385.",
+      "evidencia": "El kit pedía 18 a 22 s, pero uno de los reels de prueba más largos (51 s) fue de los que mejor engancharon: hay que medirlo con la tasa de salto y el tiempo visto, no solo con vistas.",
       "acercaCliente": "No directo: decide el formato.",
-      "estado": "en curso",
-      "control": [
-        {
-          "reel": "Mientras pintabas (51 s)",
-          "valor": 221
-        },
-        {
-          "reel": "Lo que dicen de los bots (34 s)",
-          "valor": 219
-        },
-        {
-          "reel": "Vivía amarrado (45 s)",
-          "valor": 188
-        }
-      ],
-      "prueba": [
-        {
-          "reel": "Llegó 30 (21,7 s)",
-          "valor": 385
-        },
-        {
-          "reel": "Te escribió a las 9:47 (24,6 s)",
-          "valor": 113
-        }
-      ]
+      "estado": "pendiente",
+      "control": [],
+      "prueba": []
     },
     {
       "id": "E7",
@@ -150,7 +110,7 @@
       "tipo": "conteo",
       "mejorSi": "sube",
       "probabilidad": 0.5,
-      "evidencia": "Los reels de prueba solo los ve gente que no te sigue; si les gusta, van al perfil. Hoy el perfil es de Ruta de Viaje Lion y su público es casi todo viajero.",
+      "evidencia": "Los reels de prueba solo los ve gente que no te sigue; si les gusta, van al perfil. Si el perfil habla de otra cosa, no siguen.",
       "acercaCliente": "Sí: el seguidor nuevo es una dueña de negocio.",
       "estado": "pendiente",
       "control": [],

@@ -34,23 +34,23 @@ test('tasas, probabilidad de Poisson y números', () => {
   assert.equal(d.porVista(1, 0), null);
   assert.equal(d.num(''), null);
   assert.equal(d.num('x'), null);
-  const p = d.probAlMenosUno(221, 0.003);
-  assert.ok(p > 0.48 && p < 0.49, `con 221 vistas y 0,3 % ver al menos un comentario es cerca de 48 % (${p})`);
+  const p = d.probAlMenosUno(200, 0.003);
+  assert.ok(p > 0.45 && p < 0.46, `con 200 vistas y 0,3 % ver al menos un comentario es cerca de 45 % (${p})`);
   assert.equal(d.probAlMenosUno(null, 0.1), null);
   assert.equal(d.probAlMenosUno(-1, 0.1), null);
 });
 
-test('duplicados y ruido: el mismo reel con 58 y 188 vistas da un ruido de 3,24', () => {
+test('duplicados y ruido: el mismo reel con 50 y 150 vistas da un ruido de 3', () => {
   const reels = [
-    { titular: 'Vivía AMARRADO a mi negocio', views: 188 },
-    { titular: 'Vivía amarrado a mi negocio', views: 58 },
+    { titular: 'Vivía AMARRADO a mi negocio', views: 150 },
+    { titular: 'Vivía amarrado a mi negocio', views: 50 },
     { titular: 'Configura esto', views: 4 },
     { titular: 'Configura esto!', views: 0 },
     { titular: '', views: 9 },
     { titular: 'Otro', views: 100 }
   ];
   assert.equal(d.duplicados(reels).length, 2);
-  assert.equal(d.factorRuido(reels), 3.24, 'las copias sin reparto no cuentan para el ruido');
+  assert.equal(d.factorRuido(reels), 3, 'las copias sin reparto no cuentan para el ruido');
   assert.equal(d.factorRuido([{ titular: 'a', views: 100 }]), 2, 'sin copias, 2');
   assert.equal(d.factorRuido([{ titular: 'a', views: 100 }, { titular: 'a', views: 110 }]), 1.5, 'nunca menos de 1,5');
   assert.equal(d.factorRuido(), 2);
@@ -59,8 +59,8 @@ test('duplicados y ruido: el mismo reel con 58 y 188 vistas da un ruido de 3,24'
 
 test('diagnosticarLote: el mejor, los empatados por ruido y el resumen', () => {
   const lote = d.diagnosticarLote([
-    { titular: 'Llegó 30', views: 385, publishedAt: viejo },
-    { titular: 'Pintabas', views: 221, publishedAt: viejo },
+    { titular: 'Llegó 30', views: 400, publishedAt: viejo },
+    { titular: 'Pintabas', views: 230, publishedAt: viejo },
     { titular: 'Nuevo', views: 10, publishedAt: '2026-12-30T12:00:00Z' },
     { titular: 'Repetido', views: 1, publishedAt: viejo },
     { titular: 'Repetido', views: 0, publishedAt: viejo },

@@ -7,7 +7,7 @@
  *   3. ¿Lo vieron hasta el final? (tiempo promedio contra lo que dura: la historia)
  *   4. ¿Lo mandaron, lo guardaron, comentaron? (las señales que hacen que Instagram lo muestre a más gente)
  * Dice dónde se cae cada uno, compara contra referencias públicas y no declara un ganador cuando la diferencia es
- * del tamaño del ruido (el mismo reel subido dos veces sacó 58 y 188 vistas).
+ * del tamaño del ruido (el mismo reel subido dos veces puede sacar el triple de vistas en una que en otra).
  *
  * Técnico: funciones puras sobre métricas ya leídas (de la base, de la Graph API o de capturas). Embudo de
  * retención por etapas, tasas por vista, probabilidad de Poisson de ver al menos un comentario y umbral de ruido
