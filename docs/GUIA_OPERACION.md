@@ -350,6 +350,17 @@ with the top winner (same hook type, new wording, still judged and fact-checked,
 override that uploads scheduled trial reels with `SS_PERFORMANCE`, where Instagram graduates good performers on its own.
 CLI: `pnpm ganadores`.
 
+**"Subí tal reel" (31 dic 2026).** Cuando Johan comparte un reel de prueba con sus seguidores desde la app de Instagram,
+lo confirma y ese reel se sube una sola vez a las otras redes de `GANADORES_REDES`, aunque no haya pasado la meta y
+aunque `GANADORES_REELS` esté en `avisar`: su palabra es el sí. Se busca por el nombre o por unas palabras del gancho; si
+coinciden varios, pregunta cuál. La regla de CITAS sigue (los que dicen GUÍA no se suben) y lo que ya subió no se repite.
+```
+pnpm ganadores -- --subi "cuántos dejaste" --telegram
+```
+*English:* the owner confirms which trial reel they just graduated in the Instagram app; the job finds it by file name or
+hook words (accent-insensitive) and cross-posts it once to `GANADORES_REDES`, bypassing the view threshold. Same CTA rule
+and idempotency as the nightly run.
+
 ## Informe Kaizen de los reels y registro de experimentos (30 dic 2026, ADR-071)
 
 **En fácil:** cada reel de prueba se revisa por partes, en el orden en que la gente lo vive: ¿Instagram lo repartió?,

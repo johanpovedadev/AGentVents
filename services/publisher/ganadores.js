@@ -337,7 +337,60 @@ function anotarSemilla(igId, { env = process.env, fs = nodeFs } = {}) {
   return true;
 }
 
+function normal(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
+}
+
+/**
+ * Johan confirma "subí tal reel" (31 dic 2026): ese reel ya está con sus seguidores en Instagram y se sube una sola vez
+ * a las otras redes de GANADORES_REDES (TikTok borrador, Short de YouTube privado y, si la pones, Facebook), aunque no
+ * haya pasado la meta de vistas y aunque GANADORES_REELS esté en avisar. Su palabra es el sí; la regla de CITAS sigue.
+ *
+ * En fácil: le dices cuál subiste (por el nombre o por unas palabras del gancho), lo busco entre los reels de prueba ya
+ * publicados y lo mando a las otras redes. Si hay más de uno que coincide, te pregunto cuál. Técnico: búsqueda por
+ * coincidencia de texto normalizado (sin tildes) sobre el nombre y el gancho, y reutiliza publicarEnOtrasRedes, que es
+ * idempotente: lo que ya subió no lo vuelve a subir. Truco: "tú dices cuál, yo lo reparto".
+ */
+async function confirmarSubido(busqueda, { env = process.env, fs = nodeFs, d = queue.dirs(env.PUBLICAR_DIR || undefined), publicar, ahora = () => new Date() } = {}) {
+  const cfg = config(env);
+  const q = normal(busqueda);
+  const reels = reelsPublicados({ estado: leerEstado(cfg.estado, fs), d, fs })
+    .sort((a, b) => String(b.publicadoEn).localeCompare(String(a.publicadoEn)));
+  const conGancho = reels.map((r) => ({ ...r, gancho: ganchoDe(r, { fs, contenido: cfg.contenido, d, maestro: maestroEnPublicados(r, { d, fs }) }) }));
+  if (!q) {
+    const ultimos = conGancho.slice(0, 5).map((r) => `• ${r.video}: "${r.gancho}"`);
+    return { success: false, texto: ['Dime cuál subiste, por el nombre o por unas palabras del gancho. Los últimos reels de prueba:', ...ultimos].join('\n') };
+  }
+  const coinciden = conGancho.filter((r) => normal(r.video).includes(q) || normal(r.gancho).includes(q));
+  if (!coinciden.length) return { success: false, texto: `No encontré un reel de prueba publicado que diga "${busqueda}". Revisa el nombre o mándame otras palabras del gancho.` };
+  if (coinciden.length > 1) {
+    return { success: false, texto: [`Hay ${coinciden.length} reels que dicen "${busqueda}". ¿Cuál subiste?`, ...coinciden.slice(0, 5).map((r) => `• ${r.video}: "${r.gancho}"`)].join('\n') };
+  }
+  const reel = coinciden[0];
+  if (!cfg.redes.length) return { success: false, texto: 'GANADORES_REDES está vacío: no hay otras redes a donde subirlo.' };
+  const datos = leerGanadores(cfg.archivo, fs);
+  let g = datos.ganadores.find((x) => x.igId === reel.igId);
+  if (!g) {
+    const maestro = maestroEnPublicados(reel, { d, fs });
+    g = {
+      video: reel.video, igId: reel.igId, gancho: reel.gancho, vistas: null, alcance: null, publicadoEn: reel.publicadoEn,
+      medidoEn: null, cta: ctaDe(textosDe(reel, { d, fs, contenido: cfg.contenido, maestro })), otrasRedes: {}, semillas: 0
+    };
+    datos.ganadores.push(g);
+  }
+  g.confirmadoPorJohan = ahora().toISOString();
+  g.avisoCta = false;
+  g.avisoMaestro = false;
+  guardarGanadores(cfg.archivo, datos, fs);
+  const faltan = cfg.redes.filter((r) => !(g.otrasRedes || {})[r]);
+  if (!faltan.length) return { success: true, texto: `"${g.gancho}" ya estaba en ${cfg.redes.map((r) => NOMBRE_RED[r]).join(' y ')}. No lo subo otra vez.` };
+  const lineas = await publicarEnOtrasRedes([g], cfg, { d, fs, publicar: publicar || require('./publishQueued').publishQueued });
+  guardarGanadores(cfg.archivo, datos, fs);
+  const bien = faltan.every((r) => (g.otrasRedes || {})[r]);
+  return { success: bien, texto: lineas.join('\n') || `No pude subir "${g.gancho}".` };
+}
+
 module.exports = {
   vuelta, config, reelsPublicados, maestroEnPublicados, ctaDe, tocaMedir, esGanador, leerGanadores, siguienteSemilla,
-  anotarSemilla, devolverABandeja, stemDe, MIN_VISTAS, HORAS_PARA_MEDIR, MODOS
+  anotarSemilla, devolverABandeja, stemDe, confirmarSubido, MIN_VISTAS, HORAS_PARA_MEDIR, MODOS
 };

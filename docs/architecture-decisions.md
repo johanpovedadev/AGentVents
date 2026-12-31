@@ -1364,6 +1364,12 @@ En fácil: la vara del salto alto. El que la pasa entra a la lista de ganadores,
 Técnico: *job* nocturno con umbral fijo (*threshold*), ventana de medición e idempotencia por red.
 
 
+**Ampliación (31 dic 2026): "yo te confirmo, subí tal reel".** Johan pidió que, cuando él diga qué reel subió, ese
+reel vaya al resto de redes. `confirmarSubido` en `ganadores.js` (y `pnpm ganadores -- --subi "<nombre o gancho>"`) lo
+busca entre los reels de prueba publicados, lo anota como ganador confirmado por él y lo sube con el mismo
+`publicarEnOtrasRedes`: una vez por red, solo si cierra con CITAS, sin mirar la meta de vistas ni el modo. Si hay más de
+un reel que coincide, pregunta cuál en vez de adivinar. Truco: "tú dices cuál, yo lo reparto".
+
 ## ADR-071: informe Kaizen de los reels, registro de experimentos y video del día sin repetir (30 dic 2026)
 
 **Contexto.** Johan pidió validar con números por qué los reels de prueba pegan o no, qué cambiar, qué técnicas de los
