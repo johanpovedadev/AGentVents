@@ -25,11 +25,16 @@
     "tiktok-autorizar": "node scripts/tiktokAutorizar.js",
     "estudio-virales": "node scripts/estudioVirales.js",
     "oficina": "node scripts/oficina.js",
+    "juez": "node scripts/juezCiego.js",
+    "selector-reels": "node scripts/selectorReels.js",
+    "ganadores": "node scripts/ganadores.js",
+    "verificar": "node scripts/verificarDatos.js",
     "salon": "node scripts/salonPruebas.js",
     "registrar-agentes": "node scripts/registrarAgentes.js",
     "disecciona": "node scripts/diseccionarVideo.js",
     "lion3d-plan": "node scripts/planLion3d.js",
-    "poner-voz": "node scripts/ponerVoz.js"
+    "poner-voz": "node scripts/ponerVoz.js",
+    "kaizen": "node scripts/informeKaizen.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

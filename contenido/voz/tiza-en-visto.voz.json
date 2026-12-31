@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.1,
+  "fin": 2.5,
+  "voz": "¿Cuántos dejaste en visto?"
+ },
+ {
+  "inicio": 2.7,
+  "fin": 5.2,
+  "voz": "No es mala gente: se te perdieron."
+ },
+ {
+  "inicio": 5.5,
+  "fin": 8.6,
+  "voz": "Truco: ponle una etiqueta, Por responder."
+ },
+ {
+  "inicio": 8.9,
+  "fin": 13.9,
+  "voz": "Mantén presionado el chat, toca Etiquetar y elige Por responder."
+ },
+ {
+  "inicio": 14.3,
+  "fin": 17.6,
+  "voz": "En la noche la abres, y no se te escapa nadie."
+ },
+ {
+  "inicio": 17.9,
+  "fin": 21.3,
+  "voz": "Síguenos para aprender más y comenta CITAS."
+ }
+]

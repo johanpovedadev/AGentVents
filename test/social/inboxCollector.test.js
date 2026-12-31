@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { collectMessages, formatSummary, shouldNotify, realErrors, hourBogota, resolveTenant, contactTag } = require('../../services/social/inboxCollector');
+const { collectMessages, formatSummary, shouldNotify, realErrors, hourBogota, resolveTenant, contactTag, exitCode } = require('../../services/social/inboxCollector');
 const { createFakeDb } = require('./fakeDb');
 
 function licenses(map) {
@@ -101,9 +101,10 @@ test('falla cerrado sin licencias y sin tenant; errores por red no frenan la otr
   assert.equal(shouldNotify(outcome, MORNING), true, 'una falla real se avisa en la corrida de la mañana');
   assert.equal(shouldNotify(outcome, NOON), false, 'y no cada 2 horas');
 
-  outcome = await collectMessages({ db: createFakeDb([[/SELECT DISTINCT tenant_id/, [{ tenant_id: 1 }, { tenant_id: 2 }]]]), inbox: INBOX, crm: fakeCrm(), loadLicenses: licenses({ 1: ['SOCIAL'] }) }, {});
+  outcome = await collectMessages({ db: createFakeDb([[/SELECT DISTINCT tenant_id/, [{ tenant_id: 1 }, { tenant_id: 2 }]]]), inbox: INBOX, crm: fakeCrm(), loadLicenses: licenses({ 1: ['SOCIAL'] }),
+    negocio: async () => ({ success: false, error: 'Lion Platform dormida' }) }, {});
   assert.equal(outcome.success, false);
-  assert.match(outcome.error, /SOCIAL_INBOX_TENANT_ID/);
+  assert.match(outcome.error, /SOCIAL_INBOX_TENANT_ID o SOCIAL_TENANT_ID/);
 
   const inbox = { fetchConversations: async (p) => { if (p === 'facebook') throw new Error('falta pages_messaging'); return [KATE]; } };
   const db2 = createFakeDb([[/SELECT DISTINCT tenant_id/, [{ tenant_id: 1 }]]]);
@@ -179,4 +180,35 @@ test('usa las dependencias reales cuando no se inyectan', async () => {
   const db = createFakeDb();
   const fresh = await realDeps.saveConversation(db, '1', 'instagram', KATE);
   assert.equal(fresh.length, 2);
+});
+
+test('el tenant se busca igual que en los demás agentes (ADR-029): .env, una sola cuenta o el negocio Lion', async () => {
+  const lion = async () => ({ success: true, id: 13, accion: 'ya estaba' });
+  const dos = () => createFakeDb([[/SELECT DISTINCT/, [{ tenant_id: 1 }, { tenant_id: 13 }]]]);
+  assert.equal(await resolveTenant(createFakeDb(), { SOCIAL_INBOX_TENANT_ID: '7', SOCIAL_TENANT_ID: '13' }, lion), '7', 'el de la escucha manda');
+  assert.equal(await resolveTenant(dos(), { SOCIAL_TENANT_ID: ' 13 ' }, lion), '13', 'después, el negocio del .env');
+  assert.equal(await resolveTenant(createFakeDb([[/SELECT DISTINCT/, [{ tenant_id: 4 }]]]), {}, lion), '4', 'una sola cuenta propia: esa');
+  assert.equal(await resolveTenant(dos(), {}, lion), '13', 'cuentas en dos negocios (el 1 y Lion): el negocio Lion');
+  assert.equal(await resolveTenant(createFakeDb(), {}, lion), '13', 'sin cuentas anotadas: el negocio Lion');
+  assert.equal(await resolveTenant(dos(), {}, async () => ({ success: false, error: 'x' })), null, 'si Lion Platform no responde, no se adivina');
+
+  // La corrida completa con cuentas en dos negocios ya no falla: lee para el negocio Lion.
+  const db = dos();
+  const outcome = await collectMessages({ db, inbox: INBOX, crm: fakeCrm(), loadLicenses: licenses({ 13: ['SOCIAL'] }), negocio: lion }, {});
+  assert.equal(outcome.success, true);
+  assert.equal(exitCode(outcome), 0);
+  assert.equal(db.calls.find((c) => /INSERT INTO social.message/.test(c.sql)).params[0], '13');
+});
+
+test('código de salida: "no sé de quién es la cuenta" no hace saltar el vigía de Jarvis; una falla de verdad sí', async () => {
+  const sinTenant = await collectMessages({ db: createFakeDb(), inbox: INBOX, crm: fakeCrm(), loadLicenses: licenses({ 1: ['SOCIAL'] }),
+    negocio: async () => ({ success: false, error: 'x' }) }, {});
+  assert.equal(sinTenant.success, false);
+  assert.equal(exitCode(sinTenant), 0);
+  assert.equal(shouldNotify(sinTenant, new Date('2026-11-27T12:43:00Z')), false);
+
+  const sinLicencias = await collectMessages({ db: createFakeDb(), inbox: INBOX, crm: fakeCrm(),
+    loadLicenses: async () => ({ success: false, error: 'No se pudieron verificar licencias: No fue posible conectar con Lion Platform: sin conexión' }) }, {});
+  assert.equal(exitCode(sinLicencias), 1, 'Lion Platform caída sigue avisando aunque el texto diga "sin conexión"');
+  assert.equal(exitCode({ success: true, result: {} }), 0);
 });

@@ -92,6 +92,9 @@ Los de Lion Platform: `SUPER_ADMIN` (dueño de la plataforma), `TENANT_ADMIN` (d
 | SOC-RNF-12 | Mantenibilidad | Un conector por red con la misma interfaz. | ✅ |
 | SOC-RNF-13 | Mantenibilidad | Migraciones versionadas; nunca editar una aplicada. | ✅ |
 | SOC-RNF-14 | Calidad | Gitflow con PR; pruebas con 80 % de cobertura mínima en CI. | ✅ |
+| SOC-RNF-15 | Confiabilidad | Ningún comentario se pierde en un pico (video viral): se apunta en la base al llegar, lo atienden pocos a la vez, se reintenta con espera y a los 3 fallos va a la bandeja de fallidos con aviso (ADR-061). | ✅ simulacro de 1.000 comentarios; SQL verificado contra Postgres 16 |
+| SOC-RNF-16 | Confiabilidad | Ningún mensaje de WhatsApp se pierde si la escucha se reinicia: el receptor lo guarda en Postgres, lo encola en Redis y lo entrega con reintentos y bandeja de fallidos (ADR-062). | ✅ simulacro de 1.000 mensajes; pruebas contra Postgres 16 y Redis 7 reales en CI |
+| SOC-RNF-17 | Operación | El receptor se instala, se prende y se apaga desde el repo (`deploy/oracle/receptor.conf`), sin entrar al servidor; si no contesta 2 revisiones seguidas, el WhatsApp vuelve solo a la ruta directa y se avisa (ADR-069). | ✅ pruebas del vigilante con curl, PM2 y Evolution simulados |
 
 ## Fuera de alcance por ahora
 

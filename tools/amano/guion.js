@@ -1,20 +1,21 @@
 // Guion de "A mano vs con ayudante": [inicio, fin, texto]. *resaltado*, | = cambia de pantalla, - une palabras.
 const FRASES = [
-  [0.10, 4.00, '¿Huecos en tu agenda? | *Es-que-agendas-a-mano.*'],
-  [4.28, 7.68, 'Estás pintando, | contestas *tres-horas-después...*'],
-  [7.96, 11.11, '...y ella ya agendó *en-otro-lado.*'],
-  [11.39, 12.79, '¿Me *equivoco?*'],
-  [13.07, 16.47, 'Ahora, el mismo día, | *con-un-ayudante.*'],
-  [16.75, 20.65, 'A las nueve de la noche | *responde-al-instante.*'],
-  [20.93, 25.33, 'Ofrece *dos-horas* | y la cita *queda-en-tu-agenda.*'],
-  [25.61, 28.51, 'El día antes | *le-recuerda-la-cita.*'],
-  [28.79, 31.44, '¿Algo raro? | *Te-lo-pasa* a ti.'],
-  [31.72, 37.37, 'Un estudio de pilates: | *noventa-y-seis-mensajes* en una semana.'],
-  [37.65, 41.80, 'No necesitas más horas. | *Que-no-se-escape-nadie.*'],
-  [42.08, 45.23, 'Trabajo con *pocos-negocios* a la vez.'],
-  [45.51, 48.91, 'Comenta *GUÍA* | y dime qué negocio tienes.']
+  [0.05, 2.95, 'Mientras pintabas, | *alguien-quería-cita.*'],
+  [3.23, 5.63, 'Contestaste | *tres-horas-después...*'],
+  [5.91, 8.56, '...y ya agendó *en-otro-lado.*'],
+  [8.84, 11.99, 'Eso pasa cuando | *agendas-a-mano.*'],
+  [12.27, 13.67, '¿Me *equivoco?*'],
+  [13.95, 17.35, 'Ahora, el mismo día, | *con-un-ayudante.*'],
+  [17.63, 21.53, 'A las nueve de la noche | *responde-al-instante.*'],
+  [21.81, 26.21, 'Ofrece *dos-horas* | y la cita *queda-en-tu-agenda.*'],
+  [26.49, 29.39, 'El día antes | *le-recuerda-la-cita.*'],
+  [29.67, 32.32, '¿Algo raro? | *Te-lo-pasa* a ti.'],
+  [32.60, 38.25, 'Un estudio de pilates: | *noventa-y-seis-mensajes* en una semana.'],
+  [38.53, 42.68, 'No necesitas más horas. | *Que-no-se-escape-nadie.*'],
+  [42.96, 46.11, 'Trabajo con *pocos-negocios* a la vez.'],
+  [46.39, 49.79, 'Comenta *GUÍA* | y dime qué negocio tienes.']
 ];
-const DUR = 50.3;
+const DUR = 51.2;
 const voz = (s) => s.replace(/\*/g, '').replace(/-/g, ' ').replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
 const silabas = (w) => Math.max(1, (w.toLowerCase().replace('whatsapp', 'guasap').replace(/([qg])u(?=[eiéí])/g, '$1').match(/[aeiouáéíóúü]+/g) || []).length);
 
@@ -41,7 +42,7 @@ function plan() {
       out.push({ a: l[0].t - 0.04, b: i + 1 < partes.length ? partes[i + 1][0].t - 0.02 : b + 0.14, ws });
     });
   }
-  out[0].a = 0; out[0].ws.forEach((w) => { w.t = -1; });   // "¿Huecos en tu agenda?" ya está escrito en la portada
+  out[0].a = 0; out[0].ws.forEach((w) => { w.t = -1; });   // "Mientras pintabas," ya está escrito desde el primer cuadro (gancho de 2 palabras)
   out.push({ a: FRASES.at(-1)[1] + 0.14, b: DUR + 1, ws: [{ txt: 'Comenta', t: 0, clave: false }, { txt: 'GUÍA', t: 0, clave: true }] });
   return out;
 }

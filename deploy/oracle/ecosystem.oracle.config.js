@@ -57,6 +57,27 @@ const tareas = [
   // al que tenga su .voz.json le pone la voz y lo deja en /publicar. Solo prende la voz (ALLOW_REAL_TTS), no Gemini.
   { name: 'agentvents-poner-voz', script: 'scripts/ponerVoz.js', args: '--telegram', cron_restart: '*/15 7-22 * * *',
     env: { VIDEO_VOZ: 'google', ALLOW_REAL_TTS: '1' } },
+  // Carruseles (29 dic 2026, ADR-064): 12:30 p. m., uno por día, solo los que tienen aprobado.txt (el sí de Johan a ese
+  // carrusel). Las vueltas de 1:30, 2:30 y 3:30 solo sirven para reintentar; si ya salió el de hoy no hacen nada.
+  conRegistro('carruseles', { name: 'agentvents-carruseles', script: 'scripts/carruselDelDia.js', args: '--telegram', cron_restart: '30 12-15 * * *' }),
+  // Reels de prueba a su hora (29 dic 2026, ADR-065): cada 15 min de 7 a. m. a 8 p. m. mira contenido/programados/plan.json
+  // y sube a Instagram, SOLO como reel de prueba, el que ya cumplió su hora. Johan aprobó la agenda (3 por día).
+  // Escogedor de reels del día (30 dic 2026, ADR-067): 6:40 a. m., antes del primer reel (9 a. m.). Mira los virales guardados, el
+  // kit y tus vistas, y escoge los 3 reels de prueba de hoy. Johan eligió 'aplicar' (30 dic): el publicador de abajo usa lo
+  // escogido. Con 'avisar' solo recomienda (no toca la agenda); 'apagado' lo para. No gasta IA.
+  conRegistro('selector-reels', { name: 'agentvents-selector-reels', script: 'scripts/selectorReels.js', args: '--telegram', cron_restart: '40 6 * * *',
+    env: { SELECTOR_REELS: 'aplicar' } }),
+  conRegistro('reels-programados', { name: 'agentvents-reels-programados', script: 'scripts/reelsProgramados.js', args: '--telegram', cron_restart: '*/15 7-20 * * *' }),
+  // Reels de prueba ganadores (30 dic 2026, ADR-070): 8:30 p. m., después del último reel del día. Mide los reels de
+  // prueba de hace 2 días o más y guarda los que pasan 100 vistas. Johan dijo sí al aviso (30 dic): GANADORES_REELS
+  // 'avisar' le manda la lista a Jarvis para compartirlos con sus seguidores en la app. 'publicar' (además los sube a
+  // TikTok borrador y YouTube privado) y GANADORES_SEMILLA=1 (el video del día parte del ganador) siguen apagados.
+  conRegistro('ganadores', { name: 'agentvents-ganadores', script: 'scripts/ganadores.js', args: '--telegram', cron_restart: '30 20 * * *',
+    env: { GANADORES_REELS: 'avisar' } }),
+  // Informe Kaizen (31 dic 2026, ADR-072): 8:45 p. m., después de los ganadores. Mide en vivo los reels de prueba y tus
+  // publicaciones normales, dice qué formato va ganando (con probabilidad) y qué mandar mañana, y te lo manda a Jarvis.
+  // Guarda el texto en data/informes (se borra a los 30 días); nada va al repo. Sin IA.
+  conRegistro('kaizen', { name: 'agentvents-kaizen', script: 'scripts/informeKaizen.js', args: '--telegram --guardar', cron_restart: '45 20 * * *' }),
   conRegistro('youtube-comentarios', { name: 'agentvents-youtube-comentarios', script: 'scripts/replyYoutubeComments.js', cron_restart: '*/15 7-22 * * *' }),
 ];
 
@@ -64,6 +85,14 @@ const tareas = [
 const servicios = [
   { name: 'agentvents-webhooks', script: 'scripts/socialWebhooks.js', autorestart: true },
 ];
+
+// Receptor de avisos en Python (29 dic 2026, ADR-062): apagado hasta instalarlo una vez con
+// deploy/oracle/instalar_receptor.sh, que crea su entorno de Python en ~/.venvs/receptor. Sin ese entorno no se registra.
+// Sale con 78 si falta configuración o el puerto 8110 está ocupado, y PM2 no lo reinicia (stop_exit_codes).
+const RECEPTOR_PYTHON = process.env.RECEPTOR_PYTHON || require('path').join(require('os').homedir(), '.venvs', 'receptor', 'bin', 'python');
+if (require('fs').existsSync(RECEPTOR_PYTHON)) {
+  servicios.push({ name: 'agentvents-receptor', script: RECEPTOR_PYTHON, args: '-m receptor', interpreter: 'none', autorestart: true });
+}
 
 // El env de cada tarea se suma al de base (NODE_ENV y TZ siempre quedan).
 module.exports = { apps: [...tareas, ...servicios].map(({ job, ...t }) => ({ ...base, ...t, env: { ...base.env, ...(t.env || {}) } })), tareas, servicios };

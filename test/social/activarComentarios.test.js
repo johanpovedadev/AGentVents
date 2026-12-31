@@ -83,3 +83,28 @@ test('restartAndCheck reinicia el receptor y prueba el timbre con la frase guard
   const down = await (require('../../scripts/activarComentarios').restartAndCheck)({ envPath, run: () => '', fetchImpl: async () => { throw new Error('x'); }, wait: 0 });
   assert.equal(down, 0);
 });
+
+test('subscribeInstagram suscribe la app a comments de Instagram con token de app', async () => {
+  const { subscribeInstagram } = require('../../scripts/activarComentarios');
+  const f = fakeFetch({ '/subscriptions': { body: { success: true } } });
+  const r = await subscribeInstagram({ appSecret: 'S', verifyToken: 'V', callbackUrl: 'https://x.test/hooks/meta' }, { fetchImpl: f });
+  assert.deepEqual(r, { ok: true, error: null });
+  const body = f.calls[0].opts.body;
+  assert.match(body, /object=instagram/);
+  assert.match(body, /fields=comments/);
+  assert.match(body, /verify_token=V/);
+  assert.match(body, /callback_url=https%3A%2F%2Fx.test%2Fhooks%2Fmeta/);
+  assert.match(body, /access_token=\d+%7CS/);
+  const bad = fakeFetch({ '/subscriptions': { status: 400, body: { error: { message: 'callback no verificó' } } } });
+  const r2 = await subscribeInstagram({ appSecret: 'S', verifyToken: 'V', callbackUrl: 'https://x' }, { fetchImpl: bad });
+  assert.deepEqual(r2, { ok: false, error: 'callback no verificó' });
+});
+
+test('subscribeFacebook suscribe la app a feed de la página', async () => {
+  const { subscribeFacebook } = require('../../scripts/activarComentarios');
+  const f = fakeFetch({ '/subscriptions': { body: { success: true } } });
+  const r = await subscribeFacebook({ appSecret: 'S', verifyToken: 'V', callbackUrl: 'https://x.test/hooks/meta' }, { fetchImpl: f });
+  assert.deepEqual(r, { ok: true, error: null });
+  assert.match(f.calls[0].opts.body, /object=page/);
+  assert.match(f.calls[0].opts.body, /fields=feed/);
+});

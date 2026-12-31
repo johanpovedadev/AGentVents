@@ -1,9 +1,14 @@
-// "A mano vs con ayudante": 13 escenas, cada una función del tiempo (mismo segundo, mismo cuadro).
+// "A mano vs con ayudante": 14 escenas (versión 2: abre con el gancho "Mientras pintabas"), cada una función del tiempo (mismo segundo, mismo cuadro).
 // Reusa el dibujo de tools/dia1 (lib y personajes: Lion, Mila, la oveja, el ayudante, el celular) y trae su propio guion.
 const L = require('../dia1/lib'), P = require('../dia1/personajes');
 const { DUR, PARTES, cuando } = require('./guion');
 const { createCanvas, W, H, OUT, C, cl, pr, lerp, eo, ei, eio, back, spring, sen, cos, azar, lin, rad, rr, el, poly, smooth, curva, trazo, linea, sh, brillo, glow, tr, cam, mide, text, insignia, chulo, fondo, polvo, vineta, rayos, onda } = L;
 const { parpadea, pata, manga, lion, ayudante, gata, oveja, tel, globo, chat, frasco, brocha, manoClienta } = P;
+// Corrimiento de tiempo: cada escena se escribió con sus segundos de la versión 1; `en(f, d)` la corre d segundos y
+// cu() devuelve el segundo de una palabra visto desde dentro de esa escena.
+let DESP = 0;
+const cu = (palabra, n) => cuando(palabra, n) - DESP;
+const en = (f, d) => (c, t) => { DESP = d; try { f(c, t - d); } finally { DESP = 0; } };
 const CORAL = [0xFF8A7A, 0xD62F62], ROJO = 0xFF3B4E, AZUL = 0x3FA9FF, VERDE = [0x7CF0A0, 0x1F9A54];
 
 // ---------- textos de neón y fondos ----------
@@ -69,9 +74,21 @@ function reloj(c, x, y, r, horas, minutos, col = 0xFFFFFF) {
 function confeti(c, t, t0, x, y, semilla = 9) { const d = t - t0; if (d <= 0 || d > 1.6) return; const r = azar(semilla); for (let i = 0; i < 34; i++) { const a = r() * 6.28, v = 300 + r() * 800; tr(c, x + cos(a) * v * d, y + sen(a) * v * d + 620 * d * d, 1, d * 400 * (r() - 0.5), () => { c.fillStyle = C([0xFF6F8A, 0xFFD27A, 0x4FD6C4, 0xFFFFFF][i % 4], 1 - d / 1.6); c.fillRect(-13, -7, 26, 14); }); } }
 const habla = (t, ini, fin, base = 'feliz') => (t > ini && t < fin && Math.floor(t * 7) % 2 ? 'hablando' : parpadea(t, base));
 
+// ---------- 0. gancho: mientras pintabas, alguien quería cita ----------
+// Primer cuadro ya en movimiento: el celular vibra con "¿Cupo hoy?", la cámara se abre y Lion sube grande señalándolo.
+function s0(c, t) {
+  const q = eio(pr(t, 0, 1.3)), vib = (t % 0.7) < 0.28 ? 7 * sen(t * 120) : 0, k = 8 * Math.max(0, 1 - t * 2.5);
+  cam(c, lerp(760, 590, q) + k * sen(t * 71), lerp(1330, 1120, q) + k * sen(t * 63), lerp(1.5, 1.04, q) + 0.03 * pr(t, 1.3, 3.1), -2 + 1.5 * sen(t * 1.1), () => {
+    salon(c, 12 * sen(t * 0.6)); polvo(c, t); puesto(c, t);
+    tel(c, 860 + vib, 1240, 1.25, 8 + vib * 0.4, chat(c, t, 'Clienta nueva', [['¿Cupo hoy?', -0.4], ['¿Hola?', 1.7]], 24), { halo: 0.7 });
+    for (const a of [0, 0.7, 1.4, 2.1]) onda(c, 860, 1240, t, a, 0xFF9CB0, 3, 300);
+    lion(c, 960, lerp(1790, 1660, back(pr(t, 0, 0.55), 1.3)), 1.25, t > 0.9 && t < 2.6 && Math.floor(t * 7) % 2 ? 'hablando' : 'sorprendido', { rot: -6 + 3 * sen(t * 4), izq: [-150, -40 + 10 * sen(t * 9)], codoI: [-190, 150], der: null });
+  });
+  vineta(c, 0.42);
+}
 // ---------- 1. ¿huecos en tu agenda? es que agendas a mano ----------
 function s1(c, t) {
-  const tm = cuando('mano') - 0.05, k = t > tm ? 14 * Math.exp(-(t - tm) * 7) : 0;
+  const tm = cu('mano') - 0.05, k = t > tm ? 14 * Math.exp(-(t - tm) * 7) : 0;
   cam(c, W / 2 + k * sen(t * 80), H / 2 + k * sen(t * 67), lerp(1.18, 1, eio(pr(t, 0, 1.2))) + 0.04 * pr(t, 1.2, 4.1), -1 + 1.2 * sen(t * 1.1), () => {
     salon(c, 12 * sen(t * 0.6)); c.fillStyle = C(0x140A24, 0.35); c.fillRect(0, 0, W, H); polvo(c, t);
     gata(c, 175, 1560 + 6 * sen(t * 2.2), 0.9, t, { ojos: [0.8, -0.5], parp: 0.15, boca: 'mal', ceja: 1, rot: -4 + 2 * sen(t * 2), der: [220, -40 + 10 * sen(t * 4), 20], codoD: [250, 200] });
@@ -89,11 +106,11 @@ function s1(c, t) {
 }
 // ---------- 2. estás pintando y contestas tres horas después ----------
 function s2(c, t) {
-  const tt = cuando('tres horas') - 0.1, u = t - 4.14, vib = (t % 0.9) < 0.3 ? 6 * sen(t * 120) : 0;
+  const tt = cu('tres horas') - 0.1, u = t - 4.14, vib = (t % 0.9) < 0.3 ? 6 * sen(t * 120) : 0;
   cam(c, lerp(560, 540, pr(u, 0, 1)), lerp(1050, 960, eio(pr(u, 0, 0.8))), lerp(1.2, 1, eio(pr(u, 0, 0.8))), 1.1 * sen(t * 1.1), () => {
     salon(c, 14 * sen(t * 0.6)); polvo(c, t); puesto(c, t);
-    tel(c, 868 + vib, 1370, 1.0, 9 + vib * 0.4, chat(c, t, 'Clienta nueva', [['Hola, ¿tienes hoy a las 4?', 4.3], ['¿Holaaa?', 5.3]]), { halo: 0.55 });
-    onda(c, 868, 1370, t, 4.3, 0xFF9CB0, 3, 250); onda(c, 868, 1370, t, 5.3, 0xFF9CB0, 3, 250);
+    tel(c, 868 + vib, 1370, 1.0, 9 + vib * 0.4, chat(c, t, 'Clienta nueva', [['¿Cupo hoy?', 3.9], ['¿Hola?', 4.0], ['¿Holaaa?', 5.0]]), { halo: 0.55 });
+    onda(c, 868, 1370, t, 5.0, 0xFF9CB0, 3, 250);
     // reloj que corre: tres horas en un segundo
     const g = pr(t, tt - 0.3, tt + 0.9), e = back(pr(t, tt - 0.5, tt - 0.2));
     if (e > 0) { tr(c, 830, 860, e, 0, () => reloj(c, 0, 0, 120, 1 + 3 * g, (g * 180) % 60)); neon(c, '+3 horas', 880, 1060, 72, ROJO, back(pr(t, tt + 0.2, tt + 0.45)), 4, t); }
@@ -102,10 +119,10 @@ function s2(c, t) {
 }
 // ---------- 3. y ella ya agendó en otro lado ----------
 function s3(c, t) {
-  const to = cuando('otro lado') - 0.1, u = t - 7.82;
+  const to = cu('otro lado') - 0.1, u = t - 7.82;
   telon(c, t, ROJO); polvo(c, t, 22, 4, 0xFFC0C0, 0.3);
   cam(c, W / 2, H / 2, lerp(1.12, 1, eo(pr(u, 0, 0.6))) + 0.04 * pr(t, 8.4, 11.2), 1.2 * sen(t * 1.3), () => {
-    tel(c, 380, 1130, 1.9, -4 + sen(t * 1.4), chat(c, t, 'Clienta nueva', [['Hola, ¿tienes hoy a las 4?', 7.9], ['¡Hola! Sí, a las 4 (4:05 p. m.)', 8.35, 1], ['Ya agendé en otro lado', to - 0.25]], 16), { halo: 0.25 });
+    tel(c, 380, 1130, 1.9, -4 + sen(t * 1.4), chat(c, t, 'Clienta nueva', [['¿Cupo hoy?', 7.6], ['¡Hola! Sí, tengo a las 4', 8.0, 1], ['Ya agendé en otro lado', to - 0.25]], 16), { halo: 0.25 });
     const sal = eio(pr(t, to + 0.2, to + 1.4));
     oveja(c, lerp(850, 1350, sal), 1350 + 10 * Math.abs(sen(t * 9)) * (sal > 0 && sal < 1), 0.7, t, { ojos: [0.9, 0], parp: (t % 2.3) < 0.12 ? 1 : 0, boca: 'o', rot: 6 * sen(t * 9) * (sal > 0) });
     neon(c, 'en otro lado', 600, 1720, 96, ROJO, back(pr(t, to, to + 0.3)), -4, t);
@@ -114,7 +131,7 @@ function s3(c, t) {
 }
 // ---------- 4. ¿me equivoco? ----------
 function s4(c, t) {
-  const te = cuando('equivoco') - 0.25, u = t - 11.25;
+  const te = cu('equivoco') - 0.25, u = t - 11.25;
   telon(c, t, ROJO);
   cam(c, W / 2, H / 2, lerp(1.25, 1.05, eo(pr(u, 0, 1.6))), 0, () => {
     lion(c, 540, 820 + 4 * sen(t * 2), 1.7, t > te && t < te + 0.9 && Math.floor(t * 7) % 2 ? 'hablando' : 'decidido', { izq: [-40, 300], der: [40, 300], codoI: [-120, 300], codoD: [120, 300] });
@@ -124,7 +141,7 @@ function s4(c, t) {
 }
 // ---------- 5. ahora, el mismo día, con un ayudante ----------
 function s5(c, t) {
-  const ta = cuando('ayudante') - 0.15, u = t - 12.93, barre = eio(pr(u, 0, 0.5));
+  const ta = cu('ayudante') - 0.15, u = t - 12.93, barre = eio(pr(u, 0, 0.5));
   c.fillStyle = lin(c, 0, 0, 0, H, [C(0x0B1E4A), C(0x1F5FA8), C(0x4FD6C4)]); c.fillRect(0, 0, W, H); rayos(c, 540, 1100, t, 0xFFFFFF, 0.07); polvo(c, t, 30, 5, 0xFFFFFF);
   c.fillStyle = '#07060C'; c.fillRect(W * barre, 0, W * (1 - barre), H);
   cam(c, W / 2, H / 2, lerp(1.1, 1, eo(pr(u, 0, 0.6))) + 0.04 * pr(t, 13.5, 16.6), 1.2 * sen(t * 1.3), () => {
@@ -137,7 +154,7 @@ function s5(c, t) {
 }
 // ---------- 6. a las 9 de la noche responde al instante ----------
 function s6(c, t) {
-  const tn = cuando('nueve') - 0.1, ti = cuando('responde') - 0.15, u = t - 16.61;
+  const tn = cu('nueve') - 0.1, ti = cu('responde') - 0.15, u = t - 16.61;
   c.drawImage(fondo('noche-amano', 1400, 2200, fNoche), -160 + 12 * sen(t * 0.5), -140);
   cam(c, W / 2, H / 2, lerp(1.1, 1, eo(pr(u, 0, 0.7))) + 0.05 * pr(t, 17, 20.8), 1.1 * sen(t * 1.1), () => {
     neon(c, '9:00 p. m.', 330, 780, 100, AZUL, back(pr(t, tn, tn + 0.3)), -3);
@@ -150,7 +167,7 @@ function s6(c, t) {
 }
 // ---------- 7. ofrece dos horas y la cita queda en tu agenda ----------
 function s7(c, t) {
-  const t2 = cuando('dos horas') - 0.05, ta = cuando('queda') - 0.1, u = t - 20.79;
+  const t2 = cu('dos horas') - 0.05, ta = cu('queda') - 0.1, u = t - 20.79;
   c.fillStyle = lin(c, 0, 0, 0, H, [C(0x2A1550), C(0x6A3AA0), C(0xE0608A), C(0xFFB97A)], [0, 0.35, 0.72, 1]); c.fillRect(0, 0, W, H); rayos(c, 540, 1050, t, 0xFFFFFF, 0.05); polvo(c, t, 30, 15);
   cam(c, W / 2, H / 2, lerp(1.14, 1, eo(pr(u, 0, 0.6))) + 0.05 * pr(t, 21, 25.4), 1.3 * sen(t * 1.2), () => {
     oveja(c, 215, lerp(1900, 1420, back(pr(u, 0.05, 0.5), 1.1)), 0.82, t, { ojos: [0.8, -0.4], parp: t % 2.1 < 0.12 ? 1 : 0, boca: t > t2 ? 'sonrisa' : 'o', rot: 5 * sen(t * 2.6) });
@@ -168,7 +185,7 @@ function s7(c, t) {
 // ---------- 8. el día antes le recuerda la cita ----------
 function campana(c, x, y, s, t, t0) { const mv = t > t0 ? 22 * Math.exp(-(t - t0) * 3) * sen((t - t0) * 30) : 0; tr(c, x, y, s, mv, () => { glow(c, 0, 0, 260, 0xFFD27A, 0.5); sh(c, smooth([[-110, 80], [-90, -20], [-60, -90], [0, -120], [60, -90], [90, -20], [110, 80]], true), lin(c, 0, -120, 0, 80, [C(0xFFE08A), C(0xE09A1A)]), { w: 8, sombra: [12, 18, 0.4] }); sh(c, rr(-130, 70, 130, 104, 16), C(0xE09A1A), { w: 7 }); sh(c, el(12 * sen((t - t0) * 30) * (t > t0), 128, 26), C(0xC0701A), { w: 6 }); }); }
 function s8(c, t) {
-  const tr_ = cuando('recuerda') - 0.15, u = t - 25.47;
+  const tr_ = cu('recuerda') - 0.15, u = t - 25.47;
   c.fillStyle = lin(c, 0, 0, 0, H, [C(0x0F4A5E), C(0x1F8C8A), C(0x9ADBB0)]); c.fillRect(0, 0, W, H); rayos(c, 700, 1100, t, 0xFFFFFF, 0.06); polvo(c, t, 26, 12, 0xFFFFFF);
   cam(c, W / 2, H / 2, lerp(1.12, 1, eo(pr(u, 0, 0.5))) + 0.04 * pr(t, 26, 28.6), -1 + 1.4 * sen(t * 1.4), () => {
     chip(c, 540, 760, 'Un día antes', back(pr(u, 0.15, 0.45)), [0x4FD6C4, 0x14807A], { tam: 64, rot: -3 });
@@ -180,7 +197,7 @@ function s8(c, t) {
 }
 // ---------- 9. ¿algo raro? te lo pasa a ti ----------
 function s9(c, t) {
-  const tr_ = cuando('raro') - 0.15, tp = cuando('te lo pasa') - 0.05, u = t - 28.65, q = eio(pr(t, tp, tp + 0.55));
+  const tr_ = cu('raro') - 0.15, tp = cu('te lo pasa') - 0.05, u = t - 28.65, q = eio(pr(t, tp, tp + 0.55));
   c.fillStyle = lin(c, 0, 0, 0, H, [C(0x16305E), C(0x2F6FA8), C(0x7FC8C8)]); c.fillRect(0, 0, W, H); rayos(c, 540, 900, -t, 0xFFFFFF, 0.05); polvo(c, t, 26, 18, 0xFFFFFF);
   cam(c, W / 2, H / 2, lerp(1.12, 1, eo(pr(u, 0, 0.5))) + 0.04 * pr(t, 29, 31.6), 1.3 * sen(t * 1.4), () => {
     const rie = t > tp + 0.55;
@@ -195,7 +212,7 @@ function s9(c, t) {
 }
 // ---------- 10. 96 mensajes en una semana ----------
 function s10(c, t) {
-  const tn = cuando('noventa') - 0.1, ts = cuando('semana') - 0.2, u = t - 31.58;
+  const tn = cu('noventa') - 0.1, ts = cu('semana') - 0.2, u = t - 31.58;
   telon(c, t, AZUL); polvo(c, t, 30, 21, 0xBFE4FF, 0.35);
   cam(c, W / 2, H / 2, lerp(1.1, 1, eo(pr(u, 0, 0.6))) + 0.05 * pr(t, 32, 37.5), 1.0 * sen(t * 1.2), () => {
     chip(c, 540, 760, 'Un estudio de pilates', back(pr(u, 0.15, 0.45)), [0x4FD6C4, 0x14807A], { tam: 58, rot: -2 });
@@ -210,7 +227,7 @@ function s10(c, t) {
 }
 // ---------- 11. no necesitas más horas: que no se escape nadie ----------
 function s11(c, t) {
-  const tq = cuando('escape') - 0.3, u = t - 37.51, apaga = eio(pr(t, tq - 0.2, tq + 0.5));
+  const tq = cu('escape') - 0.3, u = t - 37.51, apaga = eio(pr(t, tq - 0.2, tq + 0.5));
   // izquierda: a mano (gris); derecha: con ayudante (color)
   c.fillStyle = lin(c, 0, 0, 0, H, [C(0x2A2A33), C(0x45444F)]); c.fillRect(0, 0, W / 2, H);
   c.fillStyle = lin(c, 0, 0, 0, H, [C(0x0B1E4A), C(0x1F5FA8), C(0x4FD6C4)]); c.fillRect(W / 2, 0, W / 2, H); rayos(c, 810, 1100, t, 0xFFFFFF, 0.06);
@@ -229,7 +246,7 @@ function s11(c, t) {
 // ---------- 12. trabajo con pocos negocios a la vez ----------
 function tienda(c, x, y, s, e, nombre, col) { if (e > 0.01) tr(c, x, y, s * e, 0, () => { sh(c, rr(-120, -60, 120, 130, 18), lin(c, 0, -60, 0, 130, [C(0xFFFDF8), C(0xE6D6C8)]), { w: 7, sombra: [10, 16, 0.4] }); for (let i = 0; i < 4; i++) { c.fillStyle = C(i % 2 ? 0xFFFFFF : col); c.fill(poly([[-130 + i * 65, -60], [-65 + i * 65, -60], [-65 + i * 65, -10], [-130 + i * 65, -10]])); } trazo(c, rr(-130, -60, 130, -10, 10), OUT, 7); sh(c, rr(-40, 40, 40, 130, 8), C(0x8A6244), { w: 6 }); text(c, nombre, 0, 200, 40, { f: 'PopS' }); }); }
 function s12(c, t) {
-  const tp = cuando('pocos') - 0.15, u = t - 41.94;
+  const tp = cu('pocos') - 0.15, u = t - 41.94;
   salon(c, -20 - u * 10); c.fillStyle = C(0x1A0F33, 0.45); c.fillRect(0, 0, W, H); polvo(c, t, 26, 8);
   cam(c, W / 2, H / 2, lerp(1.1, 1, eo(pr(u, 0, 0.6))) + 0.04 * pr(t, 42.4, 45.4), 1.1 * sen(t * 1.3), () => {
     lion(c, 540, lerp(1400, 820, back(pr(u, 0.05, 0.45), 1.2)), 1.3, habla(t, 42.1, 45.2), { rot: 3 * sen(t * 2.4), izq: [-60, 210], codoI: [-150, 300], der: [150, 120 + 10 * sen(t * 5)] });
@@ -240,7 +257,7 @@ function s12(c, t) {
 }
 // ---------- 13. cierre ----------
 function s13(c, t) {
-  const tg = cuando('guía'), u = t - 45.37; salon(c, 20); rayos(c, 540, 1000, t);
+  const tg = cu('guía'), u = t - 45.37; salon(c, 20); rayos(c, 540, 1000, t);
   cam(c, W / 2, H / 2, lerp(1.1, 1, eo(pr(u, 0, 0.7))) + 0.04 * pr(t, 46, DUR), 0.8 * sen(t * 1.2), () => {
     polvo(c, t, 40, 11);
     lion(c, 545 + 6 * sen(t * 2), 810 + 8 * sen(t * 3), 1.4, tg < t && t < tg + 0.5 ? 'guino_h' : t < 48.9 && Math.floor(t * 7) % 2 ? 'hablando' : 'feliz', { rot: 4 * sen(t * 2.6), izq: [-150, 170 + 12 * sen(t * 4)], der: [152, 60 + 20 * sen(t * 9)] });
@@ -251,7 +268,7 @@ function s13(c, t) {
       sh(c, rr(-450, -92, 450, 92, 92), lin(c, 0, -92, 0, 92, [C(0xFFFFFF), C(0xF6E8D8)]), { w: 8, sombra: [18, 30, 0.5] });
       c.save(); c.clip(el(-358, 0, 64)); c.fillStyle = C(0xFFC4DC); c.fill(el(-358, 0, 64)); gata(c, -358, 14, 0.36, t, { cuerpo: false, boca: 'sonrisa' }); c.restore();
       const n = Math.floor(cl((t - tg + 0.1) * 12, 0, 4)); let w = text(c, 'GUÍA'.slice(0, n), -270, 24, 66, { al: 'l', col: C(0xD62F62) });
-      const td = cuando('negocio', 1) - 0.5, neg = t > td ? ['hago uñas', 'tengo una barbería', 'tengo un spa'][Math.floor(cl((t - td) / 1.25, 0, 2))] : '';
+      const td = cu('negocio', 1) - 0.5, neg = t > td ? ['hago uñas', 'tengo una barbería', 'tengo un spa'][Math.floor(cl((t - td) / 1.25, 0, 2))] : '';
       if (neg) { const m = Math.floor(cl((t < td + 2.5 ? (t - td) % 1.25 : t - td - 2.5) * 22, 0, neg.length)); w += 22 + text(c, neg.slice(0, m), -270 + w + 22, 18, 40, { al: 'l', f: 'PopS', col: C(0x3A2416) }); }
       if (Math.floor(t * 2.6) % 2) { c.fillStyle = C(0xD62F62); c.fillRect(-270 + w + 8, -36, 6, 70); }
     }); }
@@ -281,8 +298,8 @@ function subtitulo(c, t, y = 350, tam = 76) {
   });
 }
 // ---------- montaje ----------
-const ESC = [[0, 4.14, s1], [4.14, 7.82, s2], [7.82, 11.25, s3], [11.25, 12.93, s4], [12.93, 16.61, s5], [16.61, 20.79, s6], [20.79, 25.47, s7], [25.47, 28.65, s8], [28.65, 31.58, s9], [31.58, 37.51, s10], [37.51, 41.94, s11], [41.94, 45.37, s12], [45.37, DUR + 1, s13]];
-const TRANS = ['', 'zoom', 'lado', 'zoom', 'lado', 'zoom', 'lado', 'arriba', 'arriba', 'zoom', 'lado', 'zoom', 'zoom'], D = 0.15;
+const ESC = [[0, 3.09, s0], [3.09, 5.77, en(s2, -1.05)], [5.77, 8.70, en(s3, -2.05)], [8.70, 12.13, en(s1, 8.70)], [12.13, 13.81, en(s4, 0.88)], [13.81, 17.49, en(s5, 0.88)], [17.49, 21.67, en(s6, 0.88)], [21.67, 26.35, en(s7, 0.88)], [26.35, 29.53, en(s8, 0.88)], [29.53, 32.46, en(s9, 0.88)], [32.46, 38.39, en(s10, 0.88)], [38.39, 42.82, en(s11, 0.88)], [42.82, 46.25, en(s12, 0.88)], [46.25, DUR + 1, en(s13, 0.88)]];
+const TRANS = ['', 'zoom', 'lado', 'zoom', 'zoom', 'lado', 'zoom', 'lado', 'arriba', 'arriba', 'zoom', 'lado', 'zoom', 'zoom'], D = 0.15;
 let capa;
 function cuadro(c, t) {
   const i = ESC.findIndex(([a, b]) => a <= t && t < b), [a, b, f] = ESC[i];

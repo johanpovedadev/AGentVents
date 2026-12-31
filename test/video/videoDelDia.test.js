@@ -34,7 +34,7 @@ test('videoDelDia: toma el mejor viral, escribe el guion y arma el video con for
   assert.equal(r.data.video.opts.tema, 'clientes que faltan');
   assert.equal(r.data.video.opts.viralPermalink, ganador.permalink);
   assert.deepEqual(aBandeja, { archivo: 'data/videos/x.mp4', titular: r.data.guion.titular, texto: r.data.guion.texto, descripcion: r.data.guion.descripcion, hashtags: ['pilates'], jobId: 55 });
-  assert.match(aBandeja.descripcion, /GUÍA/, 'el post lleva la descripción de la marca con GUÍA');
+  assert.match(aBandeja.descripcion, /CITAS/, 'el post lleva la descripción de la marca con CITAS');
   assert.equal(r.data.enBandeja, 'x.mp4');
   const msg = formatVideoDelDia(r);
   assert.match(msg, /con el león/);
@@ -80,9 +80,10 @@ test('videoDelDia: sin virales o con TikTok apagado sigue con guion base y lo av
   });
   assert.equal(apagado.success, true);
   assert.deepEqual(apagado.data.avisos, [
+    'No hay palabras de búsqueda en el .env (VIDEO_BUSQUEDAS): busqué con las del nicho (agendar citas whatsapp, clientes que no llegan a la cita).',
     'No se buscaron virales: TikTok está apagado',
     'plantilla',
-    'El guion no sigue del todo la ficha de Lion: no cierra invitando a escribir GUÍA, no habla en primera persona.'
+    'El guion no sigue del todo la ficha de Lion: no cierra invitando a comentar CITAS, no habla en primera persona.'
   ]);
   assert.match(formatVideoDelDia(apagado), /Video del día listo/);
 });
@@ -120,7 +121,7 @@ test('videoDelDia: el agente de branding marca el guion, elige el dibujo del per
   assert.equal(r.data.avisos.some((a) => /ficha/.test(a)), false);
   const msg = formatVideoDelDia(r);
   assert.match(msg, /Personaje: Pacho \(cumple su ficha ✅\)/);
-  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nComenta GUÍA y te mando los 3 mensajes/);
+  assert.match(msg, /Texto para la publicación:\nEl cliente que no llega también cuesta\n\nTu negocio sigue atendiendo, estés donde estés\. — Pacho, el león viajero de Ruta de Viaje Lion\nSíguenos para aprender más y comenta CITAS: te mando los 3 mensajes/);
 
   const avatar = formatVideoDelDia({ ...r, data: { ...r.data, video: { ...r.data.video, formato: 'avatar' } } });
   assert.doesNotMatch(avatar, /Personaje:/, 'el lunes sale Johan, no el león');
@@ -211,4 +212,86 @@ test('videoDelDia: sigue el embudo (tutorial si no hubo uno en los últimos 3) y
   assert.deepEqual(sql[1], [4]);
   assert.deepEqual(await temasRecientes(4, { db: { query: async () => { throw new Error('caída'); } } }), []);
   if (antes === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = antes;
+});
+
+test('videoDelDia: por defecto escribe varias versiones y el juez ciego escoge; si ninguna pasa, lo avisa', async () => {
+  const r = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { ganadores: [ganador] } }),
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4',
+    cargarGanchos: async () => [],
+    cargarTemas: async () => ['agenda y citas', 'tutorial práctico']
+  });
+  assert.equal(r.success, true);
+  assert.ok(r.data.guion.juez.total >= 3);
+  assert.equal(r.data.video.opts.titular, r.data.guion.titular, 'se anima la ganadora');
+  assert.match(formatVideoDelDia(r), /⚖️ Juez ciego \(reglas, sin IA\): ganó la versión/);
+  const malo = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { ganadores: [] } }),
+    escribirGuion: async () => ({ titular: 'Vivía amarrado', texto: 'Comenta CITAS.', juez: { aprobado: false, puntaje: 40, tabla: [{ motivos: ['el gancho habla en primera persona'] }] } }),
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4',
+    cargarGanchos: async () => [],
+    cargarTemas: async () => []
+  });
+  assert.ok(malo.data.avisos.some((a) => /Ningún guion pasó al juez ciego: el gancho habla en primera persona/.test(a)));
+  const bajo = await videoDelDia({ tenantId: 1 }, {
+    findVirals: async () => ({ success: true, data: { ganadores: [] } }),
+    escribirGuion: async () => ({ titular: 'Hola', texto: 'Comenta CITAS.', juez: { aprobado: false, puntaje: 40, tabla: [{ motivos: [] }] } }),
+    produceVideo: okVideo(), enviarABandeja: () => 'x.mp4', cargarGanchos: async () => [], cargarTemas: async () => []
+  });
+  assert.ok(bajo.data.avisos.some((a) => /la mejor sacó 40\/100/.test(a)));
+});
+
+test('videoDelDia: con un reel ganador de semilla (ADR-070) no busca virales, repite su gancho y sale como reel de prueba', async () => {
+  let buscó = false;
+  let aBandeja;
+  let anotado;
+  let guionPedido;
+  const semilla = {
+    ganador: { igId: 'ig-1', video: 'tiza-en-visto' },
+    viral: { ganadorDe: 'tiza-en-visto', vistas: 129, author: { handle: 'tu reel ganador' }, explicacion: { gancho: '¿Cuántos dejaste en visto?', comoAdaptarlo: 'No lo copies.' } },
+    gancho: { tipo: 'pregunta', descripcion: 'pregunta directa', ejemplos: [{ texto: '¿Cuántos dejaste en visto?' }] }
+  };
+  const r = await videoDelDia({ tenantId: 1 }, {
+    cargarSemilla: () => semilla,
+    anotarSemilla: (id) => { anotado = id; },
+    findVirals: async () => { buscó = true; return { success: true, data: { ganadores: [] } }; },
+    cargarGanchos: async () => [{ tipo: 'lista', validado: true }],
+    escribirGuion: async (viral, opts) => { guionPedido = { viral, opts }; return guionSimulado(viral, opts.gancho, opts.etapa); },
+    produceVideo: okVideo(),
+    enviarABandeja: (x) => { aBandeja = x; return 'x.mp4'; }
+  });
+  assert.equal(r.success, true);
+  assert.equal(buscó, false);
+  assert.equal(guionPedido.viral, semilla.viral);
+  assert.equal(guionPedido.opts.gancho, semilla.gancho);
+  assert.equal(aBandeja.prueba, 'MANUAL');
+  assert.equal(anotado, 'ig-1');
+  assert.ok(!r.data.avisos.some((a) => /busqué con las del nicho/.test(a)), 'con semilla no se busca, así que no avisa de las palabras');
+  assert.match(formatVideoDelDia(r), /tu reel de prueba ganador "¿Cuántos dejaste en visto\?" \(129 vistas\)/);
+
+  const falla = await videoDelDia({ tenantId: 1 }, {
+    cargarSemilla: () => semilla,
+    anotarSemilla: () => { throw new Error('disco lleno'); },
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo(),
+    enviarABandeja: () => 'x.mp4'
+  });
+  assert.ok(falla.data.avisos.some((a) => /No pude anotar el video nuevo del ganador: disco lleno/.test(a)));
+});
+
+test('videoDelDia: sin palabras en el .env busca con las del nicho y lo avisa; con palabras usa las tuyas (ADR-071)', async () => {
+  const { BUSQUEDAS_POR_DEFECTO } = require('../../services/video/videoDelDia');
+  let pedido;
+  const deps = {
+    findVirals: async (p) => { pedido = p; return { success: true, data: { simulado: false, ganadores: [] } }; },
+    escribirGuion: guionSimulado,
+    produceVideo: okVideo({})
+  };
+  const sin = await videoDelDia({ tenantId: 1, bandeja: false, terms: [], hashtags: [] }, deps);
+  assert.deepEqual(pedido.terms, BUSQUEDAS_POR_DEFECTO);
+  assert.match(sin.data.avisos[0], /busqué con las del nicho/);
+  await videoDelDia({ tenantId: 1, bandeja: false, terms: [], hashtags: ['pilates'] }, deps);
+  assert.deepEqual([pedido.terms, pedido.hashtags], [[], ['pilates']], 'con un hashtag no se agregan palabras');
 });

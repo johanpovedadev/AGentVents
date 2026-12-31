@@ -1,0 +1,32 @@
+[
+ {
+  "inicio": 0.1,
+  "fin": 2.4,
+  "voz": "Pausa. No contestes todavía."
+ },
+ {
+  "inicio": 2.7,
+  "fin": 5.8,
+  "voz": "Te cancela diez minutos antes de la cita."
+ },
+ {
+  "inicio": 6.1,
+  "fin": 8.4,
+  "voz": "¿Y le dijiste la regla?"
+ },
+ {
+  "inicio": 8.7,
+  "fin": 13.5,
+  "voz": "Ponla en tu perfil: si no puedes venir, avísame con un día de anticipación."
+ },
+ {
+  "inicio": 13.9,
+  "fin": 16.6,
+  "voz": "La regla clara evita la pelea."
+ },
+ {
+  "inicio": 16.9,
+  "fin": 20.3,
+  "voz": "Síguenos para aprender más y comenta CITAS."
+ }
+]

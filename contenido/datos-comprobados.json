@@ -1,0 +1,48 @@
+{
+  "_leeme": "Banco de datos comprobados (ADR-068). Un guion solo puede decir una cifra o un dato si está aquí con su fuente. Cada dato: id, dice (la frase en fácil), numeros (las cifras tal cual), claves (palabras que tiene que traer la frase), fuente, enlace (si es una página) y comprobado (fecha en que alguien leyó la fuente). Opcional: contexto (palabras de las que tiene que hablar el guion completo, para que una clave suelta como \"el doble\" no respalde otra cosa). Los números del estudio de pilates salen solos de services/video/pruebaSocial.js; no se repiten aquí.",
+  "datos": [
+    {
+      "id": "whatsapp-business-herramientas",
+      "dice": "En WhatsApp Business, en Herramientas, puedes activar el mensaje de bienvenida, el mensaje de ausencia y las respuestas rápidas.",
+      "numeros": [],
+      "claves": [
+        "mensaje de bienvenida",
+        "mensaje de ausencia",
+        "respuestas rapidas",
+        "a herramientas",
+        "en herramientas"
+      ],
+      "fuente": "WhatsApp Business (Meta), guía \"Automatización 101\"",
+      "enlace": "https://whatsappbusiness.com/es-la/resources/resource-library/automation-101-whatsapp-business-app/",
+      "comprobado": "2026-12-30"
+    },
+    {
+      "id": "interrupciones-altmann-2014",
+      "dice": "Interrupciones de unos 2,8 s duplicaron los errores de secuencia y las de unos 4,4 s los triplicaron. Fueron 300 estudiantes en una tarea por pasos en computador, no en un negocio.",
+      "numeros": [
+        "300",
+        "3",
+        "4",
+        "2,8",
+        "4,4",
+        "2.8",
+        "4.4"
+      ],
+      "claves": [
+        "el doble",
+        "el triple",
+        "personas",
+        "estudiantes",
+        "segundos"
+      ],
+      "contexto": [
+        "interrupci",
+        "distrac",
+        "celular"
+      ],
+      "fuente": "Altmann, Trafton y Hambrick (2014), Journal of Experimental Psychology: General 143(1), 215-226, doi 10.1037/a0030986 (resumen y método del artículo; nota de Michigan State University del 7 ene 2013)",
+      "enlace": "https://www.eurekalert.org/news-releases/680690",
+      "comprobado": "2026-12-30"
+    }
+  ]
+}

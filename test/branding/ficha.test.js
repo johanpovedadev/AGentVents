@@ -5,9 +5,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { FICHA_BASE, cargarFicha, validarFicha } = require('../../services/branding/ficha');
 
-test('ficha base: Lion, viajero que vende, original, sin cifras y con cierre GUÍA', () => {
+test('ficha base: Lion, viajero que vende, original, sin cifras y con cierre CITAS', () => {
   assert.equal(validarFicha({ ...FICHA_BASE }).nombre, 'Lion');
-  assert.match(FICHA_BASE.cta, /GUÍA/);
+  assert.match(FICHA_BASE.cta, /CITAS/);
   assert.equal(FICHA_BASE.visual.carpeta, 'leon');
   assert.match(FICHA_BASE.apodo, /Ruta de Viaje Lion/);
   assert.equal(FICHA_BASE.visual.segundosPorToma, 3);
@@ -19,10 +19,10 @@ test('ficha base: Lion, viajero que vende, original, sin cifras y con cierre GU�
   assert.ok(Object.isFrozen(FICHA_BASE));
 });
 
-test('validarFicha: pide los campos y un cierre con GUÍA; rechaza patrones dañados', () => {
+test('validarFicha: pide los campos y un cierre con CITAS; rechaza patrones dañados', () => {
   assert.throws(() => validarFicha({ ...FICHA_BASE, nombre: '' }), /falta "nombre"/);
   assert.throws(() => validarFicha({ ...FICHA_BASE, frases: [] }), /falta "frases"/);
-  assert.throws(() => validarFicha({ ...FICHA_BASE, cta: 'Escríbeme' }), /GUÍA/);
+  assert.throws(() => validarFicha({ ...FICHA_BASE, cta: 'Escríbeme' }), /CITAS/);
   assert.throws(() => validarFicha({ ...FICHA_BASE, nunca: [{ regla: 'x', patron: '(' }] }), SyntaxError);
 });
 
@@ -56,7 +56,7 @@ test('cargarFicha: un archivo dañado o inválido no tumba el video, avisa y usa
   fs.writeFileSync(ruta, JSON.stringify({ cta: 'Llámame' }));
   const invalido = cargarFicha({ env: { BRANDING_FICHA: ruta } });
   assert.equal(invalido.ficha, FICHA_BASE);
-  assert.match(invalido.aviso, /no sirve .*GUÍA/);
+  assert.match(invalido.aviso, /no sirve .*CITAS/);
 
   fs.writeFileSync(ruta, 'null');
   assert.equal(cargarFicha({ env: { BRANDING_FICHA: ruta } }).ficha.nombre, 'Lion');

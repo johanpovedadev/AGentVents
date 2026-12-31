@@ -1,0 +1,27 @@
+[
+ {
+  "inicio": 0.1,
+  "fin": 2.9,
+  "voz": "No respondas así."
+ },
+ {
+  "inicio": 3.1,
+  "fin": 6.2,
+  "voz": "Un audio de dos minutos, y ella va en el bus."
+ },
+ {
+  "inicio": 6.5,
+  "fin": 11.8,
+  "voz": "Los datos, por escrito: martes tres de la tarde, la dirección, y te espero."
+ },
+ {
+  "inicio": 12.1,
+  "fin": 15.8,
+  "voz": "Así lo encuentra cuando lo busque, sin oír dos minutos de audio."
+ },
+ {
+  "inicio": 16.2,
+  "fin": 19.7,
+  "voz": "Síguenos para aprender más y comenta CITAS."
+ }
+]

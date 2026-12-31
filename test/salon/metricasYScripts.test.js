@@ -11,7 +11,7 @@ const salonScript = require('../../scripts/salonPruebas');
 
 test('normalizar: dato ausente = null, nunca 0; tiempo promedio en segundos', () => {
   assert.deepEqual(normalizar({ views: 120, reach: '80', saved: 3, ig_reels_avg_watch_time: 4250 }),
-    { views: 120, reach: 80, saves: 3, shares: null, comments: null, likes: null, avgWatchS: 4.25 });
+    { views: 120, reach: 80, saves: 3, shares: null, comments: null, likes: null, avgWatchS: 4.25, skipRate: null });
   assert.equal(normalizar().views, null);
 });
 
@@ -25,8 +25,11 @@ test('metricasReel: pregunta por el id del reel; si el set completo falla usa un
   const m = await metricasReel('179', { env: { IG_ACCESS_TOKEN: 'tok' }, get });
   assert.equal(m.views, 900);
   assert.equal(m.reach, 700);
-  assert.match(urls[0], /\/179\/insights\?metric=views,reach,saved,shares,comments,likes,ig_reels_avg_watch_time&access_token=tok$/);
-  assert.match(urls[1], /metric=views,reach&/);
+  assert.match(urls[0], /\/179\/insights\?metric=views,reach,saved,shares,comments,likes,ig_reels_avg_watch_time,reels_skip_rate&access_token=tok$/);
+  assert.match(urls[1], /metric=views,reach,saved,shares,comments,likes,ig_reels_avg_watch_time&/);
+  assert.match(urls[2], /metric=views,reach&/);
+  const conSalto = await metricasReel('180', { env: { IG_ACCESS_TOKEN: 'tok' }, get: async () => ({ data: [{ name: 'views', values: [{ value: 200 }] }, { name: 'reels_skip_rate', values: [{ value: 24.9 }] }] }) });
+  assert.equal(conSalto.skipRate, 0.249, 'la tasa de salto llega en % y se guarda como fracción (ADR-072)');
   const caido = await metricasReel('179', { env: { FB_PAGE_ACCESS_TOKEN: 't' }, get: async () => { throw new Error('190'); } });
   assert.equal(caido.views, null);
   assert.equal(caido.error, '190');

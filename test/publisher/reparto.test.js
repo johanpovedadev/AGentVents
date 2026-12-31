@@ -412,3 +412,16 @@ test('redes por defecto y bandeja: TikTok y YouTube solo si están conectados; l
   queue.marcarRedHecha('w.mp4', 'facebook', null, d);
   assert.deepEqual(queue.get('w.mp4', d).hecho, { facebook: true });
 });
+
+test('reparto: la graduación pedida (ADR-070) solo cambia un reel que ya es de prueba', async () => {
+  const d = bandeja();
+  pieza(d, 'a.mp4', { prueba: 'MANUAL' });
+  pieza(d, 'b.mp4');
+  pieza(d, 'c.mp4', { prueba: 'MANUAL' });
+  const vistos = {};
+  const deps = { env: { PUBLIC_MEDIA_BASE_URL: 'https://lion/m' }, metaPublisher: { publishInstagramReel: async (o) => { vistos[o.videoUrl.split('/').pop()] = o.prueba; return { success: true, data: { id: 'ig' } }; } } };
+  await publishQueued('a.mp4', ['instagram'], { d, deps, prueba: 'ss_performance' });
+  await publishQueued('b.mp4', ['instagram'], { d, deps, prueba: 'SS_PERFORMANCE' });
+  await publishQueued('c.mp4', ['instagram'], { d, deps, prueba: 'SIEMPRE' });
+  assert.deepEqual(vistos, { 'a.mp4': 'SS_PERFORMANCE', 'b.mp4': undefined, 'c.mp4': 'MANUAL' });
+});

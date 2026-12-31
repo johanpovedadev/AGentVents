@@ -902,3 +902,532 @@ generación de video de pago".
 **Costo.** El video del día tarda casi lo mismo (unos 12 s por 17 s de video en 4 núcleos). Sin tokens de IA.
 
 **Para recordarlo:** "una línea, siempre en movimiento, y la prueba con su fuente".
+
+## ADR-054: serie "IA para tu negocio de citas", episodio 1 "Sip, ahí estaré" (28 dic 2026)
+
+**Contexto.** Del podcast The BIG #057 salió la idea de contenido de nicho: IA "bajada al suelo" para una profesión,
+contada por quien ya tocó el barro. Johan pidió armar una serie de Lion, un problema real por video (los 7 episodios están
+en un Claude Doc), y luego armar el primero.
+
+**Decisión.**
+1. `tools/sip-ahi-estare/`: 43,4 s, nueve escenas, con el motor de `tools/oveja/` (ADR-052) y los dibujos de
+   `tools/dos-horas/hilo.py` (Copito, burbujas, sellos). Estilo del ADR-053: una línea de subtítulo, zoom lento por escena
+   y una prueba real con su `fuente()`.
+2. El primer segundo ya es el problema: el chat con "sip, ahí estaré" y, a los 3 s, el bot que contesta "No entendí.
+   Escribe 1 para confirmar". El último reel perdió al 73 % en los primeros 3 segundos.
+3. La serie sí dice "IA" porque ese es su tema, pero el avatar del cliente de citas (agente-redes/avatar-citas.md) pide
+   que la palabra salga al final: aquí aparece hasta el segundo 21, y una prueba lo revisa.
+4. La prueba real es el caso del agente de citas del estudio de pilates, sin nombres. La regla de Johan "no más parches, la
+   IA debe entender" es el mensaje: "No le pusimos otro botón. Le enseñamos a la IA a entender".
+5. Sin precio ni oferta. Va a la fila de voz con `.prueba` MANUAL: lo sube Johan.
+
+**Costo.** Unos 1,5 minutos de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "la gente escribe sip: la IA entiende, el botón no".
+
+**Versión con el gancho del kit (28 dic 2026).** Antes de mandarlo a la voz, Johan pidió pasarlo "con los mejores
+ganchos". Siguiendo la regla 1 del kit (ADR-055): la voz abre con "Tu clienta dijo sí…" (4 palabras, una contradicción
+que se resuelve en 2 s con "y tu bot no entendió"), Lion sale grande desde el cuadro 0 y el mensaje "sip, ahí estaré" ya
+está en el celular con un visto verde que se vuelve una X roja. El resto del reel no cambia (43,4 s).
+
+## ADR-055: el kit de videos aprobado y los reels que esperan turno (28 dic 2026)
+
+**Contexto.** Johan aprobó probar con las herramientas, los ganchos y los guiones del 24 dic, y pidió dejarlos guardados
+para los próximos videos. Estaban en una carpeta de trabajo que los agentes del repo no leen.
+
+**Decisión.**
+1. `docs/marca/kit-de-videos.md` guarda lo aprobado y `AGENTS.md` manda a leerlo antes de armar un reel.
+2. `contenido/proximos/` guarda reels terminados sin meterlos en la fila de voz, porque Johan aún está subiendo otros.
+   La fila solo mira `contenido/voz`. La misma prueba revisa las dos carpetas.
+3. `tools/tiza` se parte en `motor.py` y una historia por archivo. Dos nuevas: `nosotros` y `plantada`.
+
+**Ojo.** Los proyectos de terceros quedan aprobados para probar, pero no se instaló ninguno: falta revisar su código.
+
+## ADR-056: el reel de Meta, rehecho con el kit de videos (28 dic 2026)
+
+**Contexto.** El reel "lo que aprendí con el agente de WhatsApp de Meta" (ADR-040) era de 49 s y abría con Lion quieto
+y una frase larga. Los datos del 27 dic (73,3 % de salto en 3 s) dicen que así se van casi todos. Johan pidió:
+"mejorarlo con los nuevos ganchos y demás y lo envías a Jarvis".
+
+**Decisión.**
+1. `tools/reel-meta` (una historia, una carpeta) dibuja la versión 2: 30 s, 9 escenas de unos 3 s. Primer cuadro: el
+   celular entra girando, la clienta pregunta y el "Agente de Meta" contesta con renglones borrosos; arriba, "¿QUÉ LE
+   DIJO?" y Lion grande y sorprendido.
+2. Enseña algo que sirve aunque nadie compre: 3 cosas que hay que pedirle a cualquier agente (qué respondió, qué citas
+   dejó y que pase el chat cuando se complica). Cierra con "Comenta GUÍA y te mando los 3 mensajes" (regla 4 del kit).
+   Se quitó el "unos 80 mensajes": el kit pide no meter cifras sin una prueba en pantalla.
+3. Reemplaza los archivos de `contenido/voz/reel-meta-lion.*` y sube `reel-meta-lion.version` a 2: la fila de Oracle
+   le pone la voz otra vez y Jarvis manda el video nuevo, aunque ya hubiera mandado el viejo. Si el viejo ya se publicó
+   por la bandeja, la fila no lo repite.
+
+**Para que llegue.** El servidor toma `contenido/voz` del paquete del PC: hace falta `mudar_agentvents_oracle.bat` con la
+carpeta del PC en `develop`.
+
+## ADR-051, versión 2: "A mano vs con ayudante" con el gancho del kit (28 dic 2026)
+
+Johan pidió un gancho mejor. Siguiendo el kit (ADR-055), el video ya no abre con título y
+agenda: el primer cuadro es Mila pintando, el celular vibrando con "¿Cupo hoy?" y Lion grande que sube asustado, con
+"Mientras pintabas," (2 palabras). Lo demás se corre 0,88 s (función `en()` de `tools/amano/escenas.js`); queda en
+51,2 s. `lion-a-mano.version` pasa a 2 para que la fila de voz lo rehaga y Jarvis lo mande con la descripción y los
+hashtags nuevos.
+Llega al servidor igual que el ADR-056: con `mudar_agentvents_oracle.bat` desde el PC en `develop`.
+
+## ADR-057: "Mami, ¿jugamos?", capítulo 1 de la serie de la profe de pilates (28 dic 2026)
+
+**Contexto.** Del perfil de Simón Pulgarín salió que lo que más se ve son personajes que vuelven, como una serie de
+familia. Johan pidió llevarlo "a lo real": una profe de pilates que tiene una hija pequeña, y animarlo "con gancho y
+branding emocional".
+
+**Decisión.**
+1. `tools/jugamos/`: 43,6 s, 12 escenas, con el motor 2D de `tools/dia1` (Node y `@napi-rs/canvas`). Personajes nuevos:
+   Caro (coneja, profe de pilates) y la niña (conejita en pijama). Son inventados: no se parecen a la clienta real ni a su
+   hija, y la alumna del chat ("Laura") también es inventada. La niña es menor: nada de nombre, cara o voz reales.
+2. Gancho (regla 1 del kit): el primer cuadro ya se mueve, dice dos palabras ("Mami, ¿jugamos?") y Lion sale grande abajo.
+3. Marca emocional: la espera se pone gris y fría (`gris()`, piano solo); con el ayudante vuelven el color y la música;
+   cierra con un abrazo, "Él cuida tu agenda. Tú, a los tuyos." y la frase del avatar "Agenda llena sin vivir pegada al
+   celular". La voz dice "ayudante", no "agente" ni "IA" (avatar-citas).
+4. Lo que hace el ayudante en pantalla es lo que hace el agente de citas del estudio de pilates: revisar las clases que le
+   quedan a la alumna y el cupo antes de mover la clase, y confirmarla.
+5. Sin precio ni oferta. Cierra con "Comenta GUÍA y te mando los 3 mensajes" y anuncia la parte 2 (la alumna que cancela
+   una hora antes). Va a `contenido/voz` con `.prueba` MANUAL: lo publica Johan.
+
+**Ojo.** Antes de publicarlo, Johan le pide permiso a la clienta si va a decir que está inspirado en su estudio.
+
+**Costo.** Un minuto de render en 4 núcleos, sin tokens de IA.
+
+**Para recordarlo:** "la niña pregunta, el ayudante contesta, Caro juega".
+
+## ADR-058: reels que mezclan 3D y 2D: "¿Cuántos dejaste en visto?" (28 dic 2026)
+
+**Contexto.** A Johan le gustó el estilo de "La silla vacía" (ADR-045), pero todo en 3D tarda más de una hora. Escogió la
+mezcla, con los ganchos nuevos del 28 dic.
+
+**Decisión.**
+1. **Reparto.** 3D en el gancho (llueven chats sobre Lion), el problema (sale de debajo del arrume) y el final (los chats
+   caen en la caja de citas). 2D en el truco, la noche con el agente y el cierre.
+2. **Un solo Lion.** En las tomas 2D Lion también es el 3D, sacado sin fondo (`film_transparent`), a 12 cuadros por
+   segundo. Así no cambia de cara entre escenas.
+3. **Motor compartido.** `historia/tomas.py` expone `correr(tomas)`; cada historia nueva es una carpeta con su guion, sus
+   tomas y su `sonido_*.py`.
+4. **Plan.** El guion acepta `estilo`, `titular`, `ritmo`, `leer` y `baja` (corre el subtítulo para no
+   tapar algo). La regla de 3,2 s sigue: solo la toma marcada para leer llega a 3,8 s.
+
+**El truco que enseña.** Mantener presionado el chat y ponerlo en una lista llamada "Por responder". WhatsApp Business está
+pasando las etiquetas a "listas" poco a poco: la descripción avisa que en algunos celulares todavía dice "Etiqueta".
+
+**Costo.** Unos 40 minutos en 4 núcleos, contra más de una hora todo en 3D: 177 cuadros de escena, 211 de Lion recortado y un
+minuto y medio de dibujo 2D. Sin tokens de IA.
+
+**Para que llegue.** Oracle actualiza AGentVents solo desde `develop` (`deploy/oracle/auto_actualizar.sh` de saas-bot).
+
+**Para recordarlo:** "3D para sentir, 2D para enseñar".
+
+## ADR-059: probar la receta nano-code2video de Nvidia con Lion (28 dic 2026)
+
+**Contexto.** Johan vio que Nvidia (NVlabs/nanolize, Apache 2.0) publicó `nano-code2video`, "una skill para que Claude
+haga videos en 3D", y pidió probarla con Lion. Tiene dos partes: la **skill** (un `SKILL.md` de 103 líneas y una guía
+de 24 líneas por motor: Blender, Three.js, OpenGL, Python 2D, C++) y el **harness** (varios agentes que planean, revisan
+y juzgan tomas).
+
+**Decisión.**
+1. **Solo la receta.** Del harness no se usa nada: pide Linux con Slurm, almacenamiento compartido, un nodo con 4 GPU
+   CUDA, Blender 4.5 y cuentas pagas de Codex CLI y Claude Code. No corre en Oracle ni en el PC de Johan.
+2. **Toma de prueba** en `tools/lion3d/nano/` siguiendo la guía de Blender al pie de la letra: `scene.py` (tabla `SHOTS`
+   con tiempos, cámara, lente y gesto; cuadros calculados en un solo ciclo), `audio.py` (música y efectos sintetizados) y
+   `render.sh` (un solo render y FFmpeg). Reusa el muñeco de `lionModelo.py`, así Lion es el mismo de los reels.
+3. **Flujo de la receta:** hoja de 8 cuadros pequeños antes del render (24 s), se corrige y se renderiza una vez.
+4. No va a `contenido/voz` ni a `contenido/proximos`: es una prueba, no un reel.
+
+**Resultado (7 s, 3 planos: saludo, primer plano hablando, celebra con confeti).**
+
+| | Receta nano | "La silla vacía" (ADR-045) |
+|---|---|---|
+| Código propio | 93 líneas en 3 archivos | ~1.175 líneas (tomas, escenario, tiza, pantallas, sonido, armado, plan) |
+| Render | 168 cuadros en 18 min (~6,5 s por cuadro, 540x960, 10 muestras) | 615 cuadros, más de 1 h (~7 s por cuadro) |
+| GPU / tokens al renderizar | No / no | No / no |
+
+**Lectura.** El costo por cuadro es el mismo porque el motor es el mismo (Blender en CPU). La receta no hace los videos
+más bonitos ni más rápidos de renderizar; lo que aporta es escribir una toma corta con mucho menos código y revisar 8
+cuadros antes de gastar el render. Sirve para tomas 3D sueltas (un gancho de 3 a 7 s); para reels completos con voz,
+subtítulos y mezcla 2D se sigue con `historia/` (ADR-045, ADR-058).
+
+**Para recordarlo:** "una tabla, una hoja, un render".
+
+## ADR-060: los 5 educativos pasan al formato tiza de "Llegó 30" y queda escrito lo que no se repite (29 dic 2026)
+
+**Contexto.** En los reels de prueba de Instagram, "Llegó 30 minutos tarde" (tiza, 21,7 s) sacó 380 vistas. Los de 30 a
+51 s, con título fijo al empezar, Lion quieto o frases abstractas, se quedaron entre 6 y 218. Johan pidió pasar los
+guiones educativos del 28 dic a ese formato y dejar en el repo que "no se vuelven a hacer videos así".
+
+**Decisión.**
+1. **Cinco historias nuevas** en `tools/tiza/historias/`: `en_visto`, `once_noche`, `pausa`, `por_escrito` y
+   `diez_minutos`, de 19,8 a 21,4 s. Mismo molde que `llego_tarde`: el dibujo se transforma sin cortes, dos líneas a mano
+   arriba con una palabra de color, Lion se mueve y sale con el truco, un mensaje para copiar dentro del celular y el
+   cierre "Guárdalo y mándaselo a tu socia. Comenta GUÍA".
+2. **Piezas compartidas** en `historias/_comun.py` (globo de chat, doble check, luna, reloj, cierre con Lion). El guion
+   bajo hace que `tiza.py` no la ofrezca como video. `motor.py` no se tocó.
+3. **"Mientras pintabas" no se repite**: ya lo usa `lion-a-mano`. El de los 10 minutos entre citas abre con "Citas
+   pegadas y el celular sonando".
+4. **Lo que no se repite** queda en `docs/marca/kit-de-videos.md`, sección "Lo que no se vuelve a hacer", con las vistas
+   de cada reel. Una prueba revisa que los 5 duren entre 18 y 25 s, que la voz de Lion quepa a 4 sílabas por segundo sin
+   acelerar más de 1,35x, que abran con el gancho, que Lion salga y que estén en el kit.
+5. **Cierre con regalo que ya existe**: prometen "los 3 mensajes" de `contenido/regalos/`, no una guía que no hay.
+
+**Ojo.** "¿Cuántos dejaste en visto?" queda en dos formatos (`lion3d-en-visto` en 3D y `tiza-en-visto`): conviene
+subirlos en días distintos y comparar cuántos siguen en el segundo 3.
+
+**Costo.** Un minuto por reel en 4 núcleos, sin tarjeta gráfica y sin tokens de IA.
+
+## ADR-061: comentarios sin perder cuando un video se vuelve viral (29 dic 2026)
+
+**Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder". Al
+revisar el agente de comentarios (ADR del 12 dic) salieron tres huecos:
+1. Un comentario cuya respuesta falló (Meta frena, token vencido) quedaba `FAILED` y `seen` lo daba por atendido:
+   **nunca se reintentaba**.
+2. El timbre respondía 200 a Meta y atendía en memoria: si el proceso se reiniciaba a la mitad (cada actualización de
+   develop), esos comentarios se perdían, porque Meta ya no los vuelve a mandar.
+3. Cada aviso arrancaba a contestar por su cuenta y con `max: 10`: 300 comentarios en un minuto eran 300 llamadas a la
+   vez a Gemini y a Meta, y en un aviso con más de 10 comentarios el resto quedaba sin respuesta y sin anotar.
+
+**Decisión.** La tabla `social.comment_reply` pasa a ser también la fila de trabajo (cola en Postgres, migración 010):
+- **Persistir primero:** al llegar el aviso, los comentarios se anotan `PENDING` antes de pensar la respuesta.
+- **Reclamar de forma atómica:** `tomar` es un solo `INSERT ... ON CONFLICT DO UPDATE ... WHERE ... RETURNING`: si dos
+  avisos del mismo comentario llegan juntos, solo uno lo atiende (idempotencia).
+- **Pocos a la vez:** `services/social/filaComentarios.js` atiende con 2 trabajadores y 1 s de respiro entre
+  respuestas (`COMMENT_AGENT_CONCURRENCIA`, `COMMENT_AGENT_PAUSA_MS`). Es un *worker pool* con concurrencia limitada.
+- **Reintentos con espera (backoff):** 1 min y luego 5 min. Al tercer fallo queda `DEAD` (bandeja de fallidos,
+  *dead-letter queue*) y Jarvis avisa "no pude responderle a X, respóndele tú".
+- **Barrido cada minuto:** retoma los `FAILED` vencidos y los `PENDING` huérfanos (de un proceso que se cayó).
+- Los `FAILED` de antes: los de las últimas 24 h se reintentan; los más viejos pasan a `DEAD`.
+
+**Por qué Postgres y no Redis aquí.** Los comentarios ya viven en `social` (Neon) y la cola necesita lo mismo que el
+registro. Una sola tabla evita que la cola y el registro se contradigan. Redis entra en el receptor común de avisos
+(Meta y WhatsApp) que se propuso el mismo día, si Johan lo aprueba.
+
+**Límite conocido.** Si Meta publica la respuesta pero la llamada se corta antes de contestarnos, el reintento la
+publica otra vez. Es raro y se prefiere a dejar a alguien sin respuesta.
+
+## ADR-062: receptor de avisos en Python con PostgreSQL y Redis (29 dic 2026)
+
+**Contexto.** Johan: "si explota algún video viral, van a ser un poco de mensajes que van a tener que responder", y
+pidió dejar listo de una vez PostgreSQL, colas con Redis, FastAPI, Swagger y pruebas con cobertura. Los comentarios de Meta ya no se pierden (ADR-061). Faltaba WhatsApp: Evolution le avisa directo a la
+escucha del 313 (saas-bot), y si la escucha se está reiniciando (cada actualización de develop) o se atasca, el aviso se
+pierde, porque Evolution no lo guarda. Johan eligió AGentVents para el receptor (público, ordenado, con CI al 80 %).
+
+**Decisión.** `receptor/`, un servicio FastAPI en Python, entre Evolution y la escucha:
+1. **Persistir primero:** cada aviso se guarda en `social.evento_entrante` (Neon, migración 011) antes de contestar 200.
+   Si Postgres no responde, contesta 503 para que Evolution reintente.
+2. **Idempotencia:** clave = id del mensaje de WhatsApp (o la huella del aviso). El mismo aviso dos veces cuenta una.
+3. **Cola en Redis Streams** (`lion:receptor:eventos`, grupo `entregadores`): solo el id, nunca el texto.
+4. **Entregador** con 4 a la vez, reclamo atómico en Postgres, reintentos 2 s, 10 s, 1 min y 5 min, y al quinto fallo
+   **bandeja de fallidos** con aviso por el cartero.
+5. **Redis es la velocidad, Postgres la verdad:** si Redis se cae, un barrido cada 15 s entrega desde la libreta.
+6. **Regla 18:** al entregar se borra el texto; los entregados se borran a los 3 días y a los fallidos se les borra el
+   texto a los 7. `/fallidos` nunca muestra lo que escribió el cliente.
+7. **Apagado por defecto:** `instalar_receptor.sh` lo monta una vez y `cambiar_webhook_313.sh receptor|directo` cambia
+   la ruta de Evolution. Sin esos dos pasos, nada cambia en producción. Puertos registrados en saas-bot: 8110 y 6380.
+
+**Por qué no en Node como el resto.** FastAPI da validación, documentación OpenAPI y async sin esfuerzo. El
+receptor es pequeño, aislado y se habla por HTTP: buen lugar para Python sin mezclar lenguajes en un mismo proceso.
+
+**Límites conocidos.** El orden se respeta salvo en reintentos (un mensaje que falló puede llegar después del
+siguiente). `escucha_313.sh` de saas-bot vuelve a poner la ruta directa cada vez que se corre.
+
+## ADR-063: el cierre de todos los videos es "Síguenos para aprender más y comenta CITAS" (29 dic 2026)
+
+**Contexto.** Johan: "En todos los videos, CTA de que nos sigan para aprender más y comenten CITAS, de ahora en
+adelante". Hasta hoy el cierre era "Comenta GUÍA".
+
+**Decisión.**
+1. **Generador del video del día.** `guion.js` cierra con "Síguenos para aprender más y comenta CITAS." y quita un
+   cierre viejo con GUÍA si la IA lo escribe. La ficha de Lion (`ficha.js`), la personalidad, el revisor de marca y
+   Lion (el jefe de la oficina) piden CITAS en vez de GUÍA.
+2. **Agente de comentarios.** CITAS sigue el mismo camino que GUÍA (respuesta pública y privado con el enlace al 313,
+   que manda el texto GUÍA, así el agente de prospectos de saas-bot no cambia). Como "citas" es palabra común, solo
+   cuenta si el comentario es casi solo esa palabra o viene en MAYÚSCULAS. GUÍA sigue funcionando por los videos viejos.
+3. **Reels sin publicar.** Los 5 educativos en tiza se rehicieron con el cierre nuevo y versión 2 (Jarvis los rehace y
+   los vuelve a mandar con voz). En `contenido/proximos/`, `tiza-nosotros` y `tiza-plantada` también. Los demás reels
+   de la fila tienen GUÍA dibujado o en 3D y no se tocaron.
+
+**Para recordarlo:** "apunto, atiendo de a poquitos, barro lo que quedó; uno, cinco, a la bandeja".
+
+## ADR-064: un carrusel por día, solo (29 dic 2026)
+
+**Contexto.** Hay 3 carruseles de Lion listos desde el 24 de diciembre. Johan: "ponlos para que se suban automáticos uno
+por día por favor". `metaPublisher` ya sabía subir un carrusel a Instagram, pero la bandeja (`queue.js`) maneja un archivo
+por pieza y nada lo subía a una hora.
+
+**Decisión.**
+1. **Una carpeta por carrusel** en `contenido/carruseles/` y una tarea de PM2, `agentvents-carruseles`, a las 12:30 p. m.
+2. **El sí va por carrusel:** solo sale la carpeta que tiene `aprobado.txt`. Es la regla 6 de AGENTS.md: publicar pide
+   aprobación. Un carrusel nuevo no sale por el solo hecho de estar en la fila.
+3. **Uno por día y sin repetir:** el estado queda en `data/carruseles/estado.json`, que sobrevive a las actualizaciones.
+   El día se anota antes de publicar y cada red se marca apenas sale (idempotencia por red).
+4. **Reintentos solo cuando es seguro:** si Meta falla al preparar las láminas, se intenta a la 1:30, 2:30 y 3:30. Si falla
+   justo al publicar, no se sabe si salió: se frena y Jarvis avisa.
+   *Ampliado el 29 dic:* el primero salió en Instagram y falló en Facebook porque al token le faltaba
+   `pages_manage_posts`. Ese fallo es de antes de publicar, así que la red que quedó debiendo se recupera sola cuando no
+   quedan carruseles nuevos: una por día, por turnos, máximo 7 vueltas. Un fallo dudoso sigue frenado.
+   *Ampliado el 30 dic:* el segundo se frenó al primer fallo de las 12:30. PM2 no registra una tarea sin prenderla, así
+   que cada actualización del servidor la corría un instante y gastaba un intento (3 actualizaciones más la vuelta de las
+   12:30 dan los 4). Ahora `instalar_agentvents.sh` deja la marca `.registrando` y `scripts/conRegistro.js` no trabaja
+   mientras exista. `autostart: false` no sirve: en PM2 7 la tarea tampoco corre a su hora. Además, cada red se anota
+   antes de llamar a Meta; si la vuelta se corta ahí, esa red se frena en vez de publicarse dos veces.
+5. **Facebook** recibe las fotos en una sola publicación (`attached_media`) y necesita `pages_manage_posts` en el token. **TikTok no:** su API de fotos exige verificar
+   el dominio de donde baja las imágenes, así que esos se suben a mano.
+
+**Costo.** Cero tokens de IA.
+
+## ADR-065: reels de prueba a su hora, 3 por día (29 dic 2026)
+
+**Contexto.** Los 6 reels de prueba del salón salieron juntos (4 minutos) y quedaron en 0 vistas. "Llegó 30" (tiza,
+20 s, se mueve desde el primer cuadro) fue el mejor: 385 visualizaciones. Johan pidió publicar 3 por día de los que
+quedan, como reels de prueba, y aprobó la agenda: 9 videos del 30 dic al 1 ene, a las 7 a. m., 1 p. m. y 7 p. m.
+
+**Decisión.** `contenido/programados/plan.json` es la agenda (video, día, hora de Bogotá). `scripts/reelsProgramados.js`
+corre cada 15 min de 7 a. m. a 8 p. m. (PM2 `agentvents-reels-programados`) y sube a Instagram el que ya cumplió su hora:
+- Solo Instagram y solo si la pieza trae `.prueba`: nunca sale como reel normal.
+- Solo lo de hoy y uno por vuelta: no salen varios juntos ni se recupera solo un día perdido (avisa).
+- Se anota antes de publicar; si Meta falla al crear se reintenta (máx. 4), si falla al publicar se frena y avisa.
+- Pausa: `REELS_PROGRAMADOS_AUTO=0`.
+
+**Por qué no el ✅ de /publicar.** El ✅ publica en todas las redes de la pieza y al momento. Johan ya aprobó la agenda
+completa; la tarea respeta la hora y deja las demás redes para los que mejor funcionen.
+
+En fácil: una agenda de publicaciones. Técnico: cola programada (*scheduler*). Truco: "el cartero tiene horario".
+
+## ADR-066: juez ciego para los guiones, el mejor de 3 o 4 versiones (29 dic 2026)
+
+**Contexto.** De los reels de prueba del 29 dic, solo "Llegó 30" rindió (380 vistas). Los flojos arrancaban con pantalla
+negra o título quieto, pasaban de 25 s, usaban frases abstractas o fechas especiales. Se veían flojos solo después de
+animarlos, cuando ya se había gastado el tiempo. Johan pidió copiar el "juez ciego" de la oficina de Melisa Escobar
+(página pública): el guionista escribe 3 o 4 versiones y un juez escoge la mejor antes de producir.
+
+**Decisión.** `services/video/juezCiego.js`:
+- Las versiones se anonimizan (solo letra, titular, texto, tomas y duración; sin fuente ni autor) y se barajan
+  (Fisher–Yates) antes de llegar al juez, para quitar el sesgo de posición y de autor.
+- El juez por defecto son reglas fijas sacadas de `docs/marca/kit-de-videos.md`: duración 18 a 22 s (tope 25 s), gancho
+  de ella y no en primera persona, escena concreta y no frase abstracta, máximo 4 palabras en el primer cuadro, cierre
+  CITAS, sin precio ni oferta, fecha especial solo con un problema de citas y, si trae tomas, primer cuadro en movimiento y
+  ninguna escena de más de 3,5 s. Algunas reglas descalifican (veto); las demás restan puntos.
+- Con `JUEZ_IA=1` (y `ALLOW_REAL_AI=1` + `GEMINI_API_KEY`) Gemini ordena las que pasaron las reglas y puede corregir la
+  ganadora; la corrección solo entra si las reglas le dan igual o más puntaje. Apagado por defecto: no gasta.
+- En el video del día, `escribirConJuez` (guion.js) pide `GUION_VERSIONES` versiones (4 por defecto, 1 apaga el juez).
+  Con IA es UNA llamada que devuelve las 4 en JSON, no 4 llamadas. Solo la ganadora se anima.
+- Si ninguna pasa (o la mejor saca menos de 60/100), Lion devuelve el video con el motivo y no se sube.
+- `pnpm juez` juzga guiones escritos a mano (los reels de tiza) o reels ya armados (`--reels nombre1,nombre2`).
+
+**Calibración.** Con los reels reales (`--reels tiza-llego-tarde,lion-9-47,la-escena,navidad-24-gorro`) el juez los
+ordena igual que sus vistas: "Llegó 30" (380) gana, "9:47" (111) segundo, y "la escena" (9) y Navidad (6) quedan fuera. Es
+una muestra de una sola cuenta: si un reel castigado rinde mejor, se cambia el criterio con sus números.
+
+En fácil: un concurso con el jurado de espaldas. Técnico: *best-of-n* con evaluación a ciegas (*blind evaluation*) y
+*LLM-as-a-judge* opcional. Truco: "cata a ciegas": el juez prueba el vino sin ver la etiqueta.
+
+## ADR-067: escogedor de los 3 reels del día según lo que está pegando (30 dic 2026)
+
+**Contexto.** La agenda de ADR-065 fija qué reel sale cada día y a qué hora. Johan pidió que, en vez de ese orden fijo,
+cada día se validen las tendencias y los últimos videos, y salgan primero los que encajan con lo que está pegando,
+también los de antes que siguen esperando: "este pegó hoy duro, saquemos este... Recuerda que vamos a sacar 3".
+
+**Decisión.** `services/publisher/selectorReels.js` (PM2 `agentvents-selector-reels`, 6:40 a. m., antes del primer reel):
+- **Quiénes compiten:** los reels de prueba listos en la bandeja de /publicar (con voz y `.prueba`), sin los del salón
+  (`.lote`), el video del día (`.job`) ni los que ya salieron (agenda, carpeta de publicados,
+  `contenido/programados/ya-publicados.json`). Los de `contenido/voz` que esperan voz solo entran si faltan listos.
+- **Puntaje (0 a 100):** 45 % kit (el juez ciego de ADR-066 sobre el gancho y el guion de voz; si lo descalifica, no
+  sale), 35 % tendencia (mediana del score atípico por tipo de gancho en los virales de los últimos 3 días de
+  `social.viral_video` y el banco `social.hook_bank`; si hay menos de 5, 14 días; más las palabras clave en común con los
+  15 virales más fuertes) y 20 % formato (vistas medianas de tus reels por formato: la captura del kit más los que la
+  agenda subió hace más de 24 h, por Meta). Si falta una señal, su peso se reparte entre las otras.
+- **Los 3 del día:** nunca dos del mismo gancho (familia `tiza-en-visto` = `lion3d-en-visto`), el mejor a las 9 a. m.,
+  luego 1 p. m. y 7 p. m. (hasta el 30 dic el primero era a las 7 a. m.; Johan lo movió porque su público en línea,
+  según la API de Instagram, es parejo de 9 a. m. a 6 p. m. y más bajo a las 7 a. m.) Manda a Jarvis qué escogió y por qué.
+- **Modos (`SELECTOR_REELS`):** `avisar` solo recomienda y no toca la agenda; `aplicar` (el que eligió Johan el 30 dic, en PM2) guarda
+  `data/programados/seleccion/AAAA-MM-DD.json` y `reelsProgramados.js` usa esa lista ese día en vez del plan; `apagado`.
+  Una selección por día (`--rehacer` para repetir). Una fila del plan cuyo video ya salió otro día se quita.
+- **Gasto:** cero IA y cero tokens. Solo lee la base y pide las vistas de tus reels a Meta (gratis).
+- **Filas fijas (30 dic 2026):** una fila del plan con `"fijo": true` (por ejemplo el reel de Año Nuevo, que Johan pidió
+  para el 30 dic a las 7 p. m.) sale ese día a esa hora aunque haya selección, y reemplaza al que tocaba a esa hora
+  (salvo que ese ya haya salido). El escogedor deja libre esa hora y no escoge ese video ni su familia.
+
+**Qué tan seguro es esto.** Las vistas por formato son de una sola cuenta y pocos reels. Los virales guardados vienen
+sobre todo de títulos de YouTube Shorts: dicen qué tipo de gancho pega, no garantizan que un reel tuyo pegue.
+
+En fácil: el DJ de la mañana: mira qué está sonando y escoge las 3 de tu lista que más se parecen. Técnico: *ranking* con
+puntaje ponderado (*weighted scoring*). Truco: "DJ = escoge, no compone".
+
+## ADR-068: verificador de datos antes del juez ciego (30 dic 2026)
+
+**Contexto.** Johan vio Viralis (useviralis.com), que dice comprobar "cada dato en su fuente" antes del guion, y pidió lo
+mismo para Lion, lo más simple posible. Hasta ahora `validarGuion` solo dejaba pasar los números del estudio de
+pilates, y solo en el video del día. Los guiones a mano (tiza, 3D) no pasaban por nada, y frases sin cifras como "según
+un estudio" o "la mayoría de clientas" pasaban siempre. Al probar con los reels de `contenido/`, el verificador marcó el
+reel de la oveja (descartado) por "el doble" y "el triple" sin fuente en el guion; se buscó el estudio, se leyó el resumen
+y el método (Altmann, Trafton y Hambrick, 2014) y ahora está en el banco con su fuente.
+
+**Decisión.** `services/video/verificadorDatos.js` y el banco `contenido/datos-comprobados.json`:
+- **Qué es un dato:** una frase con una cifra de 20 o más (también escrita en palabras, como la lee Lion), un %, o un
+  marcador ("según", "estudio", "la mayoría", "el doble", "X de cada Y", "el algoritmo", funciones de WhatsApp Business).
+  No son datos las horas, minutos de retraso y fechas de una escena, ni los conteos de una lista ("estas 3 cosas").
+- **Cuándo tiene fuente:** todas sus cifras son de UN dato del banco (no se mezclan 96 de la semana con 10 del día), la
+  frase trae una de sus claves y, si el dato tiene `contexto`, el guion habla de eso.
+- **Video del día:** `escribirConJuez` limpia las versiones antes del juez: quita la frase sin fuente y descarta la
+  versión cuyo gancho es un dato sin fuente. Si no queda ninguna, usa las plantillas. `VERIFICAR_DATOS=0` lo apaga.
+- **Juez a mano (`pnpm juez`):** una versión con un dato sin fuente queda descalificada; `--sin-verificar` lo apaga.
+  `juzgarCiego` solo verifica si se le pasa `verificar`, así que el escogedor de reels (ADR-067) no cambia.
+- **`pnpm verificar`:** informe frase por frase (✅ con fuente, ❌ sin fuente) y `--banco` para ver lo comprobado.
+- **Gasto:** cero IA y cero internet. Un dato nuevo entra cuando alguien lee la fuente y lo agrega con fecha.
+
+**Lo que no hace (todavía).** No busca fuentes solo. La opción con IA (Gemini con búsqueda que proponga una fuente y la
+deje pendiente hasta que Johan la apruebe) queda para cuando haga falta; hoy los guiones casi no traen datos nuevos.
+
+En fácil: el profesor que revisa la tarea con el libro abierto. Técnico: *fact-checking* por reglas contra una lista
+blanca (*closed-world assumption*). Truco: "sin recibo no hay dato".
+
+
+## ADR-069: el receptor se prende con un interruptor en el repo (30 dic 2026)
+
+**Contexto.** El receptor de avisos (ADR-062) quedó en `develop`, pero para usarlo había que entrar a Oracle y correr
+`instalar_receptor.sh` y después `cambiar_webhook_313.sh receptor`. Johan no entra al servidor y pidió que se instale y
+se prenda solo desde un PR. Además, `escucha_313.sh` de saas-bot devuelve el webhook a la ruta directa cada vez que
+corre, y si el receptor se cae con el webhook apuntándole, los avisos de Evolution se pierden.
+
+**Decisión.** Estado deseado en el repo y un vigilante que lo cumple:
+- `deploy/oracle/receptor.conf` con `RECEPTOR_MODO=apagado|instalado|prendido`. Viene en `apagado`. Se cambia con un
+  PR a `develop`.
+- `deploy/oracle/vigilar_receptor.sh`, que `auto_actualizar.sh` de saas-bot corre en cada vuelta (cada 10 minutos):
+  - `apagado`: si el webhook del 313 apunta al receptor, lo devuelve a directo; si el receptor corre, lo detiene.
+  - `instalado`: corre `instalar_receptor.sh` si falta o no está en línea; el webhook queda directo.
+  - `prendido`: lo mismo, más `GET /salud`. Si contesta, pone el webhook en el receptor en cada vuelta (se corrige solo
+    si `escucha_313.sh` lo cambió). Si no contesta 2 vueltas seguidas, devuelve el webhook a directo, reinicia el
+    receptor y avisa; cuando vuelve a contestar, lo pasa otra vez.
+- Salida en líneas `AVISO:` (urgente) y `RESUMEN:` (resumen del día) que `auto_actualizar.sh` manda por el cartero o
+  Jarvis. Un aviso se da una vez por cambio, no en cada vuelta.
+- Estado del vigilante en `~/lion-stack/auto/estado/receptor_*` (ruta puesta, fallas seguidas, instalación fallida).
+
+**Por qué 2 fallas y no 1.** Un reinicio normal de PM2 (por ejemplo cuando AGentVents se actualiza) puede tumbar
+`/salud` unos segundos. Con 2 vueltas seguidas el peor caso son unos 20 minutos de avisos a un receptor caído; Evolution
+no reintenta, así que lo que llegue en ese rato se pierde. Es el mismo riesgo que hoy tiene la escucha directa cuando se
+reinicia, y mucho menor que el que el receptor quita.
+
+**Lo que no hace.** No borra la cola ni la base al apagar: lo pendiente queda en Postgres y se entrega al volver a
+prender. No cambia llaves que ya existan en el `.env` (eso lo cuida `instalar_receptor.sh`).
+
+En fácil: un termostato. Uno marca la temperatura en la pared (el repo) y el aparato la ajusta solo, y si se daña, apaga
+la calefacción. Técnico: reconciliación declarativa (*GitOps*), *healthcheck* con umbral y *rollback* automático.
+
+**Corrección (30 dic 2026, primera instalación en Oracle).** `lion-redis` quedó reiniciándose y el receptor no instaló:
+`redis.conf` se creaba con permisos 600 y Redis, que dentro del contenedor corre con su propio usuario (uid 999), no lo
+podía leer. Ahora el archivo queda en 644 dentro de una carpeta 700 (solo este usuario la abre), el instalador vuelve a
+crear `lion-redis` si no está en `running`, lo detiene si igual no arranca, y espera hasta 30 s por `/salud`. El vigilante
+reintenta la instalación mientras siga sin contestar después de una falla, avisa cuando se recupera, y el aviso de falla
+trae la última línea del instalador. Pruebas del instalador con Docker simulado en `test/deploy/instalarReceptor.test.js`.
+
+## ADR-070: reels de prueba ganadores, sin perder sus vistas (30 dic 2026)
+
+**Contexto.** La agenda (ADR-065) y el escogedor (ADR-067) suben 3 reels de prueba al día. Los que pegan (113 a 221
+vistas en la captura del 30 dic) solo los vio gente que no sigue la cuenta. Johan pidió que los agentes guarden los
+mejores y los pasen a reel normal "para no perder visitas", y que también salgan en las demás redes. Luego sumó que
+cada ganador dé videos nuevos.
+
+**Lo que dice Meta.** `trial_params.graduation_strategy` acepta `MANUAL` ("the trial reel can be manually graduated in
+the native app") o `SS_PERFORMANCE` (Instagram lo gradúa solo si le va bien). No hay llamada de la API para graduar uno
+`MANUAL`: https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media.
+Subirlo de nuevo como reel normal empezaría en cero vistas, que es justo lo que Johan quiere evitar.
+
+**Decisión.** `services/publisher/ganadores.js`, tarea `agentvents-ganadores` a las 8:30 p. m.:
+- Toma los reels de prueba con id de Instagram (estado de la agenda y `.hecho` de la carpeta de publicados), mide los
+  que tienen entre 48 h y 14 días y guarda en `data/programados/ganadores.json` los que llegan a 100 vistas.
+- Vara fija de 100 vistas: en la captura los que pegaron quedaron entre 113 y 221 y el resto en 58 o menos. Una vara
+  relativa (veces la mediana) no sirve todavía: la mediana de la cuenta es de una cifra. Se cambia con
+  `GANADORES_MIN_VISTAS` cuando haya más números.
+- Modos `apagado` (por defecto) | `avisar` | `publicar`. Avisar manda a Jarvis la lista para compartirlos con los
+  seguidores desde la app. Publicar además sube el maestro una vez por red a `GANADORES_REDES` (tiktok y youtube por
+  defecto: borrador y privado, nadie los ve). Reusa `publishQueued`: el maestro vuelve a la bandeja con un `.hecho` que
+  ya trae Instagram, así nunca se sube dos veces allá. Uno por noche.
+- Solo suben a otras redes los que cierran con CITAS (regla del 29 dic). Los que dicen GUÍA se avisan una vez; el
+  agente de comentarios sigue respondiendo GUÍA, así que compartirlos en Instagram no rompe nada.
+- `GANADORES_SEMILLA=1`: `videoDelDia` usa al ganador con más vistas como su "viral" (gancho y escena, sin copiar
+  palabras) en vez de buscar virales, hasta 3 videos por ganador. El guion pasa por el juez ciego y el verificador; el
+  video queda en la bandeja como reel de prueba `MANUAL`.
+- `REELS_PRUEBA_GRADUACION=SS_PERFORMANCE`: la agenda sube sus reels en el modo en que Instagram gradúa solo a los que
+  van bien. `publishQueued` solo cambia la graduación de un reel que ya es de prueba.
+
+**Lo que no hace.** No toca la agenda, la selección del día ni el escogedor. No mide reels subidos a mano desde la app
+(no tienen id aquí), por ejemplo contenido que no es de Lion.
+
+**Prender.** Cada interruptor publica o avisa algo distinto, así que se prende solo con el sí de Johan, en
+`deploy/oracle/ecosystem.oracle.config.js` (como `SELECTOR_REELS`). El 30 dic Johan dijo sí al aviso: la tarea corre con
+`GANADORES_REELS=avisar`. Publicar en otras redes, la semilla y `SS_PERFORMANCE` siguen apagados.
+
+En fácil: la vara del salto alto. El que la pasa entra a la lista de ganadores, y la vara no cambia según el día.
+Técnico: *job* nocturno con umbral fijo (*threshold*), ventana de medición e idempotencia por red.
+
+
+## ADR-071: informe Kaizen de los reels, registro de experimentos y video del día sin repetir (30 dic 2026)
+
+**Contexto.** Johan pidió validar con números por qué los reels de prueba pegan o no, qué cambiar, qué técnicas de los
+virales probar y llevar la cuenta de cuáles sirven. Lo que se vio el 30 dic: los reels de prueba quedan en dos grupos,
+los que Instagram casi no mostró y los que llegaron al primer lote de gente que no te sigue (del que casi ninguno pasó).
+El mismo reel subido dos veces sacó el triple de vistas en una que en otra: con solo vistas no se puede decir cuál ganó.
+Las versiones repetidas del tutorial del video del día casi no se repartieron: el video del día sacaba el mismo tutorial
+cada vez que tocaba la etapa TOFU, y la búsqueda de virales no corría porque el `.env` de Oracle no tenía
+`VIDEO_BUSQUEDAS`. El recolector guardaba `skip_rate` siempre en null. (Las cifras exactas viven solo en el servidor,
+ADR-072.)
+
+**Decisión.**
+- El conector de Instagram pide `reels_skip_rate` (Meta la agregó en dic 2025 y la marca "en desarrollo"); si la
+  rechaza, reintenta sin ella. Se guarda como fracción. Nuevos: `fetchMediaInsights` (un reel por id, para los de prueba)
+  y `fetchAudiencia` (`online_followers` y `follows_and_unfollows` con `follow_type`).
+- `services/social/diagnosticoReels.js`: embudo por etapas (reparto, gancho, historia, señal), tasas por vista contra
+  referencias públicas (Socialinsider 2026: 65,5 % de salto en cuentas de 1.000 a 5.000; Dash Social 2025: 0,46 %
+  compartidos y 0,22 % guardados por vista), factor de ruido sacado de duplicados (mínimo 1,5, por defecto 2) y
+  probabilidad de Poisson de ver al menos un comentario.
+- `services/social/registroExperimentos.js` y el registro de experimentos: cada técnica con hipótesis,
+  probabilidad antes de probar, evidencia, si acerca a un cliente, control y prueba. Veredicto con medianas y al menos 2
+  reels por lado; en conteos la razón tiene que pasar el ruido, en tasas 10 puntos.
+- `services/social/informeKaizen.js` y `pnpm kaizen`: el informe del día. Hoy con capturas (`--capturas`); en Oracle,
+  con la base y la API, para que lo mande Jarvis.
+- `guion.js`: 4 tutoriales reales de WhatsApp Business (los del banco de datos comprobados) que se turnan por día, cada
+  uno con su escena de primer cuadro y una frase en primera persona, que es lo que pide la ficha de Lion (antes Lion lo
+  devolvía y el juez le daba 100/100).
+- `videoDelDia.js`: sin palabras de búsqueda usa las del nicho y lo avisa.
+
+**Lo que no hace.** No publica ni comparte nada (eso sigue con el ✅ de Johan). No lee la curva de retención por segundo
+ni los seguidores que dejó un reel: la API no los da para reels; se leen en la app.
+
+**Dudas abiertas.** La zona horaria de las horas de `online_followers` no está en la documentación de Meta: por defecto
+se toma la del Pacífico (UTC-8) y se cambia con `IG_HORA_EN_LINEA_ZONA`. Las referencias son de otras cuentas: sirven de
+regla, no de promesa.
+
+En fácil: la libreta del laboratorio y el médico que revisa cada reel por partes. Técnico: embudo de retención por
+etapas, A/B pequeño con umbral de ruido y registro de experimentos versionado. Truco: "sin dos de cada lado no hay
+veredicto".
+
+## ADR-072: qué formato gana, con probabilidad, y las cifras fuera del repo público (31 dic 2026)
+
+**Contexto.** Johan pidió (30 dic) seguir probando formatos todos los días y llegar a un porcentaje que diga cuál pega
+más: 2 reels del formato más firme y 1 nuevo por día. También pidió ver el alcance que siguen teniendo los reels de
+prueba y los normales, y que los informes con sus cifras solo los vea él (el repo es público).
+
+**Decisión.**
+- `services/social/formatos.js`: agrupa los reels de prueba de 2 días o más por formato (tiza, lion3d, lion, otro) y
+  calcula P(nuevo > firme) sobre el logaritmo de las vistas, con la desviación estándar agrupada de los propios datos
+  (entre 0,3 y 1,2; 0,6 sin datos) y una normal. Reglas fijadas antes de mirar: gana con 90 % y al menos 3 reels, sale
+  con 20 %, empate con 5 reels. Dice qué mandar mañana.
+- El informe Kaizen corre en el servidor a las 8:45 p. m. (después de los ganadores): mide en vivo los reels de prueba de
+  la agenda por su id y las últimas 15 publicaciones normales (una llamada por reel, nada se guarda en la base), y lo
+  manda por Jarvis. `salon/metricas.js` pide también `reels_skip_rate`.
+- Las cifras de Johan no van al repo: el registro de experimentos pasa a `data/kaizen/registro.json` y los informes a
+  `data/informes/kaizen-AAAA-MM-DD.txt` (los dos en `.gitignore`); los de más de 30 días se borran. En el repo queda
+  `contenido/experimentos/registro.ejemplo.json`, solo con las técnicas. Se quitaron las cifras que había agregado el
+  ADR-071 al README, al kit y a las pruebas.
+
+**Por qué en logaritmo.** Las vistas crecen por multiplicación (un reel que gusta se muestra al doble de gente, y así),
+así que un reel de 1.000 vistas no debe pesar 10 veces más que uno de 100 al sacar el promedio.
+
+**Lo que no hace.** No cambia el escogedor (lo hace su propia tarea) ni publica nada. Con 3 reels por formato la
+probabilidad todavía se mueve mucho: por eso las reglas piden al menos 3 y como mucho 5.
+
+En fácil: "2 de lo seguro y 1 de lo nuevo; 90 gana, 20 sale". Técnico: prueba A/B secuencial bayesiana aproximada
+sobre log-vistas, con reglas de parada fijadas antes.

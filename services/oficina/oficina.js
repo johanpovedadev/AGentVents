@@ -2,6 +2,8 @@ const publishQueued = require('../publisher/publishQueued');
 const tiktok = require('../social/connectors/tiktok');
 const tiktokPropio = require('../social/connectors/tiktokPropio');
 const lion = require('./lion');
+const { cuantasVersiones } = require('../video/guion');
+const { juezIaActivo } = require('../video/juezCiego');
 
 /**
  * La oficina de agentes de contenido (módulo 3 de docs/requisitos-contenido.md, ADR-022).
@@ -110,6 +112,16 @@ const AGENTES = [
     n: 9, id: 'clon', nombre: 'Clonación de cara', comando: '—',
     rol: 'tu cara hecha con IA',
     revisar() { return { estado: 'descartado', motivo: 'Lion es animado; un clon realista cuesta y pide etiqueta de IA' }; }
+  },
+  {
+    // 29 dic 2026 (ADR-066), idea de la oficina de Melisa Escobar: el guionista escribe 3 o 4 versiones y el juez escoge.
+    n: 10, id: 'juez', nombre: 'Juez ciego', comando: 'pnpm juez <versiones.json> (y dentro del video del día)',
+    rol: 'califica las versiones del guion sin saber cuál es cuál y solo la mejor pasa a animar',
+    revisar(env) {
+      const n = cuantasVersiones(env);
+      if (n <= 1) return { estado: 'apagado', motivo: 'GUION_VERSIONES=1: el guionista escribe una sola versión' };
+      return listo(`${n} versiones por video; juzga con ${juezIaActivo(env) ? 'reglas + IA (Gemini)' : 'reglas fijas, sin gastar IA'}`);
+    }
   }
 ];
 
