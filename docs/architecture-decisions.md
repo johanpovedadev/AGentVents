@@ -1368,11 +1368,12 @@ Técnico: *job* nocturno con umbral fijo (*threshold*), ventana de medición e i
 
 **Contexto.** Johan pidió validar con números por qué los reels de prueba pegan o no, qué cambiar, qué técnicas de los
 virales probar y llevar la cuenta de cuáles sirven. Lo que se vio el 30 dic: los reels de prueba quedan en dos grupos,
-0 a 12 vistas (Instagram casi no los mostró) y 110 a 220 (el primer lote de gente que no te sigue, del que ninguno pasó
-salvo "Llegó 30" con 385). El mismo reel subido dos veces sacó 58 y 188 vistas: con solo vistas no se puede decir cuál
-ganó. Las 6 versiones de "Configura esto hoy en tu WhatsApp Business" quedaron en 0 a 4: el video del día sacaba el mismo
-tutorial cada vez que tocaba la etapa TOFU, y la búsqueda de virales no corría porque el `.env` de Oracle no tiene
-`VIDEO_BUSQUEDAS`. El recolector guardaba `skip_rate` siempre en null.
+los que Instagram casi no mostró y los que llegaron al primer lote de gente que no te sigue (del que casi ninguno pasó).
+El mismo reel subido dos veces sacó el triple de vistas en una que en otra: con solo vistas no se puede decir cuál ganó.
+Las versiones repetidas del tutorial del video del día casi no se repartieron: el video del día sacaba el mismo tutorial
+cada vez que tocaba la etapa TOFU, y la búsqueda de virales no corría porque el `.env` de Oracle no tenía
+`VIDEO_BUSQUEDAS`. El recolector guardaba `skip_rate` siempre en null. (Las cifras exactas viven solo en el servidor,
+ADR-072.)
 
 **Decisión.**
 - El conector de Instagram pide `reels_skip_rate` (Meta la agregó en dic 2025 y la marca "en desarrollo"); si la
@@ -1382,7 +1383,7 @@ tutorial cada vez que tocaba la etapa TOFU, y la búsqueda de virales no corría
   referencias públicas (Socialinsider 2026: 65,5 % de salto en cuentas de 1.000 a 5.000; Dash Social 2025: 0,46 %
   compartidos y 0,22 % guardados por vista), factor de ruido sacado de duplicados (mínimo 1,5, por defecto 2) y
   probabilidad de Poisson de ver al menos un comentario.
-- `services/social/registroExperimentos.js` y `contenido/experimentos/registro.json`: cada técnica con hipótesis,
+- `services/social/registroExperimentos.js` y el registro de experimentos: cada técnica con hipótesis,
   probabilidad antes de probar, evidencia, si acerca a un cliente, control y prueba. Veredicto con medianas y al menos 2
   reels por lado; en conteos la razón tiene que pasar el ruido, en tasas 10 puntos.
 - `services/social/informeKaizen.js` y `pnpm kaizen`: el informe del día. Hoy con capturas (`--capturas`); en Oracle,
@@ -1402,3 +1403,31 @@ regla, no de promesa.
 En fácil: la libreta del laboratorio y el médico que revisa cada reel por partes. Técnico: embudo de retención por
 etapas, A/B pequeño con umbral de ruido y registro de experimentos versionado. Truco: "sin dos de cada lado no hay
 veredicto".
+
+## ADR-072: qué formato gana, con probabilidad, y las cifras fuera del repo público (31 dic 2026)
+
+**Contexto.** Johan pidió (30 dic) seguir probando formatos todos los días y llegar a un porcentaje que diga cuál pega
+más: 2 reels del formato más firme y 1 nuevo por día. También pidió ver el alcance que siguen teniendo los reels de
+prueba y los normales, y que los informes con sus cifras solo los vea él (el repo es público).
+
+**Decisión.**
+- `services/social/formatos.js`: agrupa los reels de prueba de 2 días o más por formato (tiza, lion3d, lion, otro) y
+  calcula P(nuevo > firme) sobre el logaritmo de las vistas, con la desviación estándar agrupada de los propios datos
+  (entre 0,3 y 1,2; 0,6 sin datos) y una normal. Reglas fijadas antes de mirar: gana con 90 % y al menos 3 reels, sale
+  con 20 %, empate con 5 reels. Dice qué mandar mañana.
+- El informe Kaizen corre en el servidor a las 8:45 p. m. (después de los ganadores): mide en vivo los reels de prueba de
+  la agenda por su id y las últimas 15 publicaciones normales (una llamada por reel, nada se guarda en la base), y lo
+  manda por Jarvis. `salon/metricas.js` pide también `reels_skip_rate`.
+- Las cifras de Johan no van al repo: el registro de experimentos pasa a `data/kaizen/registro.json` y los informes a
+  `data/informes/kaizen-AAAA-MM-DD.txt` (los dos en `.gitignore`); los de más de 30 días se borran. En el repo queda
+  `contenido/experimentos/registro.ejemplo.json`, solo con las técnicas. Se quitaron las cifras que había agregado el
+  ADR-071 al README, al kit y a las pruebas.
+
+**Por qué en logaritmo.** Las vistas crecen por multiplicación (un reel que gusta se muestra al doble de gente, y así),
+así que un reel de 1.000 vistas no debe pesar 10 veces más que uno de 100 al sacar el promedio.
+
+**Lo que no hace.** No cambia el escogedor (lo hace su propia tarea) ni publica nada. Con 3 reels por formato la
+probabilidad todavía se mueve mucho: por eso las reglas piden al menos 3 y como mucho 5.
+
+En fácil: "2 de lo seguro y 1 de lo nuevo; 90 gana, 20 sale". Técnico: prueba A/B secuencial bayesiana aproximada
+sobre log-vistas, con reglas de parada fijadas antes.

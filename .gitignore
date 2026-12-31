@@ -42,3 +42,7 @@ __pycache__/
 *.pyc
 .venv/
 .registrando
+
+# Informe Kaizen y registro de experimentos con las cifras de Johan (ADR-072): solo en el servidor, nunca al repo
+data/informes/
+data/kaizen/

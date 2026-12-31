@@ -139,6 +139,19 @@ async function fetchCompetitor(account) {
 }
 
 /**
+ * Tus últimas publicaciones (normales) con sus métricas, sin comparar el nombre de la cuenta: para el informe Kaizen,
+ * que siempre lee la cuenta conectada (ADR-072). Una llamada por publicación, máximo `limite` (por defecto 15).
+ */
+async function fetchPropias({ limite = 15 } = {}) {
+  const c = requireConfig();
+  const n = Math.max(1, Math.min(MEDIA_LIMIT, Number(limite) || 15));
+  const list = await getJson(`${c.base}/${c.igId}/media?fields=${MEDIA_FIELDS}&limit=${n}&access_token=${encodeURIComponent(c.token)}`);
+  const media = [];
+  for (const item of list.data || []) media.push(normalizeMedia(item, await fetchInsights(c, item)));
+  return media;
+}
+
+/**
  * Métricas de UN reel por su id (los reels de prueba no siempre salen en la lista de /media). Para el informe Kaizen
  * (ADR-071). Devuelve el formato común o null si la red no dio nada.
  */
@@ -189,4 +202,4 @@ async function fetchAccount(account) {
   return account.is_competitor ? fetchCompetitor(account) : fetchOwn(account);
 }
 
-module.exports = { fetchAccount, fetchMediaInsights, fetchAudiencia, parseInsights, normalizeMedia, cleanHandle, tasaSalto };
+module.exports = { fetchAccount, fetchPropias, fetchMediaInsights, fetchAudiencia, parseInsights, normalizeMedia, cleanHandle, tasaSalto };

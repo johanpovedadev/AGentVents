@@ -204,3 +204,19 @@ test('instagram (ADR-071): tu público, hora en línea y seguidores que llegaron
   global.fetch = async (url) => (url.includes('online_followers') ? ok({}) : ok({ data: [{ name: 'follows_and_unfollows', total_value: { breakdowns: [{}] } }] }));
   assert.deepEqual(await instagram.fetchAudiencia({ dias: 0 }), { enLinea: null, seguidores: { nuevos: 0, perdidos: 0, dias: 1 } });
 });
+
+test('instagram (ADR-072): tus últimas publicaciones con métricas, sin comparar el nombre de la cuenta', async () => {
+  let lista;
+  global.fetch = async (url) => {
+    if (url.includes('/999/media')) { lista = url; return ok({ data: [{ id: 'p1', media_product_type: 'REELS', caption: 'Hola', like_count: 3 }] }); }
+    if (url.includes('/p1/insights')) return ok({ data: [{ name: 'reach', values: [{ value: 500 }] }] });
+    return fail(400, { error: { message: 'no' } });
+  };
+  const media = await instagram.fetchPropias({ limite: 99 });
+  assert.equal(media[0].metrics.reach, 500);
+  assert.match(lista, /limit=30&/, 'nunca más de 30');
+  await instagram.fetchPropias({ limite: 'x' });
+  assert.match(lista, /limit=15&/);
+  global.fetch = async () => ok({});
+  assert.deepEqual(await instagram.fetchPropias(), []);
+});

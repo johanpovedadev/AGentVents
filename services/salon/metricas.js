@@ -1,5 +1,5 @@
 const { getJson, toNumber } = require('../social/http');
-const { parseInsights } = require('../social/connectors/instagram');
+const { parseInsights, tasaSalto } = require('../social/connectors/instagram');
 
 /**
  * Métricas de un reel de prueba del salón (ADR-028).
@@ -13,6 +13,9 @@ const { parseInsights } = require('../social/connectors/instagram');
  */
 
 const METRICAS = 'views,reach,saved,shares,comments,likes,ig_reels_avg_watch_time';
+// Con la tasa de salto (reels_skip_rate, % que se va en los primeros 3 s, ADR-072). Meta la marca "en desarrollo": si la
+// rechaza, se sigue con las de siempre.
+const METRICAS_SALTO = `${METRICAS},reels_skip_rate`;
 const METRICAS_MINIMAS = 'views,reach';
 
 function config(env = process.env) {
@@ -32,7 +35,8 @@ function normalizar(insights = {}) {
     shares: toNumber(insights.shares),
     comments: toNumber(insights.comments),
     likes: toNumber(insights.likes),
-    avgWatchS: avg === null ? null : Number((avg / 1000).toFixed(2))
+    avgWatchS: avg === null ? null : Number((avg / 1000).toFixed(2)),
+    skipRate: tasaSalto(insights.reels_skip_rate)
   };
 }
 
@@ -42,7 +46,7 @@ async function metricasReel(mediaId, { env = process.env, get = getJson } = {}) 
   if (!c.token) return { ...normalizar(), error: 'Falta IG_ACCESS_TOKEN (o FB_PAGE_ACCESS_TOKEN).' };
   if (!mediaId) return { ...normalizar(), error: 'La versión no tiene id de Instagram (¿no se publicó?).' };
   let ultimo = null;
-  for (const set of [METRICAS, METRICAS_MINIMAS]) {
+  for (const set of [METRICAS_SALTO, METRICAS, METRICAS_MINIMAS]) {
     try {
       const body = await get(`${c.base}/${encodeURIComponent(mediaId)}/insights?metric=${set}&access_token=${encodeURIComponent(c.token)}`);
       return normalizar(parseInsights(body));
@@ -53,4 +57,4 @@ async function metricasReel(mediaId, { env = process.env, get = getJson } = {}) 
   return { ...normalizar(), error: ultimo };
 }
 
-module.exports = { metricasReel, normalizar, METRICAS };
+module.exports = { metricasReel, normalizar, METRICAS, METRICAS_SALTO };

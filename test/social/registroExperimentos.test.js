@@ -60,13 +60,14 @@ test('recalcular, agregar, anotar y resumen', () => {
   assert.deepEqual(r.resumen(), []);
 });
 
-test('cargar y guardar el archivo; el registro del repo es válido', () => {
-  const fs = memFs({ '/r.json': '{"experimentos":[{"id":"E1"}]}', '/v.json': '{"x":1}' });
+test('cargar y guardar el archivo; sin registro en el servidor arranca del ejemplo, que no trae cifras (ADR-072)', () => {
+  const fs = memFs({ '/r.json': '{"experimentos":[{"id":"E1"}]}', '/v.json': '{"x":1}', '/ej.json': '{"experimentos":[{"id":"E9"}]}' });
   assert.equal(r.cargar({ archivo: '/r.json', fs }).experimentos.length, 1);
+  assert.equal(r.cargar({ archivo: '/no.json', fs, ejemplo: '/ej.json' }).experimentos[0].id, 'E9');
   assert.deepEqual(r.cargar({ archivo: '/v.json', fs }).experimentos, []);
   r.guardar({ experimentos: [] }, { archivo: '/n.json', fs });
   assert.match(fs.archivos['/n.json'], /"experimentos": \[\]\n\}\n$/);
-  const real = r.cargar();
+  const real = r.cargar({ archivo: '/no-existe.json' });
   assert.ok(real.experimentos.length >= 5);
   for (const e of real.experimentos) {
     for (const campo of ['id', 'tecnica', 'hipotesis', 'metrica', 'estado', 'evidencia', 'acercaCliente']) assert.ok(e[campo], `${e.id} sin ${campo}`);
@@ -74,4 +75,6 @@ test('cargar y guardar el archivo; el registro del repo es válido', () => {
     if (e.estado === 'pendiente') assert.ok(e.probabilidad > 0 && e.probabilidad < 1, `${e.id} sin probabilidad`);
   }
   assert.equal(new Set(real.experimentos.map((e) => e.id)).size, real.experimentos.length, 'ids únicos');
+  for (const e of real.experimentos) assert.deepEqual([e.control, e.prueba], [[], []], `${e.id}: el ejemplo del repo no trae cifras de reels`);
+  assert.match(r.ARCHIVO, /data[\\/]kaizen[\\/]registro\.json$/, 'el registro de verdad vive en data/, fuera del repo');
 });

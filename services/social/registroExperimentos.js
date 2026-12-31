@@ -9,25 +9,37 @@ const { median } = require('./analytics');
  * con lo que esperábamos, en qué reels se probó, los números de antes y de después, y el veredicto: sirve, no sirve
  * o todavía no se sabe, con el porqué. Así no repetimos lo que ya falló y subimos a regla lo que funcionó.
  *
- * Técnico: archivo JSON versionado en el repo (`contenido/experimentos/registro.json`) para que lo lean el juez
- * ciego, el informe Kaizen y quien abra GitHub. El veredicto compara medianas de control y prueba y exige que la
+ * Técnico: archivo JSON en el servidor (`data/kaizen/registro.json`, fuera del repo porque trae las cifras de Johan,
+ * ADR-072). La primera vez se copia de `contenido/experimentos/registro.ejemplo.json`, que solo trae las técnicas. El veredicto compara medianas de control y prueba y exige que la
  * diferencia pase el ruido (en conteos, una razón mayor que el factor de ruido; en tasas, una diferencia en puntos),
  * con al menos 2 reels por lado. Es una prueba A/B pequeña: no es estadística fuerte, es para no engañarnos.
  *
  * Para recordarlo: "sin dos de cada lado no hay veredicto".
  */
 
-const ARCHIVO = path.join(__dirname, '..', '..', 'contenido', 'experimentos', 'registro.json');
+const RAIZ = path.join(__dirname, '..', '..');
+// Las cifras de Johan no van al repo público (30 dic 2026): el registro de verdad vive en el servidor.
+const ARCHIVO = process.env.KAIZEN_REGISTRO || path.join(RAIZ, 'data', 'kaizen', 'registro.json');
+const EJEMPLO = path.join(RAIZ, 'contenido', 'experimentos', 'registro.ejemplo.json');
 const MIN_POR_LADO = 2;
 const PUNTOS_TASA = 0.1; // 10 puntos de diferencia en una tasa (por ejemplo, salto de 75 % a 65 %).
 const ESTADOS = ['pendiente', 'en curso', 'sirve', 'no sirve', 'no se sabe'];
 
-function cargar({ archivo = ARCHIVO, fs = nodeFs } = {}) {
-  const datos = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+/** Lee el registro; si todavía no existe en el servidor, arranca con las técnicas del ejemplo. */
+function cargar({ archivo = ARCHIVO, fs = nodeFs, ejemplo = EJEMPLO } = {}) {
+  let texto;
+  try {
+    texto = fs.readFileSync(archivo, 'utf8');
+  } catch (_) {
+    texto = null;
+  }
+  if (!texto) texto = fs.readFileSync(ejemplo, 'utf8');
+  const datos = JSON.parse(texto);
   return Array.isArray(datos.experimentos) ? datos : { ...datos, experimentos: [] };
 }
 
 function guardar(datos, { archivo = ARCHIVO, fs = nodeFs } = {}) {
+  if (fs.mkdirSync) fs.mkdirSync(path.dirname(archivo), { recursive: true });
   fs.writeFileSync(archivo, `${JSON.stringify(datos, null, 2)}\n`);
 }
 
@@ -121,4 +133,4 @@ function resumen(experimentos = []) {
     });
 }
 
-module.exports = { ARCHIVO, MIN_POR_LADO, ESTADOS, cargar, guardar, veredicto, recalcular, agregar, anotar, resumen };
+module.exports = { ARCHIVO, EJEMPLO, MIN_POR_LADO, ESTADOS, cargar, guardar, veredicto, recalcular, agregar, anotar, resumen };
