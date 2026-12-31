@@ -1431,3 +1431,14 @@ probabilidad todavía se mueve mucho: por eso las reglas piden al menos 3 y como
 
 En fácil: "2 de lo seguro y 1 de lo nuevo; 90 gana, 20 sale". Técnico: prueba A/B secuencial bayesiana aproximada
 sobre log-vistas, con reglas de parada fijadas antes.
+
+**Ampliación (31 dic 2026): el "1 nuevo" sale de lo que Johan escogió.** Johan pidió que las pruebas sigan con lo que
+ya había dicho que le gustaba (las series, los videos que vio hasta el final). Ahora:
+- `formatoDe` reconoce tres formatos más por el comienzo del nombre del archivo: `serie-` (o `-parte-N` en el nombre),
+  `dentro-` ("¿Qué pasa por dentro?", estilo Viralis) y `bucle-` (el bucle del agente caja por caja, estilo Fede
+  Caballero). Así cada uno se mide aparte y no se mezcla con "otro".
+- Cuando no hay un formato en prueba, el plan de mañana nombra la primera idea de esa fila que todavía no tiene reels
+  (`IDEAS_NUEVAS` en `formatos.js`): primero la serie, después "por dentro", después el bucle.
+- El registro de experimentos suma los nuevos del ejemplo (E10 por dentro, E11 bucle, E12 ganchos de oficio que los
+  dueños guardan) al registro del servidor sin tocar los que ya tienen números.
+Truco: "la fila de ideas: serie, por dentro, bucle".

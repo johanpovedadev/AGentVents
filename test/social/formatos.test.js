@@ -82,7 +82,18 @@ test('planDeManana y lineasFormatos: 2 del firme y 1 nuevo, con la probabilidad 
   assert.match(l.join('\n'), /60 %\. Sigue en prueba\./);
   assert.match(l.join('\n'), /1 reel todavía no cumple/);
   assert.equal(f.planDeManana(gano), 'lion3d le ganó a tiza y pasa a ser el firme. Mañana: 2 de lion3d y 1 de x (sigue en prueba).');
-  assert.equal(f.planDeManana({ firme: 'tiza', formatos: [{ formato: 'tiza', veredicto: 'firme' }] }), 'Mañana: 2 de tiza y 1 de un formato nuevo.');
+  assert.match(f.planDeManana({ firme: 'tiza', formatos: [{ formato: 'tiza', veredicto: 'firme' }] }), /^Mañana: 2 de tiza y 1 nuevo: un capítulo de la serie .*empieza con serie-\.$/);
+  const todas = [{ formato: 'tiza', veredicto: 'firme' }, ...f.IDEAS_NUEVAS.map((i) => ({ formato: i.formato, veredicto: 'no sirve' }))];
+  assert.equal(f.planDeManana({ firme: 'tiza', formatos: todas }), 'Mañana: 2 de tiza y 1 de un formato nuevo.');
   assert.equal(f.mediana([]), null);
   assert.equal(f.mediana([1, 3]), 2);
+});
+
+test('siguienteIdea: la primera idea que Johan escogió y todavía no tiene reels', () => {
+  assert.equal(f.siguienteIdea(null).formato, 'serie');
+  assert.equal(f.siguienteIdea({ formatos: [{ formato: 'serie' }] }).formato, 'dentro');
+  assert.equal(f.siguienteIdea({ formatos: [{ formato: 'serie' }, { formato: 'dentro' }] }).formato, 'bucle');
+  assert.equal(f.siguienteIdea({ formatos: f.IDEAS_NUEVAS.map((i) => ({ formato: i.formato })) }), null);
+  const comp = f.compararFormatos([reel('serie-cap-1', 300), reel('tiza-a', 200)], { ahora: AHORA });
+  assert.deepEqual(comp.formatos.map((x) => x.formato).sort(), ['serie', 'tiza'], 'serie- cuenta como formato propio');
 });

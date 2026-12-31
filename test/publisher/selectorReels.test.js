@@ -68,6 +68,11 @@ test('nombres: fecha adelante, formato y familia del gancho', () => {
   assert.equal(s.formatoDe('lion-9-47'), 'lion');
   assert.equal(s.formatoDe('reel-meta-lion'), 'lion');
   assert.equal(s.formatoDe('miedos-bots'), 'otro');
+  assert.equal(s.formatoDe('serie-ia-citas-1'), 'serie');
+  assert.equal(s.formatoDe('lion-jugamos-parte-2'), 'serie');
+  assert.equal(s.formatoDe('dentro-whatsapp-11pm'), 'dentro');
+  assert.equal(s.formatoDe('bucle-agente'), 'bucle');
+  assert.equal(s.familiaDe('serie-en-visto'), s.familiaDe('tiza-en-visto'));
   assert.equal(s.familiaDe('tiza-en-visto'), s.familiaDe('lion3d-en-visto'));
   assert.equal(s.modoDe({}), 'avisar');
   assert.equal(s.modoDe({ SELECTOR_REELS: ' APLICAR ' }), 'aplicar');

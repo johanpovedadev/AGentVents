@@ -197,6 +197,13 @@ pnpm kaizen -- --telegram --guardar        (lo que corre a las 8:45 p. m.)
 **Técnico:** embudo de retención por etapas contra referencias públicas, umbral de ruido sacado de duplicados y A/B
 pequeño con medianas. Truco: "reparto, gancho, historia, señal".
 
+**El "1 nuevo" de cada día (31 dic 2026).** Sale de las ideas que Johan escogió, en este orden, hasta que cada una
+tenga sus reels medidos: (1) un capítulo de serie (la de Lion "IA para tu negocio de citas, paso a paso" o "La profe y
+su agenda"), con "sígueme para la parte 2"; (2) "¿Qué pasa dentro de tu WhatsApp a las 11 de la noche?", estilo
+Viralis; (3) el bucle del agente caja por caja, estilo Fede Caballero. El nombre del archivo empieza con `serie-`,
+`dentro-` o `bucle-` para que el informe lo cuente como su propio formato. Los ganchos de oficio que guardan los dueños
+("Así agendo mi semana", "¿Cómo llenar un salón vacío?") se prueban como E12 dentro de cualquier formato.
+
 ## Guardados para los próximos
 `contenido/proximos/` tiene reels terminados que **todavía no** están en la fila de voz. Para mandar uno, se mueven sus
 seis archivos a `contenido/voz/`. Nada se publica sin el ✅ de Johan.

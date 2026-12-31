@@ -127,13 +127,32 @@ function compararFormatos(reels = [], { ahora = Date.now(), horas = HORAS_PARA_M
   return { firme: firme ? firme.formato : null, formatos, sd: Number(sd.toFixed(2)), enEspera };
 }
 
-/** Qué mandar mañana: 2 del firme (o del que ganó) y 1 del que sigue en prueba o uno nuevo. */
+/**
+ * Las ideas nuevas en fila, de las que Johan escogió o le gustaron (kit de videos, 27 al 30 dic 2026). El "1 nuevo" del
+ * día es la primera que todavía no tiene reels medidos. El prefijo va al comienzo del nombre del archivo del reel.
+ */
+const IDEAS_NUEVAS = [
+  { formato: 'serie', prefijo: 'serie-', idea: 'un capítulo de la serie de Lion "IA para tu negocio de citas, paso a paso" o de "La profe y su agenda", con "sígueme para la parte 2" (E9)' },
+  { formato: 'dentro', prefijo: 'dentro-', idea: '"Qué pasa dentro de tu WhatsApp cuando te escriben a las 11 de la noche", estilo Viralis (E10)' },
+  { formato: 'bucle', prefijo: 'bucle-', idea: 'el bucle del agente caja por caja (te escriben, contesta, agenda, recuerda, llega, vuelve), estilo Fede Caballero (E11)' }
+];
+
+/** La primera idea nueva que todavía no se ha probado (sin reels medidos), o null si ya se probaron todas. */
+function siguienteIdea(comp, ideas = IDEAS_NUEVAS) {
+  const probados = new Set(((comp && comp.formatos) || []).map((f) => f.formato));
+  return ideas.find((i) => !probados.has(i.formato)) || null;
+}
+
+/** Qué mandar mañana: 2 del firme (o del que ganó) y 1 del que sigue en prueba o la siguiente idea nueva. */
 function planDeManana(comp) {
   if (!comp || !comp.firme) return 'Todavía no hay reels medidos: 3 de formatos distintos para empezar a comparar.';
   const gano = comp.formatos.find((f) => f.veredicto === 'gana');
   const firme = gano ? gano.formato : comp.firme;
   const probando = comp.formatos.find((f) => f.veredicto === 'probando' && f.formato !== firme);
-  const nuevo = probando ? `1 de ${probando.formato} (sigue en prueba${probando.faltan ? `, faltan ${probando.faltan} reels` : ''})` : '1 de un formato nuevo';
+  const idea = probando ? null : siguienteIdea(comp);
+  const nuevo = probando
+    ? `1 de ${probando.formato} (sigue en prueba${probando.faltan ? `, faltan ${probando.faltan} reels` : ''})`
+    : idea ? `1 nuevo: ${idea.idea}; el archivo empieza con ${idea.prefijo}` : '1 de un formato nuevo';
   return `${gano ? `${gano.formato} le ganó a ${comp.firme} y pasa a ser el firme. ` : ''}Mañana: 2 de ${firme} y ${nuevo}.`;
 }
 
@@ -158,6 +177,6 @@ function lineasFormatos(comp) {
 }
 
 module.exports = {
-  HORAS_PARA_MEDIR, MIN_REELS, MAX_REELS, UMBRAL_GANA, UMBRAL_SALE, normalCdf, dispersion, probGanar, compararFormatos,
-  planDeManana, lineasFormatos, mediana
+  HORAS_PARA_MEDIR, MIN_REELS, MAX_REELS, UMBRAL_GANA, UMBRAL_SALE, IDEAS_NUEVAS, normalCdf, dispersion, probGanar,
+  compararFormatos, siguienteIdea, planDeManana, lineasFormatos, mediana
 };

@@ -33,9 +33,16 @@ function cargar({ archivo = ARCHIVO, fs = nodeFs, ejemplo = EJEMPLO } = {}) {
   } catch (_) {
     texto = null;
   }
-  if (!texto) texto = fs.readFileSync(ejemplo, 'utf8');
+  let base = null;
+  try { base = JSON.parse(fs.readFileSync(ejemplo, 'utf8')); } catch (_) { base = null; }
+  if (!texto) return base && Array.isArray(base.experimentos) ? base : { ...(base || {}), experimentos: [] };
   const datos = JSON.parse(texto);
-  return Array.isArray(datos.experimentos) ? datos : { ...datos, experimentos: [] };
+  const lista = Array.isArray(datos.experimentos) ? datos.experimentos : [];
+  // Los experimentos nuevos del ejemplo (los que el registro del servidor todavía no tiene) se suman al final, sin
+  // tocar los que ya tienen números.
+  const ya = new Set(lista.map((e) => e && e.id));
+  const nuevos = base && Array.isArray(base.experimentos) ? base.experimentos.filter((e) => e && !ya.has(e.id)) : [];
+  return { ...datos, experimentos: [...lista, ...nuevos] };
 }
 
 function guardar(datos, { archivo = ARCHIVO, fs = nodeFs } = {}) {
