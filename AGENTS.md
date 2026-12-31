@@ -126,3 +126,10 @@ scripts/                 CLI: juezCiego (pnpm juez), verificarDatos (pnpm verifi
 ## Agregar una red nueva
 
 Crear `services/social/connectors/<red>.js` que exporte `fetchAccount(account)` y devuelva `{ account: { externalId, followers, mediaCount }, media: [...] }` con el mismo formato de métricas de los otros conectores. Registrarlo en `collector.js` y `accountService.js`, y agregar la red al `CHECK` de `social.account` con una migración nueva.
+
+## Documentación
+
+- `README.md` (inglés) y `README.es.md` (español) presentan el proyecto y cambian juntos. No se les agrega cada
+  función nueva.
+- Cada función nueva se documenta en `docs/GUIA_OPERACION.md` (guía de operación, en español) y su decisión en
+  `docs/architecture-decisions.md`.
