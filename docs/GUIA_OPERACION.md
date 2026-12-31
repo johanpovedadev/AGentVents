@@ -387,6 +387,10 @@ and the report gives P(challenger > incumbent) from a normal approximation. Pre-
 ≥ 90 %, drop at ≤ 20 %, call it a tie after 5 reels. A PM2 cron job runs it nightly at 8:45 p.m., sends it via Telegram
 and keeps the text on the server for 30 days. Account figures never reach the public repository (`data/` is ignored).
 
+**El formato nuevo de cada día** sale de una fila de ideas (serie, "por dentro", bucle) y se reconoce por el comienzo del
+nombre del archivo: `serie-`, `dentro-`, `bucle-`. *English:* the daily challenger comes from a fixed queue of ideas
+(series episode, "what happens inside", agent loop diagram), identified by the file-name prefix.
+
 ## Automatizaciones (GitHub Actions)
 
 | Workflow | Cuándo | Qué hace |

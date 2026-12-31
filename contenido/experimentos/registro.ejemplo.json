@@ -129,6 +129,48 @@
       "estado": "pendiente",
       "control": [],
       "prueba": []
+    },
+    {
+      "id": "E10",
+      "tecnica": "\"¿Qué pasa por dentro?\" (estilo Viralis): la cámara entra al WhatsApp cuando escriben a las 11 de la noche; la respuesta va al final, justo antes del cierre CITAS",
+      "hipotesis": "Una pregunta que se abre en el segundo 1 y se contesta al final retiene más que contar el problema de una vez",
+      "metrica": "vistas",
+      "tipo": "conteo",
+      "mejorSi": "sube",
+      "probabilidad": 0.35,
+      "evidencia": "Johan vio los videos de Viralis hasta el final (30 dic 2026). Solo se vieron 8 s y fotogramas, sin audio: es una pista, no un dato.",
+      "acercaCliente": "Sí, si el WhatsApp es el de una dueña de negocio de citas y el agente aparece resolviendo.",
+      "estado": "pendiente",
+      "control": [],
+      "prueba": []
+    },
+    {
+      "id": "E11",
+      "tecnica": "El bucle del agente caja por caja (te escriben, contesta, agenda, recuerda la cita, la clienta llega, vuelve a agendar), estilo Fede Caballero, con palabra para comentar que promete algo",
+      "hipotesis": "Un diagrama que se prende paso a paso y una palabra que promete algo dan más comentarios que el cierre genérico",
+      "metrica": "comentarios por cada 100 vistas",
+      "tipo": "conteo",
+      "mejorSi": "sube",
+      "probabilidad": 0.3,
+      "evidencia": "Reel de Fede Caballero del 29 dic 2026: a las 11 horas tenía más comentarios que me gusta por la palabra SISTEMA. Un solo reel visto, sin audio.",
+      "acercaCliente": "Sí: muestra el servicio completo funcionando, que es lo que Johan vende.",
+      "estado": "pendiente",
+      "control": [],
+      "prueba": []
+    },
+    {
+      "id": "E12",
+      "tecnica": "Ganchos de oficio que los dueños guardan: \"Así agendo mi semana\" y \"¿Cómo llenar un salón vacío?\", con la IA al final",
+      "hipotesis": "Un consejo del oficio de la dueña se guarda más que un video sobre la IA",
+      "metrica": "guardados por cada 100 vistas",
+      "tipo": "conteo",
+      "mejorSi": "sube",
+      "probabilidad": 0.4,
+      "evidencia": "Estudio del 24 dic 2026 en TikTok: un video de agendar la semana con 287.400 vistas y 16.600 guardados; los de \"te escriben de noche\" de otros vendedores, 94 y 147 vistas.",
+      "acercaCliente": "Sí: quien guarda un consejo de agenda es dueña de un negocio de citas.",
+      "estado": "pendiente",
+      "control": [],
+      "prueba": []
     }
   ]
 }

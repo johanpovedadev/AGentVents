@@ -84,8 +84,15 @@ function stemDe(archivo) {
   return String(archivo || '').replace(/\.[^.]+$/, '').replace(/^\d{4}-\d{2}-\d{2}_/, '');
 }
 
-/** tiza, lion3d, lion u otro, por el nombre del archivo. */
+/**
+ * tiza, lion3d, lion, serie, dentro, bucle u otro, por el nombre del archivo.
+ * serie-: capítulo de una serie ("Parte 1", "sígueme para la parte 2"; también vale -parte-2 en el nombre).
+ * dentro-: "¿Qué pasa por dentro?" (estilo Viralis). bucle-: el bucle del agente caja por caja (estilo Fede Caballero).
+ */
 function formatoDe(video) {
+  if (/^serie-|-parte-\d/.test(video)) return 'serie';
+  if (/^dentro-/.test(video)) return 'dentro';
+  if (/^bucle-/.test(video)) return 'bucle';
   if (/^tiza-/.test(video)) return 'tiza';
   if (/^lion3d-/.test(video)) return 'lion3d';
   if (/^lion-|lion$/.test(video)) return 'lion';
@@ -94,7 +101,7 @@ function formatoDe(video) {
 
 /** La "familia" del gancho: el mismo gancho en otro formato (tiza-en-visto y lion3d-en-visto) es la misma familia. */
 function familiaDe(video) {
-  return String(video).replace(/^(tiza|lion3d|lion)-/, '');
+  return String(video).replace(/^(tiza|lion3d|lion|serie|dentro|bucle)-/, '');
 }
 
 function sinTildes(t) {

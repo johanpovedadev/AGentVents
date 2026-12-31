@@ -78,3 +78,15 @@ test('cargar y guardar el archivo; sin registro en el servidor arranca del ejemp
   for (const e of real.experimentos) assert.deepEqual([e.control, e.prueba], [[], []], `${e.id}: el ejemplo del repo no trae cifras de reels`);
   assert.match(r.ARCHIVO, /data[\\/]kaizen[\\/]registro\.json$/, 'el registro de verdad vive en data/, fuera del repo');
 });
+
+test('cargar: suma al registro del servidor los experimentos nuevos del ejemplo sin tocar los que tienen números', () => {
+  const fs = memFs({
+    '/r.json': '{"experimentos":[{"id":"E1","control":[5],"prueba":[9]}]}',
+    '/ej.json': '{"experimentos":[{"id":"E1","control":[]},{"id":"E10"}]}'
+  });
+  const d = r.cargar({ archivo: '/r.json', fs, ejemplo: '/ej.json' });
+  assert.deepEqual(d.experimentos.map((e) => e.id), ['E1', 'E10']);
+  assert.deepEqual(d.experimentos[0].control, [5], 'el E1 del servidor se queda con sus números');
+  const real = r.cargar({ archivo: '/no-existe.json' });
+  for (const id of ['E9', 'E10', 'E11', 'E12']) assert.ok(real.experimentos.some((e) => e.id === id), id);
+});
